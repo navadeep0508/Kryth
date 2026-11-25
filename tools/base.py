@@ -263,6 +263,25 @@ class Tool(abc.ABC):
             except Exception as e:
                 return [str(e)]
 
+        elif isinstance(schema, dict):
+            if not isinstance(params, dict):
+                return ["Parameters must be a JSON object."]
+            try:
+                import jsonschema
+                validator_cls = jsonschema.validators.validator_for(schema)
+                validator_cls.check_schema(schema)
+                validator = validator_cls(schema)
+                errors = []
+                for err in sorted(validator.iter_errors(params), key=lambda e: list(e.path)):
+                    loc = ".".join(str(x) for x in err.path)
+                    if loc:
+                        errors.append(f"Parameter '{loc}': {err.message}")
+                    else:
+                        errors.append(err.message)
+                return errors
+            except Exception as e:
+                return [f"Schema validation error: {e}"]
+
         return []
 
     def is_mutating(self, params: dict[str, Any]) -> bool:
@@ -290,18 +309,45 @@ class Tool(abc.ABC):
 
         return [resolved]
 
+    @staticmethod
+    def _inline_json_schema_refs(node: Any, defs: dict[str, Any], seen: frozenset[str] = frozenset()) -> Any:
+        """Recursively resolve local `#/$defs/...` references for provider compatibility."""
+        if isinstance(node, list):
+            return [Tool._inline_json_schema_refs(item, defs, seen) for item in node]
+        if not isinstance(node, dict):
+            return node
+
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith("#/$defs/"):
+            def_name = ref.split("#/$defs/", 1)[1]
+            if def_name in defs and def_name not in seen:
+                resolved = Tool._inline_json_schema_refs(defs[def_name], defs, seen | {def_name})
+                merged = dict(resolved) if isinstance(resolved, dict) else {}
+                for k, v in node.items():
+                    if k != "$ref":
+                        merged[k] = Tool._inline_json_schema_refs(v, defs, seen)
+                return merged
+
+        return {
+            k: Tool._inline_json_schema_refs(v, defs, seen)
+            for k, v in node.items()
+            if k != "$defs"
+        }
+
     def to_openai_schema(self) -> dict[str, Any]:
         schema = self.schema
 
         if isinstance(schema, type) and issubclass(schema, BaseModel):
             json_schema = model_json_schema(schema, mode='serialization')
+            defs = json_schema.get('$defs') or {}
+            properties = self._inline_json_schema_refs(json_schema.get('properties', {}), defs)
 
             return {
                 'name': self.name,
                 'description': self.description,
                 'parameters': {
                     'type': 'object',
-                    'properties': json_schema.get('properties', {}),
+                    'properties': properties,
                     'required': json_schema.get('required', [])
                 }
             }

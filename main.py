@@ -34,12 +34,15 @@ from ui.setup_tui import SetupTUI
 import asyncio
 import click
 import json
+import os
 import subprocess
 from importlib.metadata import PackageNotFoundError, version as installed_version
 from urllib.error import URLError
 from urllib.request import urlopen
 
 from packaging.version import InvalidVersion, Version
+
+from kryth.tui_launcher import is_opentui_available, launch_opentui
 
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 
@@ -158,9 +161,27 @@ Examples:
     is_flag=True,
     help="Resume the most recent session for this directory.",
 )
+@click.option(
+    "--legacy-tui",
+    is_flag=True,
+    help="Use the legacy Rich/prompt_toolkit terminal interface instead of OpenTUI.",
+)
 @click.pass_context
-def main(ctx: click.Context, cwd: Path | None, setup: bool, resume: str | None, continue_last: bool):
-    ctx.obj = {"cwd": cwd, "resume": resume, "continue": continue_last, "setup": setup}
+def main(
+    ctx: click.Context,
+    cwd: Path | None,
+    setup: bool,
+    resume: str | None,
+    continue_last: bool,
+    legacy_tui: bool,
+):
+    ctx.obj = {
+        "cwd": cwd,
+        "resume": resume,
+        "continue": continue_last,
+        "setup": setup,
+        "legacy_tui": legacy_tui,
+    }
     # Bare `kryth` with no subcommand launches the interactive TUI.
     if ctx.invoked_subcommand is None:
         ctx.invoke(run, prompt=None, setup=setup)
@@ -217,14 +238,33 @@ def run(ctx: click.Context, prompt: str | None, setup: bool = False):
         ctx.obj.get("resume") if ctx.obj else None,
         bool(ctx.obj.get("continue")) if ctx.obj else False,
     )
+    upgrade_notice = _upgrade_notice()
+    use_legacy = bool(ctx.obj.get("legacy_tui")) if ctx.obj else False
+    if os.environ.get("KRYTH_LEGACY_TUI", "").lower() in {"1", "true", "yes"}:
+        use_legacy = True
 
     if prompt:
         result = asyncio.run(run_once(config, prompt, resume=resume))
         if result is None:
             sys.exit(1)
     else:
+        if not use_legacy:
+            available, reason = is_opentui_available()
+            if available:
+                code = launch_opentui(
+                    config,
+                    resume=resume,
+                    upgrade_notice=upgrade_notice,
+                )
+                if code is not None:
+                    if code != 0:
+                        sys.exit(code)
+                    return
+            elif reason:
+                console.print(f"[warning]OpenTUI unavailable ({reason}); using legacy TUI.[/warning]")
+
         try:
-            asyncio.run(Repl(config, resume=resume, upgrade_notice=_upgrade_notice()).run())
+            asyncio.run(Repl(config, resume=resume, upgrade_notice=upgrade_notice).run())
         except NoConsoleScreenBufferError as exc:
             console.print(
                 f"[error]KRYTH requires a Windows console to run.[/error] "
@@ -498,6 +538,43 @@ def upgrade():
     if result.returncode:
         raise click.ClickException("kryth upgrade failed")
     console.print(f"[success]Kryth upgraded to {latest}.[/success]")
+
+
+@main.command()
+@click.option("--ws", is_flag=True, help="Run localhost WebSocket bridge instead of stdio NDJSON.")
+@click.option("--host", default="127.0.0.1", help="WebSocket bind host (default: 127.0.0.1).")
+@click.option("--port", default=8765, type=int, help="WebSocket bind port (default: 8765).")
+@click.option("--token", default=None, help="Explicit WebSocket service access token.")
+@click.option("--describe", is_flag=True, help="Print desktop launcher service metadata JSON and exit.")
+@click.option("--data-root", type=click.Path(path_type=Path), default=None, help="Desktop discovery/lock directory.")
+@click.option("--webui-dist", type=click.Path(path_type=Path), default=None, help="Built desktop WebUI directory.")
+@click.pass_context
+def bridge(
+    ctx: click.Context,
+    ws: bool,
+    host: str,
+    port: int,
+    token: str | None,
+    describe: bool,
+    data_root: Path | None,
+    webui_dist: Path | None,
+):
+    """Start the structured JSON bridge server for OpenTUI or Vulcan Code desktop."""
+    from kryth.bridge.server import run_bridge_cli
+
+    cwd = ctx.obj.get("cwd") if ctx.obj else None
+    resume = ctx.obj.get("resume") if ctx.obj else None
+    run_bridge_cli(
+        cwd=cwd,
+        resume=resume,
+        ws=ws,
+        host=host,
+        port=port,
+        service_token=token,
+        describe=describe,
+        data_root=data_root,
+        webui_dist=webui_dist,
+    )
 
 
 @main.command("/help")

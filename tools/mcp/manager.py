@@ -1,4 +1,4 @@
-from config.config import Config
+from config.config import Config, MCPServerConfig
 from tools.mcp.client import MCPClient, MCPServerStatus
 import asyncio
 
@@ -15,6 +15,66 @@ class MCPManager:
     @property
     def clients(self) -> list[MCPClient]:
         return list(self._clients.values())
+
+    def get_client(self, name: str) -> MCPClient | None:
+        return self._clients.get(name)
+
+    async def connect_server(
+        self,
+        name: str,
+        server_config: MCPServerConfig,
+    ) -> MCPClient:
+        """Connect (or reconnect) a single named MCP server on demand."""
+        existing = self._clients.get(name)
+        if existing is not None:
+            if existing.status == MCPServerStatus.CONNECTED:
+                return existing
+            try:
+                await existing.disconnect()
+            except Exception:
+                pass
+
+        client = MCPClient(
+            name=name,
+            config=server_config,
+            cwd=self.config.cwd,
+        )
+        self._clients[name] = client
+        await asyncio.wait_for(client.connect(), timeout=server_config.startup_timeout)
+        return client
+
+    async def disconnect_server(self, name: str) -> None:
+        """Disconnect and remove a single named MCP server."""
+        client = self._clients.pop(name, None)
+        if client is not None:
+            await client.disconnect()
+
+    def register_server_tools(
+        self,
+        server_name: str,
+        registry: ToolRegistry,
+        namespace_sep: str = "__",
+    ) -> int:
+        """Register all discovered tools from a single connected MCP server."""
+        client = self._clients.get(server_name)
+        if client is None or client.status != MCPServerStatus.CONNECTED:
+            return 0
+
+        count = 0
+        for tool_info in client.tools:
+            tool_name = f"{client.name}{namespace_sep}{tool_info.name}"
+            # Prevent collisions with built-in core tools.
+            if tool_name in getattr(registry, "_tools", {}):
+                tool_name = f"{client.name}{namespace_sep}mcp_{tool_info.name}"
+            mcp_tool = MCPTool(
+                tool_info=tool_info,
+                client=client,
+                config=self.config,
+                name=tool_name,
+            )
+            registry.register_mcp_tool(mcp_tool)
+            count += 1
+        return count
 
     async def initialize(self) -> None:
 

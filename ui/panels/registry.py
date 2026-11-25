@@ -29,6 +29,10 @@ class PanelRendererRegistry:
             renderer = RENDERERS.get(tool_class.name)
             if renderer is not None:
                 self._renderers[tool_class.name] = renderer
+        if "browser_setup" in RENDERERS:
+            self._renderers["browser_setup"] = RENDERERS["browser_setup"]
+        if "browser_execute_plan" in RENDERERS:
+            self._renderers["browser_execute_plan"] = RENDERERS["browser_execute_plan"]
         self._subagents = {
             f"subagent_{definition.name}"
             for definition in get_default_subagent_definitions()

@@ -407,6 +407,8 @@ RENDERERS: dict[str, Callable[[ToolOutcome], Blocks]] = {
     "fetch": _fetch,
     "plan": _plan,
     "memory": _memory,
+    "browser_setup": _fallback,
+    "browser_execute_plan": _fallback,
     "terminal_start": _terminal,
     "terminal_status": _terminal,
     "terminal_logs": _terminal,

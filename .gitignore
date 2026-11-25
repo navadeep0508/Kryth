@@ -76,3 +76,8 @@ uv.lock
 # kryth proj
 .kryth/
 hook.log
+
+# Node / Bun / TUI
+node_modules/
+tui/dist/
+

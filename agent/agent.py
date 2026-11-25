@@ -340,6 +340,7 @@ class Agent:
 
             tool_calls: list[ToolCall] = []
             usage: TokenUsage | None = None
+            llm_started = time.perf_counter()
             
             async for event in self.session.client.chat_completion(
                 self.session.context_manager.get_messages(), 
@@ -399,7 +400,10 @@ class Agent:
                         event.error or "Unknown error occurred.",
                         details={"context_budget": event.context_budget} if event.context_budget else None,
                     )
+                    self.execution_recorder.record_llm_call((time.perf_counter() - llm_started) * 1000.0)
                     return
+
+            self.execution_recorder.record_llm_call((time.perf_counter() - llm_started) * 1000.0)
 
             # Reasoning with no answer after it: the model went straight to
             # tool calls, so nothing else will close the block.
@@ -472,13 +476,14 @@ class Agent:
                 # --- Autonomous recovery: retry failed, retryable calls.
                 retry_count = retry_counts.get(tool_call.call_id, 0)
                 if not result.success and retry_count < max_retries:
-                    error_category = result.metadata.get("error_category")
                     recovery_stop = result.metadata.get("recovery_stop", False)
-                    # Retry only if the error is retryable and the circuit
-                    # breaker hasn't tripped.
-                    is_retryable = result.metadata.get("error_retryable", True)
+                    # Browser/MCP actions are non-idempotent by default: never
+                    # replay them blindly unless explicitly marked retryable.
+                    default_retryable = not tool_call.name.startswith("browser__")
+                    is_retryable = result.metadata.get("error_retryable", default_retryable)
                     if is_retryable and not recovery_stop:
                         retry_counts[tool_call.call_id] = retry_count + 1
+                        await asyncio.sleep(0.25 * (2 ** retry_count))
                         self.execution_recorder.record_retry(
                             tool_call.call_id,
                             f"Retry {retry_count + 1}/{max_retries} after failure: {result.error}",
@@ -578,7 +583,11 @@ class Agent:
                     await self.session.client.close()
             finally:
                 try:
-                    if self.session.mcp_manager:
-                        await self.session.mcp_manager.shutdown()
+                    if getattr(self.session, "browser_manager", None):
+                        await self.session.browser_manager.shutdown()
                 finally:
-                    self.session = None # Close session, everything else will be garbage collected
+                    try:
+                        if self.session.mcp_manager:
+                            await self.session.mcp_manager.shutdown()
+                    finally:
+                        self.session = None # Close session, everything else will be garbage collected

@@ -104,7 +104,9 @@ class ToolRegistry:
                 f"Invalid parameters: {'; '.join(validation_errors)}",
                 metadata={
                     'tool_name': name,
-                    'validation_errors': validation_errors
+                    'validation_errors': validation_errors,
+                    'error_category': ErrorCategory.ARGUMENT_PARSING_ERROR.value,
+                    'error_retryable': False,
                 }
             )
 
@@ -198,6 +200,12 @@ def create_default_registry(config: Config) -> ToolRegistry:
     
     for tool_class in get_all_core_tools():
         registry.register(tool_class(config))
+
+    if config.browser.enabled:
+        from tools.browser.setup_tool import BrowserSetupTool
+        from tools.browser.plan_tool import BrowserExecutePlanTool
+        registry.register(BrowserSetupTool(config))
+        registry.register(BrowserExecutePlanTool(config))
     
     for subagent_def in get_default_subagent_definitions():
         registry.register(SubAgentTool(config, subagent_def))

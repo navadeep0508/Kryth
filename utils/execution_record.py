@@ -53,6 +53,29 @@ def _safe(value: Any, key: str = "") -> Any:
     return str(value)[:2_000]
 
 
+def _default_performance() -> dict[str, Any]:
+    return {
+        "llm_calls": 0,
+        "llm_latency_ms": 0.0,
+        "browser_tool_ms": 0.0,
+        "planning_ms": 0.0,
+        "verification_ms": 0.0,
+        "actions_planned": 0,
+        "actions_executed": 0,
+        "actions_skipped": 0,
+        "replanning_count": 0,
+        "routing_decision": None,
+        "routing_reason": None,
+        "plan_selected": False,
+        "observation_calls": 0,
+        "planning_calls": 0,
+        "schema_validation_failures": 0,
+        "browser_failures": 0,
+        "permission_errors": 0,
+        "final_verification_status": None,
+    }
+
+
 class ExecutionRecorder:
     """Persist structured execution evidence inside the active workspace."""
 
@@ -82,6 +105,7 @@ class ExecutionRecorder:
             existing = None
         if isinstance(existing, dict) and existing.get("status") in {"in_progress", "incomplete"}:
             self.record = existing
+            self._ensure_performance()
             self.record["status"] = "in_progress"
             self.record.setdefault("events", []).append({"at": _now(), "type": "resumed"})
         else:
@@ -102,10 +126,18 @@ class ExecutionRecorder:
                     "estimated_input_tokens_max": 0,
                 },
                 "token_usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+                "performance": _default_performance(),
                 "started_at": _now(),
             }
         self._write()
         return task_id
+
+    def _ensure_performance(self) -> dict[str, Any]:
+        assert self.record is not None
+        perf = self.record.setdefault("performance", _default_performance())
+        for key, default_val in _default_performance().items():
+            perf.setdefault(key, default_val)
+        return perf
 
     def find_incomplete(self, objective: str) -> str | None:
         """Find a same-objective unfinished record without crossing workspaces."""
@@ -191,11 +223,75 @@ class ExecutionRecorder:
             "output_sha256": hashlib.sha256(result.output.encode("utf-8", errors="replace")).hexdigest(),
             "output_reference": _safe(output_reference),
             "recovery_action": _safe(result.metadata.get("recovery_action")),
+            "browser_outcome": _safe(result.metadata.get("browser_outcome")),
+            "transport_outcome": _safe(result.metadata.get("transport_outcome")),
+            "timeout_source": _safe(result.metadata.get("timeout_source")),
+            "retry_count": sum(1 for r in self.record.get("retry_history", []) if r.get("call_id") == call_id),
         })
         if result.verification:
             self.record["verification_evidence"].append({
                 "call_id": call_id, "at": _now(), "evidence": _safe(result.verification),
             })
+        perf = self._ensure_performance()
+        meta = result.metadata or {}
+        tool_name = str(call.get("name") or "")
+        args = call.get("arguments") or {}
+
+        is_schema_err = (
+            str(meta.get("error_category") or "").lower() == "argument_parsing_error"
+            or bool(meta.get("validation_errors"))
+        )
+        if tool_name == "browser_execute_plan":
+            perf["planning_calls"] += 1
+            perf["plan_selected"] = True
+            perf["routing_decision"] = "planner"
+            perf["routing_reason"] = _safe(
+                f"Selected browser_execute_plan for goal: {args.get('goal') or 'browser plan'}"
+            )
+            perf["observation_calls"] += int(meta.get("observation_steps") or 0)
+            perf["schema_validation_failures"] += int(meta.get("schema_validation_failures") or 0)
+            if is_schema_err and not meta.get("schema_validation_failures"):
+                perf["schema_validation_failures"] += 1
+            perf["permission_errors"] += int(meta.get("permission_errors") or 0)
+            perf["browser_failures"] += int(meta.get("browser_failures") or 0)
+            if meta.get("verification_status"):
+                perf["final_verification_status"] = meta["verification_status"]
+        elif tool_name.startswith("browser__"):
+            if not perf["plan_selected"]:
+                perf["routing_decision"] = "single_tool"
+                perf["routing_reason"] = f"Executed individual browser tool {tool_name}"
+            action_name = str(args.get("action") or "") if isinstance(args, dict) else ""
+            if tool_name == "browser__bsk_inspect" or (
+                tool_name == "browser__bsk_session" and action_name in {"sync", "observe"}
+            ):
+                perf["observation_calls"] += 1
+            if is_schema_err:
+                perf["schema_validation_failures"] += 1
+            elif not result.success:
+                perf["browser_failures"] += 1
+            if meta.get("browser_outcome") == "permission_denied":
+                perf["permission_errors"] += 1
+            perf["final_verification_status"] = (
+                "verified" if result.success else (meta.get("browser_outcome") or "failed")
+            )
+        elif tool_name in {"web_search", "fetch_url", "search", "fetch"} and perf["routing_decision"] is None:
+            perf["routing_decision"] = "research"
+            perf["routing_reason"] = f"Used built-in research tool {tool_name}"
+
+        if is_schema_err and tool_name != "browser_execute_plan" and not tool_name.startswith("browser__"):
+            perf["schema_validation_failures"] += 1
+
+        if meta.get("browser_outcome") is not None or "actions_planned" in meta:
+            perf["browser_tool_ms"] = round(
+                perf["browser_tool_ms"] + float(meta.get("browser_tool_ms") or duration_ms), 2
+            )
+            perf["planning_ms"] = round(perf["planning_ms"] + float(meta.get("planning_ms") or 0.0), 2)
+            perf["verification_ms"] = round(perf["verification_ms"] + float(meta.get("verification_ms") or 0.0), 2)
+            perf["actions_planned"] += int(meta.get("actions_planned") or (0 if "actions_planned" in meta else 1))
+            perf["actions_executed"] += int(meta.get("actions_executed") or (1 if result.action_executed else 0))
+            perf["actions_skipped"] += int(meta.get("actions_skipped") or 0)
+            if meta.get("replan_required"):
+                perf["replanning_count"] += 1
         if not result.success:
             decision = {
                 "call_id": call_id,
@@ -221,6 +317,13 @@ class ExecutionRecorder:
         item = {"call_id": call_id, "at": _now(), "reason": reason, "idempotent": idempotent}
         self.record["retry_history"].append(_safe(item))
         self._event("retry_recorded", call_id=call_id, idempotent=idempotent)
+
+    def record_llm_call(self, latency_ms: float) -> None:
+        if self.record is None:
+            return
+        perf = self._ensure_performance()
+        perf["llm_calls"] += 1
+        perf["llm_latency_ms"] = round(perf["llm_latency_ms"] + max(0.0, latency_ms), 2)
 
     def record_context_budget(self, budget: dict[str, Any]) -> None:
         if self.record is None:
@@ -289,6 +392,9 @@ class ExecutionRecorder:
             ),
             "finished_at": _now(),
         })
+        perf = self._ensure_performance()
+        if perf.get("final_verification_status") is None:
+            perf["final_verification_status"] = status
         if interrupted:
             fallback = InterruptionType.EXECUTION_INTERRUPTED
             it = interruption_type if interruption_type is not None else fallback

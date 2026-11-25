@@ -90,6 +90,8 @@ def _tool_label(name: str) -> str:
         "fetch": "fetch",
         "apply_patch": "patch",
         "list_directories": "list",
+        "browser_setup": "browser setup",
+        "browser_execute_plan": "browser plan",
         "terminal_start": "terminal start",
         "terminal_status": "terminal status",
         "terminal_logs": "terminal logs",

@@ -74,6 +74,21 @@ class BashEnvironmentConfig(BaseModel):
     )
     set_vars: dict[str, str] = Field(default_factory=dict)
 
+
+class BrowserConfig(BaseModel):
+    """Configuration for the managed KRYTH Browser (bsk) integration."""
+
+    enabled: bool = True
+    install_dir: Path | None = None
+    preferred_browser: Literal["chrome", "edge", "auto"] = "auto"
+    auto_update: bool = False
+    connection_timeout: float = Field(default=30.0, gt=0)
+    debug: bool = False
+    manifest_url: str = (
+        "https://github.com/navadeep0508/KRYTH-Browser/releases/latest/download/version.json"
+    )
+    min_version: str = "0.5.0"
+
 class MCPServerConfig(BaseModel):
 
     enabled: bool = True
@@ -222,6 +237,7 @@ class Config(BaseModel):
         default_factory=BashEnvironmentConfig,
         validation_alias=AliasChoices("bash_environment", "shell_environment"),
     )
+    browser: BrowserConfig = Field(default_factory=BrowserConfig)
 
     reasoning: ReasoningConfig = Field(default_factory=ReasoningConfig)
 

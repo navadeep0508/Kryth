@@ -25,6 +25,7 @@ from context.project_context import (
 from context.workspace import validate_workspace
 from hooks.hook_system import HookSystem
 from safety.approval import ApprovalManager
+from tools.browser.manager import BrowserManager
 from tools.discovery import ToolDiscoveryManager
 from tools.mcp.manager import MCPManager
 from tools.registry import create_default_registry
@@ -46,12 +47,25 @@ class Session:
         self.mcp_manager = MCPManager(
             self.config
         )
+        self.browser_manager = BrowserManager(
+            config=self.config,
+            mcp_manager=self.mcp_manager,
+            tool_registry=self.tool_registry,
+        )
+        setup_tool = self.tool_registry.get("browser_setup")
+        if setup_tool is not None and hasattr(setup_tool, "set_browser_manager"):
+            setup_tool.set_browser_manager(self.browser_manager)
+        plan_tool = self.tool_registry.get("browser_execute_plan")
+        if plan_tool is not None and hasattr(plan_tool, "set_browser_manager"):
+            plan_tool.set_browser_manager(self.browser_manager)
         self.chat_compactor = ChatCompactor(self.client, config)
         self.approval_manager = ApprovalManager(
             self.config.approval,
             self.config.cwd,
             execution_mode=self.config.execution_mode,
         )
+        if plan_tool is not None and hasattr(plan_tool, "set_approval_manager"):
+            plan_tool.set_approval_manager(self.approval_manager)
         self.loop_detector = LoopDetector()
         self.hook_system = HookSystem(config)
         self.session_id = str(uuid.uuid4()) # Unique identifiers to resume sessions

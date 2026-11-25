@@ -1,3 +1,4 @@
+import asyncio
 from enum import Enum
 import logging
 import os
@@ -43,6 +44,7 @@ class MCPClient:
         self._client: Client | None = None
 
         self._tools: dict[str, MCPToolInfo] = dict()
+        self._in_flight_actions: set[str] = set()
     
     @property
     def tools(self) -> list[MCPToolInfo]:
@@ -107,15 +109,47 @@ class MCPClient:
         self._tools.clear()
         self.status = MCPServerStatus.DISCONNECTED
     
+    async def reconnect(self) -> None:
+        """Disconnect (best-effort) and re-establish the MCP client connection."""
+        try:
+            await self.disconnect()
+        except Exception:
+            self._client = None
+            self.status = MCPServerStatus.DISCONNECTED
+        await asyncio.wait_for(self.connect(), timeout=self.config.startup_timeout)
+
     async def call_tool(
             self,
             tool_name: str,
-            arguments: dict[str, Any]
+            arguments: dict[str, Any],
+            timeout: float | None = None,
     ):
         if not self._client or self.status != MCPServerStatus.CONNECTED:
             raise RuntimeError(f'Not connected to the server: {self.name}')
-        
-        result = await self._client.call_tool(tool_name, arguments)
+
+        try:
+            coro = self._client.call_tool(
+                tool_name,
+                arguments,
+                timeout=timeout,
+                raise_on_error=False,
+            )
+            if timeout is not None:
+                result = await asyncio.wait_for(coro, timeout=timeout + 2.0)
+            else:
+                result = await coro
+        except asyncio.CancelledError:
+            raise
+        except TimeoutError:
+            # A per-call timeout does not necessarily mean the MCP stdio server
+            # crashed, so keep transport status intact and let caller handle it.
+            raise
+        except Exception as exc:
+            # Application-level ToolError must never poison the connection;
+            # only transport/process failures mark the client as ERROR.
+            if exc.__class__.__name__ != "ToolError":
+                self.status = MCPServerStatus.ERROR
+            raise
 
         output = []
         for item in result.content:
@@ -124,4 +158,13 @@ class MCPClient:
             else:
                 output.append(str(item))
         
-        return {'output': '\n'.join(output), 'is_error': result.is_error}
+        structured = getattr(result, "structuredContent", None)
+        if not output and structured is not None:
+            import json
+            output.append(json.dumps(structured, indent=2, ensure_ascii=False))
+
+        return {
+            'output': '\n'.join(output),
+            'is_error': result.is_error,
+            'structured': structured,
+        }
