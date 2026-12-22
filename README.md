@@ -108,16 +108,6 @@ python -m tools.core.agent_self_test
 - Tool invocations enforce workspace path containment and duplicate failed-call prevention (`RETRY_BLOCKED`).
 - Never commit `.env` files, API keys, local databases, or `.kryth/` runtime state.
 
-## Documentation
-
-- [Agent Tools Reliability Audit](docs/agent-tools-reliability-audit.md)
-- [Agent Tool Recovery](docs/agent-tool-recovery.md)
-- [Agent Self-Test](docs/agent-self-test.md)
-- [Subagent Orchestration Reliability](docs/orchestration-reliability.md)
-- [Desktop UI/UX Audit](apps/desktop/docs/ui-ux-audit.md)
-- [Repository Cleanup Audit](docs/release/repository-cleanup-audit.md)
-- [Release Readiness Report](docs/release/release-readiness-report.md)
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Run Python pytest plus desktop `type-check`, `test`, and `build` before opening a pull request.
