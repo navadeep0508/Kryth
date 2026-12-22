@@ -1,0 +1,354 @@
+{
+  "version": 1,
+  "historyId": "8010b68c-90f2-4cb4-8a13-211d863840d8",
+  "currentRevision": "c02abdc8-b812-49ea-ae35-8d8348c79b07",
+  "pendingChanges": false,
+  "files": {
+    "assets/brand/kryth-emblem-transparent.png": {
+      "hash": "348ffdf66412fac1fe5805352c757e8c1cbad2ef47248996279feecaff38e408",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\34\\348ffdf66412fac1fe5805352c757e8c1cbad2ef47248996279feecaff38e408"
+    },
+    "assets/sfx/impact/impactBell_heavy_000.ogg": {
+      "hash": "94b8bb5f2d43ab65e4bcc32b28562416e9bc2c51d9fd4be1e333660ee52f977f",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\94\\94b8bb5f2d43ab65e4bcc32b28562416e9bc2c51d9fd4be1e333660ee52f977f"
+    },
+    "assets/sfx/impact/impactSoft_medium_001.ogg": {
+      "hash": "7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\76\\7642a4fd43e547afe4f7adfadb3dabb681c0ff512f52c1674bae30a726841faf"
+    },
+    "assets/sfx/interface/click_003.ogg": {
+      "hash": "2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\2f\\2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292"
+    },
+    "assets/sfx/interface/drop_001.ogg": {
+      "hash": "692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\69\\692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af"
+    },
+    "assets/sfx/ui/click2.ogg": {
+      "hash": "c394b46bc6737f7f7edfbfa3031ce621b7a43d498d456d6198364eee9cd3e306",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\c3\\c394b46bc6737f7f7edfbfa3031ce621b7a43d498d456d6198364eee9cd3e306"
+    },
+    "index.html": {
+      "hash": "a855802bcdb2d0e6d794ee6c946b7555cc4776e8a9e6f0e599a077fdff25a2aa",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\a8\\a855802bcdb2d0e6d794ee6c946b7555cc4776e8a9e6f0e599a077fdff25a2aa"
+    },
+    "assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3": {
+      "hash": "5888d4bd2ba0119b87a94e502ae2cc401c08192945cc5e5c2f8e8a33aa47a0a1",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\58\\5888d4bd2ba0119b87a94e502ae2cc401c08192945cc5e5c2f8e8a33aa47a0a1"
+    },
+    "assets/vendor/gsap.min.js": {
+      "hash": "92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb",
+      "content": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\92\\92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb"
+    }
+  },
+  "revisions": {
+    "7361fe35-3765-491a-9bfb-722f4e70d9f2": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797939694468,
+      "endedAt": 1797939694492,
+      "files": {
+        "assets/vendor/gsap.min.js": {
+          "before": null,
+          "after": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\92\\92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb"
+        },
+        "index.html": {
+          "before": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\76\\7673fded1e62c2e9207c872854681cd4d25823aa93f74c75d58cdec509906b7c",
+          "after": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\e0\\e0b386516ee0fa829ab07db4e7b408d04a1a2f9685922595b02fb0e668b60d16"
+        }
+      }
+    },
+    "c02abdc8-b812-49ea-ae35-8d8348c79b07": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1797939754327,
+      "endedAt": 1797939754331,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\e0\\e0b386516ee0fa829ab07db4e7b408d04a1a2f9685922595b02fb0e668b60d16",
+          "after": "C:\\Users\\navadeep\\.cache\\hyperframes\\history\\8010b68c-90f2-4cb4-8a13-211d863840d8\\blobs\\a8\\a855802bcdb2d0e6d794ee6c946b7555cc4776e8a9e6f0e599a077fdff25a2aa"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "c02abdc8-b812-49ea-ae35-8d8348c79b07",
+      "id": "5ebad7c7-593e-43f5-9110-5a08a512e9c9"
+    },
+    "revisions": {
+      "7361fe35-3765-491a-9bfb-722f4e70d9f2": [
+        {
+          "id": "b3b60249-ff11-43a6-8623-ea68e89aee83",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": false,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": true,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1797939709489,
+          "contentHash": "52faaea18dfde681ef40c790829a106d3d92105b1310c5617a8a3d02edd56aea",
+          "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+          "inputFingerprint": "8385da79537fb70b1184571a102c0af6c6318d63968675ace8bebfb321852fc0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "caf0551a-0fb7-4c92-8717-925a317af34a"
+        }
+      ],
+      "c02abdc8-b812-49ea-ae35-8d8348c79b07": [
+        {
+          "id": "5ebad7c7-593e-43f5-9110-5a08a512e9c9",
+          "scope": "project",
+          "report": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\checks\\5ebad7c7-593e-43f5-9110-5a08a512e9c9.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1797939765651,
+          "contentHash": "c71c64d20e7bbba5bc5b5f10c5887c55620f4fb6f8ad38cd05424f73edda0aa2",
+          "revision": "c02abdc8-b812-49ea-ae35-8d8348c79b07",
+          "inputFingerprint": "0f24bf0591307a7c34c19b24c2ec2f9e29bbb2bca152a712bea2874f508aad23",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "4bdf0e4d-2998-49e6-8fcd-0d608b1eccee",
+        "scope": "project",
+        "report": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\checks\\4bdf0e4d-2998-49e6-8fcd-0d608b1eccee.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1797939622824,
+        "contentHash": "1367b4cde02de2e4c6042089fdedd710a269a20b99dd3cb13a7ba49db4d4f427",
+        "revision": null,
+        "inputFingerprint": "c6ba98dcfb072acee137b1e2329cd1c412c76a08dad8b03d53dbf5a165911386",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {
+      "7361fe35-3765-491a-9bfb-722f4e70d9f2": [
+        {
+          "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-0",
+          "scope": "full",
+          "time": 1.111,
+          "metadata": {
+            "checkId": "b3b60249-ff11-43a6-8623-ea68e89aee83",
+            "width": 1920,
+            "height": 1080
+          },
+          "createdAt": 1797939709489,
+          "contentHash": "7c728f33a2c065512c0c2c23fe0f7f0dee7311fae0bdc6a88a3e04fb4b9870b8",
+          "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+          "inputFingerprint": "8385da79537fb70b1184571a102c0af6c6318d63968675ace8bebfb321852fc0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "caf0551a-0fb7-4c92-8717-925a317af34a"
+        },
+        {
+          "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-1",
+          "scope": "full",
+          "time": 5.556,
+          "metadata": {
+            "checkId": "b3b60249-ff11-43a6-8623-ea68e89aee83",
+            "width": 1920,
+            "height": 1080
+          },
+          "createdAt": 1797939709489,
+          "contentHash": "01073ede90eaa6ab596fa1b51136fb8475ca2c7ca1be4b2321d0970154ae1097",
+          "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+          "inputFingerprint": "8385da79537fb70b1184571a102c0af6c6318d63968675ace8bebfb321852fc0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "caf0551a-0fb7-4c92-8717-925a317af34a"
+        },
+        {
+          "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-2",
+          "scope": "full",
+          "time": 10,
+          "metadata": {
+            "checkId": "b3b60249-ff11-43a6-8623-ea68e89aee83",
+            "width": 1920,
+            "height": 1080
+          },
+          "createdAt": 1797939709489,
+          "contentHash": "8098f5b9f8c7ea34c6a36e2ace7e342de2009c7d7c5ff557271ea4ef58058ff3",
+          "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+          "inputFingerprint": "8385da79537fb70b1184571a102c0af6c6318d63968675ace8bebfb321852fc0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "caf0551a-0fb7-4c92-8717-925a317af34a"
+        },
+        {
+          "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-3",
+          "scope": "full",
+          "time": 14.444,
+          "metadata": {
+            "checkId": "b3b60249-ff11-43a6-8623-ea68e89aee83",
+            "width": 1920,
+            "height": 1080
+          },
+          "createdAt": 1797939709490,
+          "contentHash": "d0dd8e25c2c631579498be86269bd965a5da126e07516aea95c3aa9748a096cf",
+          "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+          "inputFingerprint": "8385da79537fb70b1184571a102c0af6c6318d63968675ace8bebfb321852fc0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "caf0551a-0fb7-4c92-8717-925a317af34a"
+        },
+        {
+          "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-4",
+          "scope": "full",
+          "time": 18.889,
+          "metadata": {
+            "checkId": "b3b60249-ff11-43a6-8623-ea68e89aee83",
+            "width": 1920,
+            "height": 1080
+          },
+          "createdAt": 1797939709490,
+          "contentHash": "fb400facf0a7c26986abe1c97c432aa0e44a9466bc022df273ec2b3dcfba9e78",
+          "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+          "inputFingerprint": "8385da79537fb70b1184571a102c0af6c6318d63968675ace8bebfb321852fc0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "caf0551a-0fb7-4c92-8717-925a317af34a"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "caf0551a-0fb7-4c92-8717-925a317af34a",
+      "completedAt": 1797939918415,
+      "output": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\brag.mp4",
+      "status": "completed",
+      "revision": "c02abdc8-b812-49ea-ae35-8d8348c79b07"
+    },
+    "retainedRevisions": [
+      "c02abdc8-b812-49ea-ae35-8d8348c79b07"
+    ]
+  },
+  "pendingArtifactCleanup": [
+    {
+      "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\checks\\b3b60249-ff11-43a6-8623-ea68e89aee83.json",
+      "hash": "52faaea18dfde681ef40c790829a106d3d92105b1310c5617a8a3d02edd56aea",
+      "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+      "id": "b3b60249-ff11-43a6-8623-ea68e89aee83",
+      "kind": "checks"
+    },
+    {
+      "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\snapshots\\390897a5-f1be-4691-b4c8-6db0d78059bd\\frame-00-at-1.1s.png",
+      "hash": "7c728f33a2c065512c0c2c23fe0f7f0dee7311fae0bdc6a88a3e04fb4b9870b8",
+      "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+      "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-0",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\snapshots\\390897a5-f1be-4691-b4c8-6db0d78059bd\\frame-01-at-5.6s.png",
+      "hash": "01073ede90eaa6ab596fa1b51136fb8475ca2c7ca1be4b2321d0970154ae1097",
+      "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+      "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-1",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\snapshots\\390897a5-f1be-4691-b4c8-6db0d78059bd\\frame-02-at-10.0s.png",
+      "hash": "8098f5b9f8c7ea34c6a36e2ace7e342de2009c7d7c5ff557271ea4ef58058ff3",
+      "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+      "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-2",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\snapshots\\390897a5-f1be-4691-b4c8-6db0d78059bd\\frame-03-at-14.4s.png",
+      "hash": "d0dd8e25c2c631579498be86269bd965a5da126e07516aea95c3aa9748a096cf",
+      "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+      "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-3",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\brag-output\\composition\\.hyperframes\\artifacts\\snapshots\\390897a5-f1be-4691-b4c8-6db0d78059bd\\frame-04-at-18.9s.png",
+      "hash": "fb400facf0a7c26986abe1c97c432aa0e44a9466bc022df273ec2b3dcfba9e78",
+      "revision": "7361fe35-3765-491a-9bfb-722f4e70d9f2",
+      "id": "b3b60249-ff11-43a6-8623-ea68e89aee83-4",
+      "kind": "snapshots"
+    }
+  ]
+}
