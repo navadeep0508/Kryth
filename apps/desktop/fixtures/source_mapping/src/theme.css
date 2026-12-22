@@ -1,0 +1,32 @@
+:root {
+  --brand: #5b5bd6;
+  --space: 12px;
+}
+
+.external-card {
+  border: 1px solid #d0d5dd;
+  padding: var(--space);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.external-card h3 {
+  color: #101828;
+  font-size: 18px;
+}
+
+.responsive-title {
+  color: #175cd3;
+  font-size: 22px;
+}
+
+@media (max-width: 600px) {
+  .external-card {
+    padding: 6px;
+  }
+
+  .external-card h3,
+  .responsive-title {
+    font-size: 15px;
+  }
+}

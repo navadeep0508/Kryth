@@ -115,14 +115,33 @@ class DevelopmentSupervisor:
     def _persist(self) -> None:
         self.state["checkpointed_at"] = self._now()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        temp = self.path.with_suffix(".tmp")
+        temp = self.path.with_name(f".{self.path.name}.{uuid.uuid4().hex[:8]}.tmp")
         temp.write_text(json.dumps(self.state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         os.replace(temp, self.path)
 
     def checkpoint(self, **facts: Any) -> None:
+        self.state = self._load()
         self.state["checkpointed_at"] = self._now()
         self.state.update(facts)
         self._persist()
+
+    @staticmethod
+    def _summarize_text(value: Any, max_len: int = 240) -> str:
+        import re
+
+        text = str(value or "").strip()
+        if not text:
+            return ""
+        text = re.sub(
+            r'<file\s+name="([^"]+)"[^>]*encoding="base64"[^>]*>.*?</file>',
+            r"[attached file: \1]",
+            text,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        text = re.sub(r"\s+", " ", text).strip()
+        if len(text) > max_len:
+            return text[: max_len - 3] + "..."
+        return text
 
     def resume_summary(self) -> str | None:
         state = self._load()
@@ -132,46 +151,65 @@ class DevelopmentSupervisor:
         lines.append(f"- Project: {state.get('current_project') or self.workspace.name}")
         lines.append(f"- Phase: {state.get('current_phase')}")
         if state.get("current_task"):
-            lines.append(f"- Current task: {state['current_task']}")
+            lines.append(f"- Current task: {self._summarize_text(state['current_task'], 240)}")
         phase = state.get("phases", {}).get(state.get("current_phase"), {})
         pending = phase.get("pending", [])
         if pending:
-            lines.append("- Pending tasks: " + "; ".join(pending))
+            lines.append("- Pending tasks: " + "; ".join(self._summarize_text(p, 120) for p in pending[:8]))
         verification = state.get("last_successful_verification")
         if verification:
-            lines.append(f"- Last verified result: {verification.get('details') or verification.get('description')}")
+            lines.append(
+                f"- Last verified result: {self._summarize_text(verification.get('details') or verification.get('description'), 240)}"
+            )
         error = state.get("last_error")
         if error:
-            lines.append(f"- Last error: {error.get('error')}")
+            lines.append(f"- Last error: {self._summarize_text(error.get('error'), 240)}")
         if state.get("recovery_instructions"):
-            lines.append(f"- Recovery: {state['recovery_instructions']}")
+            lines.append(f"- Recovery: {self._summarize_text(state['recovery_instructions'], 240)}")
         task = state.get("task_checkpoint") or {}
         if task.get("status") == TASK_RUNNING:
             lines.append(f"- Task checkpoint: {task.get('task_id')} (in progress)")
-            lines.append(f"- Task: {task.get('description')}")
+            lines.append(f"- Task: {self._summarize_text(task.get('description'), 240)}")
             if task.get("pending_steps"):
-                lines.append("- Pending steps: " + "; ".join(task["pending_steps"]))
+                lines.append("- Pending steps: " + "; ".join(self._summarize_text(s, 120) for s in task["pending_steps"][:8]))
             if task.get("failed_steps"):
-                lines.append("- Failed steps: " + "; ".join(task["failed_steps"]))
+                lines.append("- Failed steps: " + "; ".join(self._summarize_text(s, 120) for s in task["failed_steps"][:8]))
             if task.get("last_verified_state"):
-                lines.append(f"- Last verified state: {task['last_verified_state']}")
+                lines.append(f"- Last verified state: {self._summarize_text(task['last_verified_state'], 240)}")
             if task.get("recovery_information"):
-                lines.append(f"- Task recovery: {task['recovery_information']}")
-        return "\n".join(lines)
+                lines.append(f"- Task recovery: {self._summarize_text(task['recovery_information'], 240)}")
+        summary = "\n".join(lines)
+        if len(summary) > 3000:
+            summary = summary[:2997] + "..."
+        return summary
 
-    def begin_task(self, description: str, phase: str | None = None) -> str:
+    def begin_task(
+            self,
+            description: str,
+            phase: str | None = None,
+            force: bool = False,
+    ) -> str:
         self.state = self._load()
         task = self.state["task_checkpoint"]
         # Only return early for a genuinely in-progress task. A completed or
         # failed task from a previous session must not block a new one.
-        if task.get("status") == TASK_RUNNING:
+        # ``force`` starts a new task even when one is marked as running —
+        # used when this session is not allowed to resume it.
+        if not force and task.get("status") == TASK_RUNNING:
             return str(task["task_id"])
+        if force:
+            self.state.pop("current_task_status", None)
+            for phase_bucket in self.state["phases"].values():
+                phase_bucket["planned"] = []
+                phase_bucket["pending"] = []
+            self.state["benchmark_phases"] = {}
         selected_phase = phase or self.state["current_phase"]
         if selected_phase not in PHASES:
             raise ValueError(f"Unknown development phase: {selected_phase}")
+        clean_desc = self._summarize_text(description, 400) or "Multi-step task"
         task = {
             "task_id": str(uuid.uuid4()),
-            "description": description.strip() or "Multi-step task",
+            "description": clean_desc,
             "status": TASK_RUNNING,
             "current_phase": selected_phase,
             "steps": [],
@@ -518,6 +556,78 @@ class DevelopmentSupervisor:
             task["status"] = "cancelled"
             task["recovery_information"] = reason
             self._persist()
+
+    def clear_active_task(self, reason: str) -> None:
+        """Clear the active task and the plan continuation state.
+
+        A fresh conversation must not inherit an unfinished task from an
+        earlier session: the checkpoint is marked as no longer active and the
+        plan / benchmark bookkeeping that drives the agent's continuation loop
+        is reset, so nothing auto-resumes unless it is asked for explicitly.
+
+        The step list is moved aside rather than deleted, so
+        ``restore_active_task`` can bring the task back with its plan intact.
+        """
+        self.state = self._load()
+        task = self.state["task_checkpoint"]
+        if task.get("status") == TASK_RUNNING:
+            self.state["cleared_task"] = {
+                "task_id": task.get("task_id"),
+                "description": task.get("description"),
+                "steps": task.get("steps") or [],
+                "completed_steps": task.get("completed_steps") or [],
+                "pending_steps": task.get("pending_steps") or [],
+                "failed_steps": task.get("failed_steps") or [],
+                "last_verified_state": task.get("last_verified_state"),
+            }
+            task["status"] = "cancelled"
+            task["recovery_information"] = reason
+            task["steps"] = []
+            task["completed_steps"] = []
+            task["pending_steps"] = []
+            task["failed_steps"] = []
+            task["last_verified_state"] = None
+        self.state["current_task"] = None
+        self.state["current_task_id"] = None
+        self.state.pop("current_task_status", None)
+        for phase in self.state["phases"].values():
+            phase["planned"] = []
+            phase["pending"] = []
+        self.state["benchmark_phases"] = {}
+        self._persist()
+
+    def restore_active_task(self) -> str | None:
+        """Re-activate a task that ``clear_active_task`` set aside.
+
+        Returns the task id when a cleared task was re-activated, otherwise
+        None. This is the explicit "resume that task" path — auto-resume never
+        calls it on its own.
+        """
+        self.state = self._load()
+        task = self.state["task_checkpoint"]
+        cleared = self.state.get("cleared_task") or {}
+        if not cleared.get("task_id"):
+            return None
+        task.update(
+            {
+                "task_id": cleared["task_id"],
+                "description": cleared.get("description"),
+                "status": TASK_RUNNING,
+                "steps": cleared.get("steps") or [],
+                "completed_steps": cleared.get("completed_steps") or [],
+                "pending_steps": cleared.get("pending_steps") or [],
+                "failed_steps": cleared.get("failed_steps") or [],
+                "last_verified_state": cleared.get("last_verified_state"),
+                "recovery_information": (
+                    "Task re-activated by an explicit resume request."
+                ),
+            }
+        )
+        self.state.pop("cleared_task", None)
+        self.state["current_task_id"] = task["task_id"]
+        self.state["current_task"] = task.get("description")
+        self._persist()
+        return str(task["task_id"])
 
     def start_phase(self, phase: str) -> None:
         self.state = self._load()

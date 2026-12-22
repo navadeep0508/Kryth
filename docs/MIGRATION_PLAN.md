@@ -1,5 +1,7 @@
 # KRYTH Desktop Migration Plan
 
+> This plan's former phase list is historical and no longer matches the current 18-milestone tracker. Use [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) and the master directive's M0–M17 ordering as the live status. The architecture constraints below remain applicable.
+
 **Objective:** Build KRYTH Desktop (Tauri 2) around the existing Python agent engine.
 
 ---

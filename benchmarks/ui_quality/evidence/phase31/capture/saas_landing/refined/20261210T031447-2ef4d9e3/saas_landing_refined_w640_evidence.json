@@ -1,0 +1,430 @@
+{
+  "started_at": "2026-12-10T03:14:56",
+  "debug_port": 9333,
+  "page_file": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\refined\\saas_landing.html",
+  "name": "saas_landing_refined_w640",
+  "requested_css_viewport": {
+    "width": 640,
+    "height": 1024
+  },
+  "requested_pane_bounds": {
+    "width": 639,
+    "height": 1024
+  },
+  "tab_id": "tab-saas_landing-refined-w640",
+  "target": {
+    "id": "D4C41874ABAB8FC59B16E8C7050CFC35",
+    "url": "http://localhost:1420/",
+    "title": "KRYTH"
+  },
+  "page_url": "http://127.0.0.1:63821/saas_landing.html",
+  "tauri_bridge_ready": true,
+  "open": "http://127.0.0.1:63821/saas_landing.html",
+  "ready_state": "complete",
+  "live_viewport_before_capture": {
+    "width": 640,
+    "height": 1024
+  },
+  "computed_styles": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\saas_landing\\refined\\20261210T031447-2ef4d9e3\\saas_landing_refined_w640_computed_styles.json",
+    "ok": true,
+    "collected_count": 28,
+    "issues": [],
+    "viewport": {
+      "inner_width": 640,
+      "inner_height": 1024,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    },
+    "document": {
+      "scroll_width": 625,
+      "scroll_height": 1142,
+      "client_width": 625,
+      "client_height": 1024
+    },
+    "sample": [
+      {
+        "selector": "html > body > header",
+        "tag": "header",
+        "text": "KRYTH Deploy Get Started",
+        "font_family": "Inter, \"SF Pro Text\", system-ui, sans-serif",
+        "font_size_px": 16,
+        "font_weight": "400",
+        "line_height": "24px",
+        "line_height_px": 24,
+        "letter_spacing": "normal",
+        "color": "rgb(245, 245, 247)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "background_stack": [
+          "rgba(0, 0, 0, 0)",
+          "rgb(5, 5, 5)"
+        ],
+        "background_image_stack": [
+          "radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, 0.1), rgba(0, 0, 0, 0) 70%)"
+        ],
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 624.7999877929688,
+        "height": 64.80000305175781,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 624.7999877929688,
+          "height": 64.80000305175781
+        },
+        "display": "block",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "html > body > header > div.shell",
+        "tag": "div",
+        "text": "KRYTH Deploy Get Started",
+        "font_family": "Inter, \"SF Pro Text\", system-ui, sans-serif",
+        "font_size_px": 16,
+        "font_weight": "400",
+        "line_height": "24px",
+        "line_height_px": 24,
+        "letter_spacing": "normal",
+        "color": "rgb(245, 245, 247)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "background_stack": [
+          "rgba(0, 0, 0, 0)",
+          "rgb(5, 5, 5)",
+          "rgba(0, 0, 0, 0)"
+        ],
+        "background_image_stack": [
+          "radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, 0.1), rgba(0, 0, 0, 0) 70%)"
+        ],
+        "padding": {
+          "top": 0,
+          "right": 24,
+          "bottom": 0,
+          "left": 24
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 624.7999877929688,
+        "height": 64,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 624.7999877929688,
+          "height": 64
+        },
+        "display": "block",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "body > header > div.shell > nav",
+        "tag": "nav",
+        "text": "KRYTH Deploy Get Started",
+        "font_family": "Inter, \"SF Pro Text\", system-ui, sans-serif",
+        "font_size_px": 16,
+        "font_weight": "400",
+        "line_height": "24px",
+        "line_height_px": 24,
+        "letter_spacing": "normal",
+        "color": "rgb(245, 245, 247)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "background_stack": [
+          "rgba(0, 0, 0, 0)",
+          "rgb(5, 5, 5)",
+          "rgba(0, 0, 0, 0)",
+          "rgba(0, 0, 0, 0)"
+        ],
+        "background_image_stack": [
+          "radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, 0.1), rgba(0, 0, 0, 0) 70%)"
+        ],
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": 16,
+        "width": 576.7999877929688,
+        "height": 64,
+        "rect": {
+          "x": 24,
+          "y": 0,
+          "width": 576.7999877929688,
+          "height": 64
+        },
+        "display": "flex",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "space-between",
+        "align_items": "center",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      }
+    ]
+  },
+  "visual_findings": [
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "html > body > header",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "html > body > header > div.shell",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "body > header > div.shell > nav",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "header > div.shell > nav > div.logo",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > nav > div.logo > span",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "header > div.shell > nav > a.btn",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "html > body > main",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "html > body > main > div.shell",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "body > main > div.shell > section.hero",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "main > div.shell > section.hero > p.eyebrow",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "main > div.shell > section.hero > h1",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "main > div.shell > section.hero > p.sub",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "main > div.shell > section.hero > a.btn",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "body > main > div.shell > section.features",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "main > div.shell > section.features > div.item",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > div.index",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > h3",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > p",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "main > div.shell > section.features > div.item",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > div.index",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > h3",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > p",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "main > div.shell > section.features > div.item",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > div.index",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > h3",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "div.shell > section.features > div.item > p",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "html > body > footer",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-unsupported",
+      "message": "Contrast not evaluated: background-image 'radial-gradient(760px 320px at 18% -80px, rgba(0, 212, 255, ' cannot be composited to one colour. No ratio is reported.",
+      "element": "html > body > footer > div.shell",
+      "severity": "warning"
+    }
+  ],
+  "capture": {
+    "ok": true,
+    "tab_id": "tab-saas_landing-refined-w640",
+    "url": "http://127.0.0.1:63821/saas_landing.html",
+    "title": null,
+    "snapshot": null,
+    "text": "Captured a real PNG screenshot (800x1280 px, 77828 bytes) at viewport 640x1024 (DPR 1.25). Saved to C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-saas_landing-refined-w640-2ae0bd27383e49b791ddcc676fc5afc3.png.",
+    "error": null,
+    "ready_state": "complete",
+    "viewport_width": 640,
+    "viewport_height": 1024,
+    "outcome": "acknowledged",
+    "screenshot_path": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-saas_landing-refined-w640-2ae0bd27383e49b791ddcc676fc5afc3.png",
+    "screenshot_width": 800,
+    "screenshot_height": 1280,
+    "screenshot_bytes": 77828,
+    "capture_timestamp_ms": 1796852696679,
+    "device_pixel_ratio": 1.25,
+    "document_width": 625,
+    "document_height": 1142
+  },
+  "screenshot": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\saas_landing\\refined\\20261210T031447-2ef4d9e3\\saas_landing_refined_w640.png",
+    "ok": true,
+    "width": 800,
+    "height": 1280,
+    "byte_length": 77828,
+    "sha256": "b2cc7b0552d889d19026adbedbe82ba0d4f0589caaa5bf40128f795643703198",
+    "expected_width": 640,
+    "expected_height": 1024,
+    "device_pixel_ratio": 1.25,
+    "problems": [],
+    "image": {
+      "sampled_pixels": 21045,
+      "unique_luminance_levels": 60,
+      "luminance_variance": 1078.9909,
+      "blank": false,
+      "checked": true
+    },
+    "source_capture": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-saas_landing-refined-w640-2ae0bd27383e49b791ddcc676fc5afc3.png",
+    "capture_timestamp_ms": 1796852696679,
+    "reported_width": 800,
+    "reported_height": 1280,
+    "reported_bytes": 77828,
+    "live_viewport": {
+      "width": 640,
+      "height": 1024,
+      "device_pixel_ratio": 1.25
+    }
+  },
+  "dom_audit_payload": "{\"next_error_overlay\":false,\"has_main\":true,\"main_padding_left\":\"0px\",\"main_padding_right\":\"0px\",\"scroll_width\":625,\"inner_width\":640,\"console_errors\":[\"[console.error] JSON error: missing field `cmd` at line 1 column 871\",\"[console.error] JSON error: missing field `cmd` at line 1 column 34221\",\"[console.error] JSON error: missing field `cmd` at line 1 column 439\"],\"body_text\":\"KRYTH\\nDEPLOY\\nGet Started\\n\\nEDGE DEPLOYMENT\\n\\nDeploy code in seconds.\\n\\nThe fastest platform for modern teams to ship, scale, and monitor applications.\\n\\nStart Deploying\\n01 / CI\\nInstant CI/CD\\n\\nAutomated pipelines from commit to production.\\n\\n02 / EDGE\\nGlobal Edge\\n\\nDeploy to 200+ regions with zero-config routing.\\n\\n03 / SCALE\\nAuto-Scale\\n\\nTraffic-aware scaling that never sleeps.\\n\\n© 2024 KRYTH Deploy. All r\"}",
+  "finished_at": "2026-12-10T03:14:57"
+}

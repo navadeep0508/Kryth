@@ -25,9 +25,12 @@ class AgentEventType(str, Enum):
     REASONING_DELTA = "reasoning_delta"
     REASONING_COMPLETE = "reasoning_complete"
 
-    # Tool Calls
+    # Tool Calls & Antigravity Timeline Cycles
     TOOL_CALL_START = 'tool_call_start'
     TOOL_CALL_COMPLETE = 'tool_call_complete'
+    CYCLE_ACTIVITY = 'cycle_activity'
+    MILESTONE_TEXT = 'milestone_text'
+    FILE_CHANGES_SUMMARY = 'file_changes_summary'
 
 @dataclass
 class AgentEvent:
@@ -164,13 +167,46 @@ class AgentEvent:
     @classmethod
     def reasoning_complete(
         cls,
-        content: str
+        content: str,
+        duration_ms: float | None = None,
     ) -> AgentEvent:
+        data: dict[str, Any] = {"content": content}
+        if duration_ms is not None:
+            data["duration_ms"] = round(duration_ms, 1)
         return cls(
             type=AgentEventType.REASONING_COMPLETE,
+            data=data,
+        )
+
+    @classmethod
+    def milestone_text(
+        cls,
+        content: str,
+        *,
+        cycle_id: str | None = None,
+        task_id: str | None = None,
+    ) -> AgentEvent:
+        return cls(
+            type=AgentEventType.MILESTONE_TEXT,
             data={
-                "content": content
-            }
+                "content": content,
+                **({"cycle_id": cycle_id} if cycle_id else {}),
+                **({"task_id": task_id} if task_id else {}),
+            },
+        )
+
+    @classmethod
+    def cycle_activity(cls, payload: dict[str, Any]) -> AgentEvent:
+        return cls(
+            type=AgentEventType.CYCLE_ACTIVITY,
+            data=dict(payload),
+        )
+
+    @classmethod
+    def file_changes_summary(cls, summary: dict[str, Any]) -> AgentEvent:
+        return cls(
+            type=AgentEventType.FILE_CHANGES_SUMMARY,
+            data=dict(summary),
         )
 
     @classmethod
@@ -196,6 +232,8 @@ class AgentEvent:
                 'error': result.error,
                 'metadata': result.metadata,
                 'diff': result.diff.create_diff() if result.diff else None,
+                'original_content': result.diff.old_content if result.diff else '',
+                'modified_content': result.diff.new_content if result.diff else '',
                 'truncated': result.truncated,
                 'exit_code': result.exit_code,
                 'execution_status': result.execution_status.value if result.execution_status else None,

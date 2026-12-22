@@ -1,0 +1,164 @@
+{
+  "case_id": "dev_portfolio",
+  "run_id": "20261210T031524-43a9850c",
+  "pass_name": "refined",
+  "html_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\cases\\dev_portfolio\\refined.html",
+  "html_sha256": "cb4dc450e50bdcefed635f7138729a58802e5478884b0af7cc62646b130953df",
+  "html_bytes": 24745,
+  "captured_at": "2026-12-10T03:15:24",
+  "generation_id": null,
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "viewports": [
+    {
+      "label": "desktop",
+      "css_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "device_pixel_ratio": 1.25,
+      "screenshot_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_desktop.png",
+      "screenshot_sha256": "85b30b78f3893a5053212ea8eea93a27ca54cb3fc65ff16cbd65dc9219cc314e",
+      "screenshot_bytes": 107922,
+      "ok": true,
+      "requested_css_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "png": {
+        "width": 1800,
+        "height": 1125
+      },
+      "capture_timestamp_ms": 1796852725190
+    },
+    {
+      "label": "tablet",
+      "css_viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "device_pixel_ratio": 1.25,
+      "screenshot_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_tablet.png",
+      "screenshot_sha256": "7dd4cf83067687be185387c18f7806e532bb72d1f190cd1519005022a1d52d35",
+      "screenshot_bytes": 73632,
+      "ok": true,
+      "requested_css_viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "png": {
+        "width": 960,
+        "height": 1280
+      },
+      "capture_timestamp_ms": 1796852727304
+    },
+    {
+      "label": "mobile",
+      "css_viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "device_pixel_ratio": 1.25,
+      "screenshot_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_mobile.png",
+      "screenshot_sha256": "75a9d12aa61cc7617b06b96985a0493f27a2ad6a6f4235988f04163ba2224a16",
+      "screenshot_bytes": 61213,
+      "ok": true,
+      "requested_css_viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "png": {
+        "width": 487,
+        "height": 1055
+      },
+      "capture_timestamp_ms": 1796852728942
+    },
+    {
+      "label": "w430",
+      "css_viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "device_pixel_ratio": 1.25,
+      "screenshot_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_w430.png",
+      "screenshot_sha256": "3973ae44d3ea7f638ed4ab9a7674fd37b77b40be7c6e9bb3748d6245bf164187",
+      "screenshot_bytes": 62111,
+      "ok": true,
+      "requested_css_viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "png": {
+        "width": 537,
+        "height": 1165
+      },
+      "capture_timestamp_ms": 1796852730078
+    },
+    {
+      "label": "w480",
+      "css_viewport": {
+        "width": 480,
+        "height": 932
+      },
+      "device_pixel_ratio": 1.25,
+      "screenshot_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_w480.png",
+      "screenshot_sha256": "fee5c55a780a6051ac79cad300ca9fa9654f209dd8606bf9eac0f36c3e89caf1",
+      "screenshot_bytes": 61979,
+      "ok": true,
+      "requested_css_viewport": {
+        "width": 480,
+        "height": 932
+      },
+      "png": {
+        "width": 600,
+        "height": 1165
+      },
+      "capture_timestamp_ms": 1796852731711
+    },
+    {
+      "label": "w640",
+      "css_viewport": {
+        "width": 640,
+        "height": 1024
+      },
+      "device_pixel_ratio": 1.25,
+      "screenshot_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_w640.png",
+      "screenshot_sha256": "d25c54f6e5e9f450cc67cc1ad6c9154fe09e4693dc056675ee46f3ba4abaec6a",
+      "screenshot_bytes": 72360,
+      "ok": true,
+      "requested_css_viewport": {
+        "width": 640,
+        "height": 1024
+      },
+      "png": {
+        "width": 800,
+        "height": 1280
+      },
+      "capture_timestamp_ms": 1796852733393
+    },
+    {
+      "label": "landscape",
+      "css_viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "device_pixel_ratio": 1.25,
+      "screenshot_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_landscape.png",
+      "screenshot_sha256": "2bf1982082421c1e5efd1abf7683687cafe264e5420dff589c18f26ae734b9a0",
+      "screenshot_bytes": 50927,
+      "ok": true,
+      "requested_css_viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "png": {
+        "width": 1055,
+        "height": 487
+      },
+      "capture_timestamp_ms": 1796852735041
+    }
+  ],
+  "html_sha256_after": "cb4dc450e50bdcefed635f7138729a58802e5478884b0af7cc62646b130953df",
+  "html_unchanged": true,
+  "problems": [],
+  "complete": true
+}

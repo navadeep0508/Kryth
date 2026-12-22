@@ -1485,7 +1485,7 @@ def test_session_initialize_reports_progress_phases(tmp_path):
 
     progress_calls = []
     asyncio.run(
-        session.initalize(progress=lambda label: progress_calls.append(label))
+        session.initialize(progress=lambda label: progress_calls.append(label))
     )
 
     assert len(progress_calls) >= 5
@@ -1578,6 +1578,10 @@ async def test_edit_tool_optimistic_concurrency_no_false_positive(tmp_path):
     tool = EditTool(Config(cwd=tmp_path))
     f = tmp_path / "concurrent.py"
     f.write_text("x = 1\n")
+    # The harness records what the agent has seen before it may edit.
+    from agent.harness.session_state import record_file_snapshot
+
+    record_file_snapshot(tmp_path, f, "x = 1\n")
 
     # First edit succeeds.
     result1 = await tool.execute(
@@ -1611,6 +1615,9 @@ async def test_edit_tool_optimistic_concurrency_detects_conflict(tmp_path):
     tool = EditTool(Config(cwd=tmp_path))
     f = tmp_path / "concurrent.py"
     f.write_text("x = 1\n")
+    from agent.harness.session_state import record_file_snapshot
+
+    record_file_snapshot(tmp_path, f, "x = 1\n")
 
     # First edit succeeds to create "x = 2\n".
     result1 = await tool.execute(

@@ -1,0 +1,249 @@
+@import "tailwindcss" source(none);
+
+@import "../styles/colors.css";
+@import "../styles/tailwind-theme.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "katex/dist/katex.min.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@xterm/xterm/css/xterm.css";
+@import "../styles/tokens.css";
+@import "../styles/transitions.css";
+
+@source "../../index.html";
+@source "../";
+
+@custom-variant dark (&:is(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp focus-visible outlines */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--kryth-border-focus) !important;
+  outline-offset: 1px;
+}
+
+@keyframes kryth-step-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.kryth-onboarding-step {
+  animation: kryth-step-in var(--duration-fast, 250ms) var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+/* transitions.dev — button press and hover */
+.t-press {
+  transition:
+    scale var(--press-release) var(--press-ease),
+    background-color var(--press-hover-out) ease,
+    color var(--press-hover-out) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .t-press:hover {
+    transition-duration: var(--press-release), var(--press-hover-in), var(--press-hover-in);
+  }
+}
+.t-press:active {
+  scale: var(--press-scale);
+  transition-duration: var(--press-dur), var(--press-hover-in), var(--press-hover-in);
+}
+.t-press--icon:active { scale: var(--press-icon-scale); }
+@media (prefers-reduced-motion: reduce) {
+  .t-press:active,
+  .t-press--icon:active { scale: none; }
+}
+
+/* transitions.dev — progress bar */
+.t-progress {
+  position: relative;
+  height: var(--progress-h);
+  border-radius: 99px;
+  background: var(--border-default);
+  overflow: hidden;
+}
+.t-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--text-primary);
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--progress-dur) var(--progress-ease);
+}
+.t-progress-fill.is-reset { transition: none; }
+.t-progress-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--text-primary);
+  animation: t-progress-sweep var(--progress-cycle) var(--progress-sweep-ease) infinite;
+}
+@keyframes t-progress-sweep {
+  from { translate: -100% 0; }
+  to   { translate: 250% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-progress-fill { transition: none; }
+}
+
+/* KRYTH workspace motion helpers built on the transitions.dev tokens */
+@keyframes kryth-pop-in {
+  from { opacity: 0; transform: translateY(4px) scale(var(--scale-medium)); filter: blur(var(--blur-small)); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.kryth-popover {
+  animation: kryth-pop-in var(--duration-fast) var(--ease-smooth-out) both;
+  transform-origin: bottom right;
+}
+.kryth-composer-shell {
+  transition:
+    box-shadow var(--duration-fast) var(--ease-smooth-out),
+    border-color var(--duration-fast) var(--ease-smooth-out),
+    background-color var(--duration-fast) var(--ease-smooth-out);
+}
+.kryth-composer-shell:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-composer);
+}
+/* Inner viewport border while the browser agent controls the page */
+.kryth-browser-agent-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--kryth-brand-link) 72%, transparent),
+    inset 0 0 24px color-mix(in srgb, var(--kryth-brand-link) 14%, transparent);
+  opacity: 0.85;
+}
+@keyframes kryth-agent-bloom {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+.kryth-agent-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kryth-brand-link) 16%, transparent);
+}
+.kryth-titlebar {
+  height: var(--titlebar-height);
+  flex-shrink: 0;
+  user-select: none;
+}
+.kryth-titlebar-btn {
+  width: var(--window-control-width);
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition: background-color var(--press-hover-out) ease, color var(--press-hover-out) ease;
+}
+/* Divider drag: keep the cursor steady and stop embedded frames from
+   capturing pointer events while a panel is being resized. */
+body.kryth-resizing,
+body.kryth-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+body.kryth-resizing iframe,
+body.kryth-resizing webview,
+body.kryth-resizing [data-kryth-native-surface] {
+  pointer-events: none !important;
+}
+
+.kryth-panel-in {
+  animation: kryth-panel-in var(--panel-open-dur) var(--panel-ease) both;
+}
+@keyframes kryth-panel-in {
+  from { opacity: 0; transform: translateX(10px) scale(0.995); filter: blur(var(--blur-small)); }
+  to { opacity: 1; transform: translateX(0) scale(1); filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kryth-onboarding-step,
+  .kryth-popover,
+  .kryth-panel-in,
+  .kryth-browser-agent-glow::after { animation: none; }
+}
+
+/* Restrained scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* KRYTH response rendering */
+.kryth-markdown { line-height: 1.6; }
+.kryth-markdown h1 { font-size: 1.35rem; font-weight: 600; margin: 1.1rem 0 .5rem; }
+.kryth-markdown h2 { font-size: 1.15rem; font-weight: 600; margin: 1rem 0 .4rem; }
+.kryth-markdown h3 { font-size: 1.05rem; font-weight: 600; margin: .9rem 0 .35rem; }
+.kryth-markdown h4 { font-size: 1rem; font-weight: 600; margin: .8rem 0 .3rem; }
+.kryth-markdown p { margin: .55rem 0; }
+.kryth-markdown ul, .kryth-markdown ol { margin: .5rem 0; padding-left: 1.4rem; }
+.kryth-markdown li { margin: .25rem 0; }
+.kryth-markdown blockquote { border-left: 3px solid var(--border-strong); margin: .75rem 0; padding: .5rem .9rem; color: var(--text-secondary); background: var(--bg-subtle); border-radius: var(--radius-sm); }
+.kryth-markdown hr { border: none; border-top: 1px solid var(--border-default); margin: 1rem 0; }
+.kryth-markdown a { color: var(--kryth-brand-link); text-decoration: underline; }
+.kryth-markdown .kryth-file-ref { font-family: var(--font-mono); font-size: .9em; background: var(--bg-subtle); border: 1px solid var(--border-default); border-radius: 6px; padding: 1px 6px; text-decoration: none; cursor: pointer; }
+.kryth-markdown code { font-family: var(--font-mono); font-size: 12px; background: var(--bg-subtle); border-radius: 6px; padding: 1px 6px; }
+.kryth-markdown pre { margin: .75rem 0; }
+.kryth-markdown pre code { background: transparent; padding: 0; }
+.kryth-markdown .kryth-codeblock { border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; margin: .75rem 0; background: var(--bg-panel); }
+.kryth-markdown .kryth-codeblock-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-default); font-size: 11px; color: var(--text-secondary); }
+.kryth-markdown .kryth-codeblock-lang { font-family: var(--font-mono); text-transform: lowercase; }
+.kryth-markdown .kryth-copy-btn { border: 1px solid var(--border-default); background: var(--bg-panel); color: var(--text-secondary); border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+.kryth-markdown .kryth-copy-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+.kryth-markdown .kryth-codeblock .shiki { margin: 0; padding: 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; }
+.kryth-markdown .kryth-code-details { margin: 0; }
+.kryth-markdown .kryth-code-details summary { cursor: pointer; padding: 8px 12px; color: var(--text-secondary); font-size: 11px; }
+.kryth-markdown .kryth-table-wrap { margin: .75rem 0; border: 1px solid var(--border-default); border-radius: var(--radius-md); overflow: hidden; }
+.kryth-markdown .kryth-table-actions { display: flex; gap: 6px; padding: 6px 10px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-default); }
+.kryth-markdown .kryth-table-scroll { overflow-x: auto; }
+.kryth-markdown table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.kryth-markdown th, .kryth-markdown td { padding: 8px 10px; border-bottom: 1px solid var(--border-default); text-align: left; vertical-align: top; }
+.kryth-markdown th { background: var(--bg-subtle); font-weight: 600; }
+.kryth-markdown tr:nth-child(even) td { background: color-mix(in srgb, var(--bg-subtle) 55%, transparent); }
+.kryth-markdown .kryth-callout { border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 10px 12px; margin: .75rem 0; background: var(--bg-subtle); color: var(--text-primary); }
+.kryth-markdown .kryth-callout-note, .kryth-markdown .kryth-callout-info { border-color: color-mix(in srgb, var(--kryth-brand-link) 35%, transparent); background: color-mix(in srgb, var(--kryth-brand-link) 10%, var(--bg-panel)); }
+.kryth-markdown .kryth-callout-warning { border-color: color-mix(in srgb, var(--status-warning) 38%, transparent); background: color-mix(in srgb, var(--status-warning) 10%, var(--bg-panel)); }
+.kryth-markdown .kryth-callout-error, .kryth-markdown .kryth-callout-caution { border-color: color-mix(in srgb, var(--status-error) 38%, transparent); background: color-mix(in srgb, var(--status-error) 10%, var(--bg-panel)); }
+.kryth-markdown .kryth-callout-success { border-color: color-mix(in srgb, var(--status-success) 38%, transparent); background: color-mix(in srgb, var(--status-success) 10%, var(--bg-panel)); }
+.kryth-markdown .kryth-callout-important { border-color: color-mix(in srgb, var(--kryth-brand-secondary) 45%, transparent); background: color-mix(in srgb, var(--kryth-brand-secondary) 12%, var(--bg-panel)); }
+.kryth-markdown .kryth-callout::before { content: attr(data-label); }

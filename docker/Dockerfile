@@ -23,8 +23,7 @@ COPY pyproject.toml README.md LICENSE /stub/
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
     && cd /stub \
-    && mkdir -p agent client config context prompts tools ui utils \
-    && touch main.py \
+    && mkdir -p agent client config context prompts tools utils \
     && /opt/venv/bin/pip install .
 
 COPY . .

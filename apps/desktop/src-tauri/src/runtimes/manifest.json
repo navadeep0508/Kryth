@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "updated_at": "2026-11-29T00:00:00Z",
+  "runtimes": [
+    {
+      "id": "python",
+      "name": "Python",
+      "description": "Python language runtime via uv package manager",
+      "category": "language",
+      "version": "3.12",
+      "detect_files": ["requirements.txt", "pyproject.toml", "setup.py", "Pipfile", ".python-version"],
+      "detect_commands": ["python", "python3", "uv"],
+      "archive_url": "https://github.com/astral-sh/uv/releases/download/0.5.6/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "PLACEHOLDER_COMPUTE_ON_FIRST_DOWNLOAD",
+      "bin_paths": ["uv.exe"],
+      "env_vars": [
+        { "name": "UV_PYTHON_INSTALL_DIR", "value": "${INSTALL_DIR}" },
+        { "name": "UV_CACHE_DIR", "value": "${INSTALL_DIR}/cache" }
+      ]
+    },
+    {
+      "id": "node",
+      "name": "Node.js",
+      "description": "Node.js runtime with npm and npx",
+      "category": "language",
+      "version": "20.11.0",
+      "detect_files": ["package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", ".nvmrc"],
+      "detect_commands": ["node", "npm", "npx"],
+      "archive_url": "https://nodejs.org/dist/v20.11.0/node-v20.11.0-win-x64.zip",
+      "sha256": "PLACEHOLDER_COMPUTE_ON_FIRST_DOWNLOAD",
+      "bin_paths": ["node.exe", "npm.exe", "npx.exe"],
+      "env_vars": [
+        { "name": "NODE_HOME", "value": "${INSTALL_DIR}" },
+        { "name": "NPM_CONFIG_CACHE", "value": "${INSTALL_DIR}/cache" }
+      ]
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "description": "Rust toolchain with rustup and cargo",
+      "category": "language",
+      "version": "1.75.0",
+      "detect_files": ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".rust-version"],
+      "detect_commands": ["cargo", "rustc", "rustup"],
+      "archive_url": "https://static.rust-lang.org/rustup/dist/2024-01-10/x86_64-pc-windows-msvc/rustup-init.exe",
+      "sha256": "PLACEHOLDER_COMPUTE_ON_FIRST_DOWNLOAD",
+      "bin_paths": ["cargo.exe", "rustc.exe", "rustup.exe"],
+      "env_vars": [
+        { "name": "CARGO_HOME", "value": "${INSTALL_DIR}/cargo" },
+        { "name": "RUSTUP_HOME", "value": "${INSTALL_DIR}/rustup" }
+      ]
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "description": "Go programming language toolchain",
+      "category": "language",
+      "version": "1.22.0",
+      "detect_files": ["go.mod", "go.sum", "go.work"],
+      "detect_commands": ["go"],
+      "archive_url": "https://go.dev/dl/go1.22.0.windows-amd64.zip",
+      "sha256": "PLACEHOLDER_COMPUTE_ON_FIRST_DOWNLOAD",
+      "bin_paths": ["go/bin/go.exe"],
+      "env_vars": [
+        { "name": "GOPATH", "value": "${INSTALL_DIR}/gopath" },
+        { "name": "GOROOT", "value": "${INSTALL_DIR}/go" }
+      ]
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "description": "Temurin OpenJDK runtime",
+      "category": "language",
+      "version": "17.0.10",
+      "detect_files": ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle"],
+      "detect_commands": ["java", "javac"],
+      "archive_url": "https://github.com/adoptium/temurin-releases/releases/download/OpenJDK17U-jdk_x64_windows_hotspot_17.0.10_13/OpenJDK17U-jdk_x64_windows_hotspot_17.0.10_13.zip",
+      "sha256": "PLACEHOLDER_COMPUTE_ON_FIRST_DOWNLOAD",
+      "bin_paths": ["bin/java.exe", "bin/javac.exe"],
+      "env_vars": [
+        { "name": "JAVA_HOME", "value": "${INSTALL_DIR}" }
+      ]
+    },
+    {
+      "id": "cpp",
+      "name": "C/C++",
+      "description": "Portable MinGW with CMake",
+      "category": "language",
+      "version": "11.2.0",
+      "detect_files": ["CMakeLists.txt", "Makefile", "*.cpp", "*.c", "*.h"],
+      "detect_commands": ["gcc", "g++", "cmake"],
+      "archive_url": "https://github.com/niXman/mingw-builds-binaries/releases/download/11.2.0-rt_v10-rev1/x86_64-11.2.0-release-posix-seh-rt_v10-rev1.7z",
+      "sha256": "PLACEHOLDER_COMPUTE_ON_FIRST_DOWNLOAD",
+      "bin_paths": ["bin/gcc.exe", "bin/g++.exe", "bin/cmake.exe"],
+      "env_vars": []
+    },
+    {
+      "id": "git",
+      "name": "Git",
+      "description": "Portable Git with gh CLI",
+      "category": "tool",
+      "version": "2.44.0",
+      "detect_files": [".git/", ".gitignore", ".gitattributes"],
+      "detect_commands": ["git", "gh"],
+      "archive_url": "https://github.com/git-for-windows/git/releases/download/v2.44.0.windows.1/MinGit-2.44.0-64-bit.zip",
+      "sha256": "PLACEHOLDER_COMPUTE_ON_FIRST_DOWNLOAD",
+      "bin_paths": ["cmd/git.exe", "mingw64/bin/git.exe"],
+      "env_vars": [
+        { "name": "GIT_HOME", "value": "${INSTALL_DIR}" }
+      ]
+    },
+  ]
+}

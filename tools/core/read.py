@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from utils.paths import resolve_path, is_binary_file, read_text_safe
+from utils.paths import is_binary_file, read_text_safe
 from utils.text import count_tokens, truncate_text
 from tools.base import Tool, ToolKind, ToolInvocation, ToolResult
 
@@ -40,7 +40,7 @@ class ReadFileTool(Tool):
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = ReadFileParams(**invocation.params)
-        path = resolve_path(invocation.cwd, params.path)
+        path = invocation.resolve_path(params.path)
 
         if not path.exists():
             return ToolResult.error_result(f"File not found at: {path}")
@@ -111,6 +111,16 @@ class ReadFileTool(Tool):
             if metadata_lines:
                 header = ' | '.join(metadata_lines) + "\n\n"
                 output = header + output
+
+            # Record what the agent has now seen, so a later edit can be
+            # checked against this exact content (staleness guard).
+            try:
+                from agent.harness.session_state import mark_file_read, record_file_snapshot
+
+                mark_file_read(invocation.cwd, path, content)
+                record_file_snapshot(invocation.cwd, path, content)
+            except Exception:
+                pass
 
             return ToolResult.success_result(
                 output=output,

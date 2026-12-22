@@ -1,7 +1,8 @@
 from pydantic import BaseModel, Field
 from tools.base import FileDiff, Tool, ToolConfirmation, ToolInvocation, ToolKind, ToolResult
 from tools.core.code_integrity import CodeIntegrityValidator
-from utils.paths import ensure_parent_dir, resolve_path
+from tools.core.edit import NON_TRIVIAL_LINE_COUNT, truncation_refusal
+from utils.paths import ensure_parent_dir
 
 class WriteFileParams(BaseModel):
     path: str = Field(
@@ -22,6 +23,18 @@ class WriteFileParams(BaseModel):
                     'Set to true to replace an existing file; '
                     'use the edit tool for partial modifications instead.'
     )
+    allow_large_delete: bool = Field(
+        False,
+        description=(
+            'Explicitly allow replacing a file of more than 30 lines with text '
+            'that drops more than 40% of it. Use only when the user asked for '
+            'that removal.'
+        )
+    )
+    user_adjusted: bool = Field(
+        False,
+        description='Whether the user edited the proposed content before approval.'
+    )
 
 class WriteFileTool(Tool):
     name = 'write'
@@ -36,7 +49,7 @@ class WriteFileTool(Tool):
 
     async def get_confirmation(self, invocation: ToolInvocation) -> ToolConfirmation:
         params = WriteFileParams(**invocation.params)
-        path = resolve_path(invocation.cwd, params.path)
+        path = invocation.resolve_path(params.path)
 
         is_new_file = not path.exists()
 
@@ -44,9 +57,8 @@ class WriteFileTool(Tool):
 
         if not is_new_file:
             try:
-                old_content = path.read_text(
-                    encoding='utf-8'
-                )
+                with open(path, "r", encoding="utf-8", newline="") as f:
+                    old_content = f.read()
             except OSError:
                 pass
 
@@ -77,7 +89,7 @@ class WriteFileTool(Tool):
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = WriteFileParams(**invocation.params)
-        path = resolve_path(invocation.cwd, params.path)
+        path = invocation.resolve_path(params.path)
 
         # Code integrity validation: check before writing.
         validator = CodeIntegrityValidator(invocation.cwd)
@@ -99,10 +111,9 @@ class WriteFileTool(Tool):
 
         if not is_new_file:
             try:
-                old_content = path.read_text(
-                    encoding='utf-8'
-                )
-            except:
+                with open(path, "r", encoding="utf-8", newline="") as f:
+                    old_content = f.read()
+            except Exception:
                 pass
 
         # No silent overwrites: refuse to overwrite without explicit confirmation.
@@ -117,6 +128,36 @@ class WriteFileTool(Tool):
                     "integrity_report": pre_report.to_dict(),
                 },
             )
+
+        # A whole-file overwrite must not bypass the truncation guard that
+        # protects `edit`, and a large unseen file must not be clobbered.
+        if not is_new_file:
+            old_lines = len(old_content.splitlines())
+            if old_lines > NON_TRIVIAL_LINE_COUNT and not params.allow_large_delete:
+                from agent.harness.session_state import file_snapshot, was_file_read
+
+                if not was_file_read(invocation.cwd, path):
+                    return ToolResult.error_result(
+                        f"{path} has not been read in this session. Call `read` "
+                        "on it first, then write the new content. Pass "
+                        "allow_large_delete=true only when the user asked for a "
+                        "full replacement of an unseen file.",
+                        metadata={"path": str(path), "read_required": True},
+                    )
+                snapshot = file_snapshot(invocation.cwd, path)
+                if snapshot is not None and not snapshot.matches(old_content):
+                    return ToolResult.error_result(
+                        f"{path} changed since it was last read by this session. "
+                        "Re-read it with `read` and retry the write.",
+                        metadata={"path": str(path), "stale": True, "conflict": True},
+                    )
+
+        refusal = truncation_refusal(
+            path, old_content, params.content, allow_large_delete=params.allow_large_delete
+        )
+        if refusal is not None:
+            message, metadata = refusal
+            return ToolResult.error_result(message, metadata=metadata)
 
         try:
             if params.create_directories:
@@ -137,11 +178,30 @@ class WriteFileTool(Tool):
                     },
                 )
 
+            try:
+                from agent.harness.session_state import (
+                    mark_file_created,
+                    mark_file_modified,
+                    record_added_lines,
+                    record_file_snapshot,
+                )
+
+                record_file_snapshot(invocation.cwd, path, params.content)
+                mark_file_modified(invocation.cwd, path)
+                if is_new_file:
+                    mark_file_created(invocation.cwd, path)
+                record_added_lines(invocation.cwd, path, params.content.splitlines())
+            except Exception:
+                pass
+
             action = "Created" if is_new_file else 'Updated'
             line_count = len(params.content.splitlines())
+            output = f"{action} {path} {line_count} lines"
+            if getattr(params, "user_adjusted", False):
+                output += " (user-adjusted content applied)"
 
             return ToolResult.success_result(
-                f"{action} {path} {line_count} lines",
+                output,
                 diff=FileDiff(
                     path=path,
                     old_content=old_content,

@@ -1,5 +1,23 @@
 import asyncio
+import time
+import uuid
+import subprocess
+from enum import Enum
+from pathlib import Path
 from typing import Any
+
+
+class WorkerLifecycleState(str, Enum):
+    """Observable lifecycle states for a subagent worker."""
+
+    CREATED = "CREATED"
+    INITIALIZING = "INITIALIZING"
+    READY = "READY"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+    TIMEOUT = "TIMEOUT"
 
 from pydantic import BaseModel, Field
 
@@ -92,6 +110,14 @@ class SubAgentTool(Tool):
         final_response = None
         error = None
         terminate_response = 'goal'
+        lifecycle_state = WorkerLifecycleState.CREATED
+        lifecycle_history = [lifecycle_state.value]
+        started_mono = time.monotonic()
+
+        def _transition(state: WorkerLifecycleState) -> None:
+            nonlocal lifecycle_state
+            lifecycle_state = state
+            lifecycle_history.append(state.value)
 
         # Route the subagent's approvals through the parent session's
         # confirmation callback so nested tool calls cannot bypass the
@@ -110,6 +136,7 @@ class SubAgentTool(Tool):
 
         try:
             subagent_name = self.definition.name
+            _transition(WorkerLifecycleState.INITIALIZING)
 
             def report_subagent_progress(chunk: str) -> None:
                 lines = chunk.splitlines() or [chunk]
@@ -120,45 +147,74 @@ class SubAgentTool(Tool):
             async with Agent(
                 subagent_config,
                 confirmation_callback=subagent_callback,
+                is_subagent=True,
             ) as agent:
                 agent.progress_callback = report_subagent_progress
-                invocation.report_progress(f"{subagent_name} › starting")
-                timeout = asyncio.get_event_loop().time() + self.definition.timeout_seconds
-                async for event in agent.run(prompt):
-                    if asyncio.get_event_loop().time() > timeout:
-                        terminate_response = 'timeout'
-                        final_response = 'Sub-agent timed out'
-                        invocation.report_progress(f"{subagent_name} › timed out")
-                        break
+                _transition(WorkerLifecycleState.READY)
+                if invocation.is_cancelled():
+                    terminate_response = 'cancelled'
+                    error = 'Sub-agent cancelled before start'
+                    final_response = error
+                    _transition(WorkerLifecycleState.CANCELLED)
+                else:
+                    _transition(WorkerLifecycleState.RUNNING)
+                    invocation.report_progress(f"{subagent_name} › starting")
+                    deadline = asyncio.get_running_loop().time() + self.definition.timeout_seconds
+                    async for event in agent.run(prompt):
+                        if invocation.is_cancelled():
+                            terminate_response = 'cancelled'
+                            error = 'Sub-agent cancelled'
+                            final_response = error
+                            _transition(WorkerLifecycleState.CANCELLED)
+                            invocation.report_progress(f"{subagent_name} › cancelled")
+                            break
+                        if asyncio.get_running_loop().time() > deadline:
+                            terminate_response = 'timeout'
+                            error = f'Sub-agent timed out after {self.definition.timeout_seconds:g}s'
+                            final_response = error
+                            _transition(WorkerLifecycleState.TIMEOUT)
+                            invocation.report_progress(f"{subagent_name} › timed out")
+                            break
 
-                    if event.type == AgentEventType.TOOL_CALL_START:
-                        tool_name = event.data.get('name', 'unknown')
-                        tool_calls.append(tool_name)
-                        invocation.report_progress(f"{subagent_name} › running {tool_name}")
-                    elif event.type == AgentEventType.TOOL_CALL_COMPLETE:
-                        tool_name = event.data.get('name', 'unknown')
-                        status = "completed" if event.data.get("success") else "failed"
-                        invocation.report_progress(
-                            f"{subagent_name} › {status} {tool_name}"
-                        )
-                    elif event.type == AgentEventType.TEXT_COMPLETE:
-                        final_response = event.data.get('content')
-                    elif event.type == AgentEventType.AGENT_END:
-                        if final_response is None:
-                            final_response = event.data.get('response')
-                    elif event.type == AgentEventType.AGENT_ERROR:
-                        terminate_response = 'error'
-                        error = event.data.get('error', 'Unknown')
-                        final_response = f"Sub-agent error: {error}"
-                        invocation.report_progress(f"{subagent_name} › failed")
-                        break
+                        if event.type == AgentEventType.TOOL_CALL_START:
+                            tool_name = event.data.get('name', 'unknown')
+                            tool_calls.append(tool_name)
+                            invocation.report_progress(f"{subagent_name} › running {tool_name}")
+                        elif event.type == AgentEventType.TOOL_CALL_COMPLETE:
+                            tool_name = event.data.get('name', 'unknown')
+                            status = "completed" if event.data.get("success") else "failed"
+                            invocation.report_progress(
+                                f"{subagent_name} › {status} {tool_name}"
+                            )
+                        elif event.type == AgentEventType.TEXT_COMPLETE:
+                            final_response = event.data.get('content')
+                        elif event.type == AgentEventType.AGENT_END:
+                            if final_response is None:
+                                final_response = event.data.get('response')
+                        elif event.type == AgentEventType.AGENT_ERROR:
+                            terminate_response = 'error'
+                            error = event.data.get('error', 'Unknown')
+                            final_response = f"Sub-agent error: {error}"
+                            _transition(WorkerLifecycleState.FAILED)
+                            invocation.report_progress(f"{subagent_name} › failed")
+                            break
+                    if lifecycle_state == WorkerLifecycleState.RUNNING:
+                        _transition(WorkerLifecycleState.COMPLETED)
+        except asyncio.CancelledError:
+            terminate_response = 'cancelled'
+            error = 'Sub-agent cancelled'
+            final_response = error
+            _transition(WorkerLifecycleState.CANCELLED)
+            invocation.report_progress(f"{self.definition.name} › cancelled")
         except Exception as e:
             terminate_response = 'error'
             error = str(e)
             final_response = f"Sub-agent failed: {e}"
+            _transition(WorkerLifecycleState.FAILED)
             invocation.report_progress(f"{self.definition.name} › failed")
-        
-        result = f"""Sub-agent '{self.definition.name}' completed.
+
+        duration_ms = int(round((time.monotonic() - started_mono) * 1000))
+        result = f"""Sub-agent '{self.definition.name}' finished ({lifecycle_state.value}).
 
         Termination: {terminate_response}
         Tools called: {', '.join(tool_calls) if tool_calls else 'None'}
@@ -167,14 +223,32 @@ class SubAgentTool(Tool):
         {final_response or 'No response'}
 
         """
+        metadata = {
+            "subagent": self.definition.name,
+            "lifecycle_state": lifecycle_state.value,
+            "lifecycle_history": lifecycle_history,
+            "termination": terminate_response,
+            "tools_called": tool_calls,
+            "duration_ms": duration_ms,
+        }
 
-        if error:
+        if error or lifecycle_state in {
+            WorkerLifecycleState.FAILED,
+            WorkerLifecycleState.CANCELLED,
+            WorkerLifecycleState.TIMEOUT,
+        }:
+            if lifecycle_state == WorkerLifecycleState.TIMEOUT:
+                metadata["timed_out"] = True
+                metadata["error_category"] = "TIMEOUT"
             return ToolResult.error_result(
-                result
+                error or result,
+                output=result,
+                metadata=metadata,
             )
-        
+
         return ToolResult.success_result(
-            result
+            result,
+            metadata=metadata,
         )
 
 CODEBASE_INVESTIGATOR = SubagentDefinition(
@@ -316,3 +390,234 @@ def get_default_subagent_definitions() -> list[SubagentDefinition]:
         TEST_WRITER,
         DEBUGGER,
     ]
+
+
+class ParallelSubagentTask(BaseModel):
+    name: str = Field(..., description="Short unique subagent task name.")
+    goal: str = Field(..., description="Specific task for the subagent.")
+    subagent: str = Field(
+        "codebase_investigator",
+        description="Subagent definition name.",
+    )
+    allowed_files: list[str] = Field(
+        default_factory=list,
+        description="Optional files this task may edit.",
+    )
+    scope: list[str] = Field(
+        default_factory=list,
+        description="Optional directories or files this task should focus on (keeps scans bounded).",
+    )
+    timeout_seconds: float = Field(
+        300.0,
+        ge=1.0,
+        le=1800.0,
+    )
+
+
+class ParallelSubagentParams(BaseModel):
+    tasks: list[ParallelSubagentTask] = Field(..., min_length=1, max_length=8)
+    max_parallel: int = Field(2, ge=1, le=4)
+    use_worktrees: bool = Field(False)
+
+
+class ParallelSubagentTool(Tool):
+    name = "parallel_subagents"
+    description = "Run independent subagent tasks concurrently with bounded concurrency and file-overlap protection."
+    kind = ToolKind.SUBAGENT
+    schema = ParallelSubagentParams
+
+    def __init__(self, config: Config):
+        super().__init__(config)
+        self._definitions = {
+            definition.name: definition
+            for definition in get_default_subagent_definitions()
+        }
+
+    def is_mutating(self, params: dict[str, Any]) -> bool:
+        return True
+
+    async def execute(self, invocation: ToolInvocation) -> ToolResult:
+        params = ParallelSubagentParams(**invocation.params)
+        tasks = params.tasks
+
+        owners: dict[str, str] = {}
+        conflicts: list[str] = []
+        for task in tasks:
+            for raw_path in task.allowed_files:
+                normalized = str(Path(raw_path).as_posix()).lstrip("./")
+                owner = owners.get(normalized)
+                if owner and owner != task.name:
+                    conflicts.append(f"{owner} and {task.name}: {normalized}")
+                owners[normalized] = task.name
+
+        if conflicts:
+            return ToolResult.error_result(
+                "Parallel subagents refused overlapping file ownership:\n" + "\n".join(conflicts),
+                metadata={
+                    "status": "blocked",
+                    "conflicts": conflicts,
+                    "task_count": len(tasks),
+                },
+            )
+
+        semaphore = asyncio.Semaphore(params.max_parallel)
+
+        async def run_task(task: ParallelSubagentTask) -> dict[str, Any]:
+            async with semaphore:
+                definition = self._definitions.get(task.subagent)
+                if definition is None:
+                    return {
+                        "name": task.name,
+                        "task_id": uuid.uuid4().hex,
+                        "status": "failed",
+                        "error": f"Unknown subagent definition: {task.subagent}",
+                        "changed_files": [],
+                        "result": "",
+                    }
+
+                definition = SubagentDefinition(
+                    name=definition.name,
+                    description=definition.description,
+                    goal_prompt=definition.goal_prompt,
+                    allowed_tools=definition.allowed_tools,
+                    max_turns=definition.max_turns,
+                    timeout_seconds=min(definition.timeout_seconds, task.timeout_seconds),
+                )
+
+                sub_config = self.config
+                worktree_path: Path | None = None
+                if params.use_worktrees:
+                    try:
+                        from tools.subagents.worktree import WorktreeManager
+
+                        worktree_name = f"{task.name}-{uuid.uuid4().hex[:8]}"
+                        worktree = WorktreeManager(invocation.cwd).create(worktree_name)
+                        if worktree is not None:
+                            worktree_path = worktree
+                            config_dict = self.config.to_dict()
+                            config_dict["cwd"] = str(worktree)
+                            sub_config = Config(**config_dict)
+                    except Exception:
+                        worktree_path = None
+
+                tool = SubAgentTool(sub_config, definition)
+                scoped_goal = task.goal
+                if task.scope:
+                    scoped_goal = (
+                        f"{task.goal}\n\nFocus only within this scope (do not scan the whole repository): "
+                        + ", ".join(task.scope)
+                    )
+                if task.allowed_files:
+                    scoped_goal = (
+                        f"{scoped_goal}\n\nFiles this task may edit: "
+                        + ", ".join(task.allowed_files)
+                    )
+                task_invocation = ToolInvocation(
+                    params={"goal": scoped_goal},
+                    cwd=sub_config.cwd,
+                    call_id=uuid.uuid4().hex,
+                    confirmation_callback=invocation.confirmation_callback,
+                    progress_callback=invocation.progress_callback,
+                    task_id=invocation.task_id,
+                )
+                try:
+                    # Hard per-task deadline: the inner agent loop only checks
+                    # its timeout between streamed events, so a stuck model or
+                    # tool call could ignore it. wait_for cancels just this task
+                    # and keeps sibling tasks isolated.
+                    try:
+                        result = await asyncio.wait_for(
+                            tool.execute(task_invocation),
+                            timeout=float(task.timeout_seconds) + 1.0,
+                        )
+                    except asyncio.TimeoutError:
+                        return {
+                            "name": task.name,
+                            "task_id": task_invocation.call_id,
+                            "status": "timed_out",
+                            "error": f"Task timed out after {task.timeout_seconds:g}s.",
+                            "changed_files": [],
+                            "result": "",
+                            "scope": task.scope,
+                            "allowed_files": task.allowed_files,
+                            "timeout_seconds": task.timeout_seconds,
+                        }
+                    status = "completed" if result.success else "failed"
+                    if "Termination: timeout" in (result.output or ""):
+                        status = "timed_out"
+                    changed_files: list[str] = []
+                    if worktree_path is not None:
+                        proc = subprocess.run(
+                            ["git", "-C", str(worktree_path), "diff", "--name-only"],
+                            capture_output=True,
+                            text=True,
+                            encoding="utf-8",
+                            errors="replace",
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                            check=False,
+                        )
+                        if proc.returncode == 0:
+                            changed_files = [
+                                line.strip()
+                                for line in proc.stdout.splitlines()
+                                if line.strip()
+                            ]
+                    return {
+                        "name": task.name,
+                        "task_id": task_invocation.call_id,
+                        "status": status,
+                        "changed_files": changed_files,
+                        "worktree": str(worktree_path) if worktree_path else None,
+                        "result": result.output,
+                        "error": result.error,
+                    }
+                except asyncio.CancelledError:
+                    return {
+                        "name": task.name,
+                        "task_id": task_invocation.call_id,
+                        "status": "cancelled",
+                        "changed_files": [],
+                        "worktree": str(worktree_path) if worktree_path else None,
+                        "result": "",
+                        "error": "Subagent cancelled.",
+                    }
+
+        outcomes = await asyncio.gather(*(run_task(task) for task in tasks))
+        completed = sum(1 for item in outcomes if item["status"] == "completed")
+        failed = sum(1 for item in outcomes if item["status"] == "failed")
+        cancelled = sum(1 for item in outcomes if item["status"] == "cancelled")
+        timed_out = sum(1 for item in outcomes if item["status"] == "timed_out")
+        output_lines = [
+            f"{len(outcomes)} subagents: {completed} completed, {failed} failed, "
+            f"{timed_out} timed out, {cancelled} cancelled."
+        ]
+        for item in outcomes:
+            output_lines.append(
+                f"\n[{item['status']}] {item['name']} ({item['task_id']})"
+                + (f"\nChanged files: {', '.join(item['changed_files'])}" if item["changed_files"] else "")
+                + f"\n{item['result'] or item['error'] or 'No result'}"
+            )
+
+        output_text = "\n".join(output_lines)
+        all_succeeded = failed == 0 and cancelled == 0 and timed_out == 0
+        any_succeeded = completed > 0
+        metadata = {
+            "status": "completed" if all_succeeded else ("partial" if any_succeeded else "failed"),
+            "task_count": len(outcomes),
+            "completed": completed,
+            "failed": failed,
+            "timed_out": timed_out,
+            "cancelled": cancelled,
+            "outcomes": outcomes,
+        }
+        if not any_succeeded:
+            return ToolResult.error_result(
+                f"All {len(outcomes)} parallel subagent task(s) failed, timed out, or were cancelled.",
+                output=output_text,
+                metadata=metadata,
+            )
+        return ToolResult.success_result(
+            output_text,
+            metadata=metadata,
+            execution_status=None,
+        )

@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KRYTH Ops — Service Monitoring & Deployment</title>
+<style>
+  /* =========================================
+     Design system tokens (4px grid)
+     ========================================= */
+  :root {
+    --ds-bg: #0b1120;
+    --ds-surface: #131b2b;
+    --ds-surface-elev: #182338;
+    --ds-border: #253046;
+    --ds-text: #e8eef7;
+    /* Refined: both muted steps were below 4.5:1 on the dark surfaces
+       (3.66:1 and 4.46:1 in the real capture); raised to pass AA. */
+    --ds-text-muted: #a7b2c2;
+    --ds-text-dim: #8b97a8;
+    --ds-primary: #6366f1;
+    --ds-primary-hover: #4f46e5;
+    --ds-primary-active: #4338ca;
+    --ds-primary-subtle: rgba(99, 102, 241, 0.15);
+    --ds-ok: #22c55e;
+    --ds-ok-subtle: rgba(34, 197, 94, 0.15);
+    --ds-warn: #f59e0b;
+    --ds-warn-subtle: rgba(245, 158, 11, 0.15);
+    --ds-crit: #ef4444;
+    --ds-crit-subtle: rgba(239, 68, 68, 0.15);
+    --ds-info: #38bdf8;
+    --ds-info-subtle: rgba(56, 189, 248, 0.15);
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --transition: 150ms ease;
+  }
+
+  /* =========================================
+     Reset & base
+     ========================================= */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; color: var(--ds-text); background: var(--ds-bg); }
+  body { height: 100vh; overflow: hidden; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  [role="button"], button { touch-action: manipulation; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+  /* =========================================
+     Layout shell
+     ========================================= */
+  .dashboard { display: flex; height: 100vh; overflow: hidden; }
+
+  /* Refined: the top bar must sit above the main column, not next to the
+     sidebar. In the generated page all three were flex siblings, which pushed
+     the main column right and squeezed the top bar. */
+  .shell {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  .sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--ds-surface);
+    border-right: 1px solid var(--ds-border);
+    display: flex;
+    flex-direction: column;
+    z-index: 40;
+    transition: transform var(--transition);
+    transform: translateX(0);
+  }
+
+  .topbar {
+    height: 64px;
+    background: var(--ds-bg);
+    border-bottom: 1px solid var(--ds-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-4);
+    flex-shrink: 0;
+    z-index: 30;
+    position: sticky;
+    top: 0;
+  }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--ds-bg);
+    padding: var(--space-4);
+  }
+
+  /* =========================================
+     Sidebar
+     ========================================= */
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--ds-border);
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-md);
+    background: var(--ds-primary);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .brand-name { font-weight: 700; font-size: 1.125rem; letter-spacing: -0.02em; }
+
+  .nav { flex: 1; overflow-y: auto; padding: var(--space-2) 0; }
+  .nav-group { list-style: none; padding: 0 var(--space-2); }
+  .nav-group-label {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ds-text-dim);
+    padding: var(--space-3) var(--space-4) var(--space-2);
+  }
+  .nav-item { margin: 0; }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    color: var(--ds-text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background var(--transition), color var(--transition);
+    border-left: 3px solid transparent;
+  }
+  .nav-link:hover { background: rgba(255, 255, 255, 0.04); color: var(--ds-text); }
+  .nav-link--active {
+    background: var(--ds-primary-subtle);
+    color: var(--ds-text);
+    border-left-color: var(--ds-primary);
+  }
+  .nav-link:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+  .nav-icon { font-size: 1.125rem; width: 20px; text-align: center; }
+
+  /* =========================================
+     Top bar
+     ========================================= */
+  .topbar-left { display: flex; align-items: center; gap: var(--space-3); }
+  .topbar-brand { font-weight: 700; font-size: 1.125rem; color: var(--ds-text); }
+
+  .topbar-center { display: none; align-items: center; gap: var(--space-4); max-width: 420px; width: 100%; }
+  @media (min-width: 768px) { .topbar-center { display: flex; } }
+
+  .input-group { position: relative; width: 100%; }
+  .input-label {
+    position: absolute;
+    left: var(--space-3);
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.75rem;
+    color: var(--ds-text-dim);
+    pointer-events: none;
+    transition: all var(--transition);
+  }
+  .input {
+    width: 100%;
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-3) var(--space-2) 36px;
+    color: var(--ds-text);
+    font-size: 0.875rem;
+  }
+  .input:focus { border-color: var(--ds-primary); outline: none; }
+  .input:focus + .input-label,
+  .input:not(:placeholder-shown) + .input-label {
+    top: var(--space-1);
+    font-size: 0.6875rem;
+    color: var(--ds-primary);
+    padding: 0 var(--space-1);
+    background: var(--ds-bg);
+    border-radius: var(--radius-sm);
+  }
+  .input:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+
+  .topbar-right { display: flex; align-items: center; gap: var(--space-2); }
+  .btn--icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    display: grid;
+    place-items: center;
+    color: var(--ds-text-muted);
+    border: 1px solid transparent;
+  }
+  .btn--icon:hover { background: rgba(255, 255, 255, 0.05); color: var(--ds-text); border-color: var(--ds-border); }
+  .btn--icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* =========================================
+     Buttons
+     ========================================= */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all var(--transition);
+  }
+  .btn--primary { background: var(--ds-primary); color: #fff; }
+  .btn--primary:hover:not(:disabled) { background: var(--ds-primary-hover); }
+  .btn--primary:active:not(:disabled) { background: var(--ds-primary-active); transform: translateY(0.5px); }
+  .btn--primary:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+  .btn--outline { background: transparent; border-color: var(--ds-border); color: var(--ds-text); }
+  .btn--outline:hover:not(:disabled) { background: rgba(255, 255, 255, 0.04); border-color: var(--ds-text-muted); }
+  .btn--outline:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+  .btn--sm { padding: var(--space-1) var(--space-3); font-size: 0.75rem; }
+
+  /* =========================================
+     Status pills / badges
+     ========================================= */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .status--ok { background: var(--ds-ok-subtle); color: var(--ds-ok); border-color: rgba(34, 197, 94, 0.35); }
+  .status--warn { background: var(--ds-warn-subtle); color: var(--ds-warn); border-color: rgba(245, 158, 11, 0.35); }
+  /* #ef4444 on the 15% crit tint measures 4.37:1 (below AA 4.5:1), so the
+     pill text uses the lighter red (#f87171, 5.94:1) while the fill stays. */
+  .status--crit { background: var(--ds-crit-subtle); color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
+  .status--info { background: var(--ds-info-subtle); color: var(--ds-info); border-color: rgba(56, 189, 248, 0.35); }
+  .badge--dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* =========================================
+     Breadcrumb
+     ========================================= */
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+    font-size: 0.8125rem;
+    color: var(--ds-text-muted);
+  }
+  .breadcrumb-list { display: flex; align-items: center; gap: var(--space-2); list-style: none; }
+  .breadcrumb-list li { display: flex; align-items: center; }
+  .breadcrumb-list li::after { content: "/"; color: var(--ds-text-dim); margin: 0 var(--space-2); font-size: 0.75rem; }
+  .breadcrumb-list li:last-child::after { content: none; margin: 0; }
+  .breadcrumb-list a { color: var(--ds-text-muted); }
+  .breadcrumb-list a:hover { color: var(--ds-text); text-decoration: underline; }
+  .breadcrumb-list [aria-current="page"] { color: var(--ds-text); font-weight: 600; }
+
+  /* =========================================
+     Grid & widgets
+     ========================================= */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-4);
+  }
+  @media (max-width: 1024px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .col-span-2 { grid-column: span 2; }
+
+  .widget {
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .widget-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--ds-border);
+    flex-shrink: 0;
+  }
+  .widget-title { font-size: 1rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  .widget-body { padding: var(--space-4); flex: 1; overflow: auto; }
+
+  /* System health */
+  .health-grid { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+  .health-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-3);
+    background: var(--ds-bg);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+  }
+  .health-item-name { color: var(--ds-text-muted); }
+
+  /* Sparkline */
+  .sparkline-wrap { display: flex; flex-direction: column; gap: var(--space-1); }
+  .sparkline-label { font-size: 0.75rem; color: var(--ds-text-dim); }
+  .sparkline { width: 100%; height: 72px; display: block; }
+
+  /* Deployment pipeline */
+  .deploy-list { display: flex; flex-direction: column; gap: var(--space-3); }
+  .deploy-stage { display: flex; flex-direction: column; gap: var(--space-1); }
+  .deploy-stage-header { display: flex; justify-content: space-between; font-size: 0.8125rem; font-weight: 600; }
+  .deploy-stage-name { color: var(--ds-text-muted); }
+  .deploy-stage-value { color: var(--ds-text); }
+  .track { height: 6px; background: var(--ds-border); border-radius: var(--radius-sm); overflow: hidden; }
+  .fill { height: 100%; border-radius: var(--radius-sm); transition: width 0.5s ease; }
+  .fill--ok { background: var(--ds-ok); }
+  .fill--warn { background: var(--ds-warn); }
+  .fill--info { background: var(--ds-info); }
+
+  /* Resource meters */
+  .meter { margin-bottom: var(--space-3); }
+  .meter:last-child { margin-bottom: 0; }
+  .meter-row { display: flex; justify-content: space-between; font-size: 0.8125rem; margin-bottom: var(--space-1); }
+  .meter-label { color: var(--ds-text-muted); }
+  .meter-value { color: var(--ds-text); font-weight: 600; }
+
+  /* Alerts */
+  .alert-list { list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
+  .alert-item {
+    padding: var(--space-3);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--radius-md);
+    background: var(--ds-bg);
+  }
+  .alert-item-flex { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
+  .alert-item-title { font-weight: 600; font-size: 0.875rem; }
+  .alert-item-time { font-size: 0.75rem; color: var(--ds-text-dim); }
+  .alert-item-desc { font-size: 0.8125rem; color: var(--ds-text-muted); }
+
+  /* Recent deployments table */
+  .deploys-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+  .deploys-table th {
+    text-align: left;
+    color: var(--ds-text-muted);
+    font-weight: 600;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--ds-border);
+  }
+  .deploys-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--ds-border); color: var(--ds-text); }
+  .deploys-table tr:last-child td { border-bottom: none; }
+  .deploys-table tr:hover { background: rgba(255, 255, 255, 0.03); }
+
+  /* =========================================
+     Responsive navigation
+     ========================================= */
+  .nav-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 35;
+    backdrop-filter: blur(2px);
+  }
+
+  @media (max-width: 900px) {
+    .mobile-nav-toggle { display: inline-flex; }
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 260px;
+      transform: translateX(-100%);
+      z-index: 50;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .nav-overlay.active { display: block; }
+    .topbar-center { display: none; }
+  }
+
+  /* Refined: the brand already appears in the sidebar; the duplicate in the
+     top bar only consumed width. */
+  @media (min-width: 901px) {
+    .topbar-brand { display: none; }
+  }
+
+  /* Refined: a wide data table scrolls inside its widget instead of
+     stretching the page (seen as a horizontal scrollbar at 390 px). */
+  .deploys-table { min-width: 480px; }
+  .widget-body { overflow-x: auto; }
+
+  /* Refined: the floating label sat on top of the placeholder text (visible as
+     overlapping words in the capture). The input keeps its aria-label. */
+  .input-label { display: none; }
+  @media (min-width: 901px) {
+    .mobile-nav-toggle { display: none; }
+    .sidebar { transform: translateX(0); position: static; width: 260px; }
+    .nav-overlay { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Sidebar navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <span class="brand-mark">K</span>
+        <span class="brand-name">KRYTH Ops</span>
+      </div>
+      <nav class="nav">
+        <ul class="nav-group">
+          <li class="nav-item">
+            <a class="nav-link" href="#">
+              <span class="nav-icon">📊</span>
+              <span class="nav-label">Dashboard</span>
+            </a>
+          </li>
+        </ul>
+        <ul class="nav-group">
+          <li class="nav-group-label">Services</li>
+          <li class="nav-item">
+            <a class="nav-link nav-link--active" href="#" aria-current="page">
+              <span class="nav-icon">🌐</span>
+              <span class="nav-label">API Gateway</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">
+              <span class="nav-icon">🔐</span>
+              <span class="nav-label">Auth Service</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">
+              <span class="nav-icon">⚙️</span>
+              <span class="nav-label">Worker Cluster</span>
+            </a>
+          </li>
+        </ul>
+        <ul class="nav-group">
+          <li class="nav-group-label">Deployments</li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">
+              <span class="nav-icon">🚀</span>
+              <span class="nav-label">Pipelines</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">
+              <span class="nav-icon">🌍</span>
+              <span class="nav-label">Environments</span>
+            </a>
+          </li>
+        </ul>
+        <ul class="nav-group">
+          <li class="nav-item">
+            <a class="nav-link" href="#">
+              <span class="nav-icon">🔔</span>
+              <span class="nav-label">Alerts</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#">
+              <span class="nav-icon">⚙️</span>
+              <span class="nav-label">Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <div class="shell">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn btn--icon btn--outline mobile-nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+          <span class="sr-only">Menu</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M3 12h18M3 18h18"/>
+          </svg>
+        </button>
+        <div class="topbar-brand">KRYTH Ops</div>
+      </div>
+      <div class="topbar-center">
+        <div class="input-group">
+          <label class="input-label" for="search">Search services</label>
+          <input class="input" id="search" type="search" placeholder="Search services, deployments..." aria-label="Search services">
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn--icon btn--outline" aria-label="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="badge badge--dot status--crit" aria-hidden="true"></span>
+        </button>
+        <button class="btn btn--icon btn--outline" aria-label="User profile">
+          <span class="avatar" style="width:32px;height:32px;border-radius:var(--radius-md);background:var(--ds-border);display:grid;place-items:center;color:var(--ds-text-muted);font-weight:700;font-size:0.875rem;">KO</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="main">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol class="breadcrumb-list">
+          <li><a href="#">Dashboard</a></li>
+          <li><a href="#">Services</a></li>
+          <li><span aria-current="page">API Gateway</span></li>
+        </ol>
+      </nav>
+
+      <div class="grid">
+        <!-- Widget: System Health -->
+        <article class="widget col-span-2">
+          <header class="widget-head">
+            <h2 class="widget-title">System Health</h2>
+            <span class="status status--ok">Operational</span>
+          </header>
+          <div class="widget-body">
+            <div class="health-grid">
+              <div class="health-item">
+                <span class="health-item-name">API Gateway</span>
+                <span class="status status--ok">Online</span>
+              </div>
+              <div class="health-item">
+                <span class="health-item-name">Auth Service</span>
+                <span class="status status--ok">Online</span>
+              </div>
+              <div class="health-item">
+                <span class="health-item-name">Worker Cluster</span>
+                <span class="status status--warn">Degraded</span>
+              </div>
+              <div class="health-item">
+                <span class="health-item-name">Payment Processor</span>
+                <span class="status status--crit">Down</span>
+              </div>
+            </div>
+            <div class="sparkline-wrap">
+              <p class="sparkline-label">Requests / sec (30m)</p>
+              <svg class="sparkline" viewBox="0 0 140 52" preserveAspectRatio="none" role="img" aria-label="Request rate trend over the last 30 minutes">
+                <polyline
+                  fill="none"
+                  stroke="var(--ds-primary)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  points="5,40 15,28 25,42 35,18 45,35 55,12 65,40 75,22 85,38 95,15 105,30 115,20 125,32 135,18"
+                />
+              </svg>
+            </div>
+          </div>
+        </article>
+
+        <!-- Widget: Deployment Pipeline -->
+        <article class="widget col-span-2">
+          <header class="widget-head">
+            <h2 class="widget-title">Deployment Pipeline</h2>
+            <button class="btn btn--primary btn--sm" aria-label="Run Pipeline">Run Pipeline</button>
+          </header>
+          <div class="widget-body">
+            <div class="deploy-list">
+              <div class="deploy-stage">
+                <div class="deploy-stage-header">
+                  <span class="deploy-stage-name">Build</span>
+                  <span class="deploy-stage-value">100%</span>
+                </div>
+                <div class="track"><div class="fill fill--ok" style="width: 100%"></div></div>
+              </div>
+              <div class="deploy-stage">
+                <div class="deploy-stage-header">
+                  <span class="deploy-stage-name">Test</span>
+                  <span class="deploy-stage-value">100%</span>
+                </div>
+                <div class="track"><div class="fill fill--ok" style="width: 100%"></div></div>
+              </div>
+              <div class="deploy-stage">
+                <div class="deploy-stage-header">
+                  <span class="deploy-stage-name">Staging Deploy</span>
+                  <span class="deploy-stage-value">100%</span>
+                </div>
+                <div class="track"><div class="fill fill--ok" style="width: 100%"></div></div>
+              </div>
+              <div class="deploy-stage">
+                <div class="deploy-stage-header">
+                  <span class="deploy-stage-name">Production Rollout</span>
+                  <span class="deploy-stage-value">75%</span>
+                </div>
+                <div class="track"><div class="fill fill--warn" style="width: 75%"></div></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Widget: Resource Usage -->
+        <article class="widget">
+          <header class="widget-head">
+            <h2 class="widget-title">Resource Usage</h2>
+            <span class="badge status status--info">Normal</span>
+          </header>
+          <div class="widget-body">
+            <div class="meter">
+              <div class="meter-row">
+                <span class="meter-label">CPU</span>
+                <span class="meter-value">42%</span>
+              </div>
+              <div class="track"><div class="fill fill--info" style="width: 42%"></div></div>
+            </div>
+            <div class="meter">
+              <div class="meter-row">
+                <span class="meter-label">Memory</span>
+                <span class="meter-value">68%</span>
+              </div>
+              <div class="track"><div class="fill fill--warn" style="width: 68%"></div></div>
+            </div>
+            <div class="meter">
+              <div class="meter-row">
+                <span class="meter-label">Disk I/O</span>
+                <span class="meter-value">23%</span>
+              </div>
+              <div class="track"><div class="fill fill--ok" style="width: 23%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Widget: Active Alerts -->
+        <article class="widget">
+          <header class="widget-head">
+            <h2 class="widget-title">Active Alerts</h2>
+            <a href="#" class="btn btn--icon btn--outline" aria-label="View all alerts">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 3l6 6M9 21l6-6M21 13h-6M3 13h6"/>
+              </svg>
+            </a>
+          </header>
+          <div class="widget-body">
+            <ul class="alert-list">
+              <li class="alert-item">
+                <div class="alert-item-flex">
+                  <div>
+                    <span class="status status--crit">Critical</span>
+                    <span class="alert-item-title">Auth Service latency spike</span>
+                  </div>
+                  <time class="alert-item-time">2m ago</time>
+                </div>
+                <p class="alert-item-desc">p95 latency exceeded 2s threshold on us-east-1</p>
+              </li>
+              <li class="alert-item">
+                <div class="alert-item-flex">
+                  <div>
+                    <span class="status status--warn">Warning</span>
+                    <span class="alert-item-title">Worker Queue depth high</span>
+                  </div>
+                  <time class="alert-item-time">14m ago</time>
+                </div>
+                <p class="alert-item-desc">Pending jobs: 1,840 (threshold 1,000)</p>
+              </li>
+              <li class="alert-item">
+                <div class="alert-item-flex">
+                  <div>
+                    <span class="status status--info">Info</span>
+                    <span class="alert-item-title">Deployment completed</span>
+                  </div>
+                  <time class="alert-item-time">1h ago</time>
+                </div>
+                <p class="alert-item-desc">api-gateway v2.4.1 rolled out to production</p>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Widget: Recent Deployments -->
+        <article class="widget">
+          <header class="widget-head">
+            <h2 class="widget-title">Recent Deployments</h2>
+          </header>
+          <div class="widget-body">
+            <table class="deploys-table">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Version</th>
+                  <th>Environment</th>
+                  <th>Status</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>API Gateway</td>
+                  <td>v2.4.1</td>
+                  <td>Production</td>
+                  <td><span class="status status--ok">Success</span></td>
+                  <td>1h ago</td>
+                </tr>
+                <tr>
+                  <td>Auth Service</td>
+                  <td>v1.9.3</td>
+                  <td>Staging</td>
+                  <td><span class="status status--ok">Success</span></td>
+                  <td>3h ago</td>
+                </tr>
+                <tr>
+                  <td>Worker Cluster</td>
+                  <td>v3.1.0</td>
+                  <td>Production</td>
+                  <td><span class="status status--warn">Rolling back</span></td>
+                  <td>5h ago</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </main>
+    </div>
+  </div>
+
+  <!-- Mobile overlay -->
+  <div class="nav-overlay" id="navOverlay"></div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('navToggle');
+      var sidebar = document.getElementById('sidebar');
+      var overlay = document.getElementById('navOverlay');
+      if (!toggle || !sidebar || !overlay) return;
+
+      toggle.addEventListener('click', function () {
+        var open = sidebar.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', open);
+        overlay.classList.toggle('active', open);
+      });
+
+      overlay.addEventListener('click', function () {
+        sidebar.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        overlay.classList.remove('active');
+      });
+    })();
+  </script>
+</body>
+</html>

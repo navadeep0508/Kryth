@@ -7,6 +7,11 @@ this exact contract over stdio NDJSON or localhost WebSocket.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+try:
+    from pydantic import BaseModel, Field
+except Exception:  # pragma: no cover - pydantic is a core dependency
+    BaseModel = None  # type: ignore[misc, assignment]
+    Field = None  # type: ignore[misc, assignment]
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -15,6 +20,12 @@ from typing import Any
 PROTOCOL_VERSION = "1.0"
 DESKTOP_SERVICE_PROTOCOL_VERSION = 1
 SUPPORTED_PROTOCOL_VERSIONS = frozenset({"1.0"})
+
+# Outbound event types emitted by KrythService for frontend clients.
+EVENT_BROWSER_ACTION_REQUEST = "browser_action_request"
+EVENT_BROWSER_ACTION_RESPONSE = "browser_action_response"
+EVENT_COMPUTER_ACTION_REQUEST = "computer_action_request"
+EVENT_COMPUTER_ACTION_RESPONSE = "computer_action_response"
 
 
 def count_diff_lines(diff_text: str) -> tuple[int, int]:
@@ -40,11 +51,19 @@ class FileDiffAttachment:
     is_new_file: bool = False
     additions: int = 0
     deletions: int = 0
+    original_content: str = ""
+    modified_content: str = ""
     type: str = "file_diff"
 
     @classmethod
     def from_diff(
-        cls, path: str, diff: str, *, is_new_file: bool = False
+        cls,
+        path: str,
+        diff: str,
+        *,
+        is_new_file: bool = False,
+        original_content: str = "",
+        modified_content: str = "",
     ) -> "FileDiffAttachment":
         additions, deletions = count_diff_lines(diff)
         return cls(
@@ -53,6 +72,8 @@ class FileDiffAttachment:
             is_new_file=is_new_file,
             additions=additions,
             deletions=deletions,
+            original_content=original_content,
+            modified_content=modified_content,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -63,6 +84,8 @@ class FileDiffAttachment:
             "is_new_file": self.is_new_file,
             "additions": self.additions,
             "deletions": self.deletions,
+            "original_content": self.original_content,
+            "modified_content": self.modified_content,
         }
 
 
@@ -202,3 +225,26 @@ def parse_command(raw: str | dict[str, Any]) -> CommandRequest:
         req_id = str(req_id)
 
     return CommandRequest(type=cmd_type.strip(), payload=payload, id=req_id)
+
+if BaseModel is not None:
+    class CommandRequestModel(BaseModel):
+        """Pydantic model for an inbound command envelope."""
+
+        protocol: str = PROTOCOL_VERSION
+        type: str
+        payload: dict[str, Any] = Field(default_factory=dict)
+        id: str | None = None
+
+    class BridgeEventModel(BaseModel):
+        """Pydantic model for an outbound event envelope."""
+
+        protocol: str = PROTOCOL_VERSION
+        type: str
+        data: dict[str, Any] = Field(default_factory=dict)
+        seq: int = 0
+        timestamp: str = Field(default_factory=utc_now_iso)
+        request_id: str | None = None
+
+    # Convenience aliases matching the historical dataclass names.
+    CommandRequestPydantic = CommandRequestModel
+    BridgeEventPydantic = BridgeEventModel

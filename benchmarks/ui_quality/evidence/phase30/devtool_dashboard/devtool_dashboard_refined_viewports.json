@@ -1,0 +1,218 @@
+{
+  "case": "devtool_dashboard",
+  "pass": "refined",
+  "html": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\cases\\devtool_dashboard\\refined.html",
+  "viewports": {
+    "desktop": {
+      "png": {
+        "ok": true,
+        "width": 1800,
+        "height": 1125,
+        "bytes": 90083,
+        "sha256": "8f040b319da745537e456d7368810daa8d58558bfc8b5ee1c944b74e959bd7e6",
+        "blank": false,
+        "problems": []
+      },
+      "live_viewport_before_capture": {
+        "width": 1440,
+        "height": 900
+      },
+      "capture_viewport": {
+        "width": 1440,
+        "height": 900,
+        "device_pixel_ratio": 1.25
+      },
+      "device_pixel_ratio": 1.25,
+      "document": {
+        "scroll_width": 1440,
+        "scroll_height": 900,
+        "client_width": 1440,
+        "client_height": 900
+      },
+      "elements": 80,
+      "style_issues": [],
+      "typography": {
+        "token_matches": 72,
+        "heading_exceptions": 0,
+        "icon_glyphs_excluded": 8,
+        "violations": 0,
+        "weight_deviations": 0
+      },
+      "counts_by_code": {
+        "contrast-fail": 6
+      },
+      "findings": {
+        "contrast-fail": [
+          "Contrast 3.83:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(232, 238, 247), background rgba(99, 102, 241, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(245, 158, 11), background rgba(245, 158, 11, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(239, 68, 68), background rgba(239, 68, 68, 0.15)."
+        ]
+      },
+      "sizes": {
+        "9.625": 7,
+        "10.5": 1,
+        "11.375": 7,
+        "12.25": 28,
+        "14.0": 28,
+        "15.75": 9
+      },
+      "dom_audit_ok": true,
+      "requested_css_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "requested_pane_bounds": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    "tablet": {
+      "png": {
+        "ok": true,
+        "width": 960,
+        "height": 1280,
+        "bytes": 62676,
+        "sha256": "640dfefd8f92d1dee038280a25ef4f0de2969622a295d2e606583a8e8e89fd3f",
+        "blank": false,
+        "problems": []
+      },
+      "live_viewport_before_capture": {
+        "width": 768,
+        "height": 1024
+      },
+      "capture_viewport": {
+        "width": 768,
+        "height": 1024,
+        "device_pixel_ratio": 1.25
+      },
+      "device_pixel_ratio": 1.25,
+      "document": {
+        "scroll_width": 768,
+        "scroll_height": 1024,
+        "client_width": 768,
+        "client_height": 1024
+      },
+      "elements": 80,
+      "style_issues": [
+        "computed-style-invalid-value: header.topbar > div.topbar-left > button#navToggle > span.sr-only: margin.top=-1 is negative; margin.right=-1 is negative; margin.bottom=-1 is negative; margin.left=-1 is negative"
+      ],
+      "typography": {
+        "token_matches": 72,
+        "heading_exceptions": 0,
+        "icon_glyphs_excluded": 8,
+        "violations": 0,
+        "weight_deviations": 0
+      },
+      "counts_by_code": {
+        "contrast-fail": 6,
+        "spacing-off-grid": 1
+      },
+      "findings": {
+        "contrast-fail": [
+          "Contrast 3.83:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(232, 238, 247), background rgba(99, 102, 241, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(245, 158, 11), background rgba(245, 158, 11, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(239, 68, 68), background rgba(239, 68, 68, 0.15)."
+        ],
+        "spacing-off-grid": [
+          "margin -1.0px is not a multiple of the 4.0px grid (nearest 0.0px)."
+        ]
+      },
+      "sizes": {
+        "9.625": 7,
+        "10.5": 1,
+        "11.375": 7,
+        "12.25": 29,
+        "14.0": 26,
+        "15.75": 10
+      },
+      "dom_audit_ok": true,
+      "requested_css_viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "requested_pane_bounds": {
+        "width": 768,
+        "height": 1024
+      }
+    },
+    "mobile": {
+      "png": {
+        "ok": true,
+        "width": 487,
+        "height": 1055,
+        "bytes": 38914,
+        "sha256": "0ac889a9e0dad8712bb4b44686617323350ae6c12325a16b1b6317a40dce3c42",
+        "blank": false,
+        "problems": []
+      },
+      "live_viewport_before_capture": {
+        "width": 390,
+        "height": 844
+      },
+      "capture_viewport": {
+        "width": 390,
+        "height": 844,
+        "device_pixel_ratio": 1.25
+      },
+      "device_pixel_ratio": 1.25,
+      "document": {
+        "scroll_width": 390,
+        "scroll_height": 844,
+        "client_width": 390,
+        "client_height": 844
+      },
+      "elements": 80,
+      "style_issues": [
+        "computed-style-invalid-value: header.topbar > div.topbar-left > button#navToggle > span.sr-only: margin.top=-1 is negative; margin.right=-1 is negative; margin.bottom=-1 is negative; margin.left=-1 is negative"
+      ],
+      "typography": {
+        "token_matches": 72,
+        "heading_exceptions": 0,
+        "icon_glyphs_excluded": 8,
+        "violations": 0,
+        "weight_deviations": 0
+      },
+      "counts_by_code": {
+        "contrast-fail": 6,
+        "spacing-off-grid": 1
+      },
+      "findings": {
+        "contrast-fail": [
+          "Contrast 3.83:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(232, 238, 247), background rgba(99, 102, 241, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(245, 158, 11), background rgba(245, 158, 11, 0.15).",
+          "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(239, 68, 68), background rgba(239, 68, 68, 0.15)."
+        ],
+        "spacing-off-grid": [
+          "margin -1.0px is not a multiple of the 4.0px grid (nearest 0.0px)."
+        ]
+      },
+      "sizes": {
+        "9.625": 7,
+        "10.5": 1,
+        "11.375": 7,
+        "12.25": 29,
+        "14.0": 26,
+        "15.75": 10
+      },
+      "dom_audit_ok": true,
+      "requested_css_viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "requested_pane_bounds": {
+        "width": 389,
+        "height": 844
+      }
+    }
+  },
+  "failures": []
+}

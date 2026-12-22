@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KRYTH Desktop — Command Palette (Ctrl+K)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/motion@12.0.0"></script>
+  <link rel="stylesheet" href="foundation.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'light-page': '#F7F5F2', 'light-on-page': '#1A1816',
+            'light-panel': '#FFFFFF', 'light-on-panel': '#1A1816',
+            'light-elevated': '#F2EFEA', 'light-on-elevated': '#1A1816',
+            'light-hover': '#EDE9E2', 'light-selected': '#E4DFD6',
+            'light-inset': '#F7F5F2',
+            'light-border-default': '#D8D3CB', 'light-border-subtle': '#ECE8E1',
+            'light-border-strong': '#BFB5A8', 'light-border-focus': '#7A6A4E',
+            'light-text-primary': '#1A1816', 'light-text-secondary': '#5A554E',
+            'light-primary': '#1A1816', 'light-on-primary': '#FFFFFF',
+            'light-accent': '#7A6A4E', 'light-on-accent': '#FFFFFF',
+            'light-brand-link': '#5B4A3A', 'light-brand-active-indicator': '#7A6A4E',
+            'light-error': '#A84A4A', 'light-on-error': '#1A1816',
+            'light-error-bg': '#FBECEC', 'light-on-error-bg': '#7A3434',
+            'light-success': '#2E6B4E', 'light-on-success': '#1A1816',
+            'light-success-bg': '#EAF4EF', 'light-on-success-bg': '#1B3A2C',
+            'light-warning': '#8A6414', 'light-on-warning': '#1A1816',
+            'light-warning-bg': '#FBF3E4', 'light-on-warning-bg': '#5A420D',
+            'dark-page': '#141210', 'dark-on-page': '#F5F1EB',
+            'dark-panel': '#1C1917', 'dark-on-panel': '#F5F1EB',
+            'dark-elevated': '#24201E', 'dark-on-elevated': '#F5F1EB',
+            'dark-hover': '#2C2825', 'dark-selected': '#3A342F',
+            'dark-inset': '#24201E',
+            'dark-border-default': '#3A342F', 'dark-border-subtle': '#2C2825',
+            'dark-border-strong': '#5A554E', 'dark-border-focus': '#C9B69A',
+            'dark-text-primary': '#F5F1EB', 'dark-text-secondary': '#C9C2B8',
+            'dark-primary': '#F5F1EB', 'dark-on-primary': '#141210',
+            'dark-accent': '#C9B69A', 'dark-on-accent': '#141210',
+            'dark-brand-link': '#D4C4AE', 'dark-brand-active-indicator': '#C9B69A',
+            'dark-error': '#E16B70', 'dark-on-error': '#141210',
+            'dark-error-bg': '#2E1B1C', 'dark-on-error-bg': '#E16B70',
+            'dark-success': '#4CAF8A', 'dark-on-success': '#141210',
+            'dark-success-bg': '#1B2E25', 'dark-on-success-bg': '#4CAF8A',
+            'dark-warning': '#C9A22E', 'dark-on-warning': '#141210',
+            'dark-warning-bg': '#2E2818', 'dark-on-warning-bg': '#C9A22E',
+          },
+          borderRadius: { 'xs': '4px', 'sm': '6px', 'DEFAULT': '8px', 'md': '8px', 'lg': '12px', 'xl': '16px', 'full': '9999px' },
+          spacing: { 'space-0.5': '2px', 'space-1': '4px', 'space-1.5': '6px', 'space-2': '8px', 'space-2.5': '10px', 'space-3': '12px', 'space-3.5': '14px', 'space-4': '16px', 'space-5': '20px', 'space-6': '24px', 'space-8': '32px' },
+          fontFamily: { 'display': ['"Inter"', 'sans-serif'], 'headline': ['"Inter"', 'sans-serif'], 'title': ['"Inter"', 'sans-serif'], 'body': ['"Inter"', 'sans-serif'], 'label': ['"Inter"', 'sans-serif'], 'mono': ['"JetBrains Mono"', 'monospace'] },
+          fontSize: {
+            'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+            'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-md': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+            'section-label': ['10px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+            'mono-badge': ['10px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: { 'fast': '150ms', 'base': '250ms', 'slow': '400ms' },
+          transitionTimingFunction: { 'fast': 'cubic-bezier(0.4, 0, 0.2, 1)', 'base': 'cubic-bezier(0.4, 0, 0.2, 1)', 'slow': 'cubic-bezier(0.4, 0, 0.2, 1)' },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-light-page text-light-text-primary font-body antialiased kryth-track-body">
+  <div class="min-h-[1024px] w-full flex items-center justify-center bg-light-page text-light-text-primary" style="height:100vh;">
+
+    <!-- Backdrop scrim (dialog-backdrop token) — dims the flow without breaking it -->
+    <div class="kryth-backdrop" aria-hidden="true"></div>
+
+    <!-- Command Palette — translucent material, z-[60] layering (apple-design §12 Materials & depth) -->
+    <div class="fixed top-1/4 left-1/2 -translate-x-1/2 w-[420px] max-w-[85vw] kryth-glass rounded-lg border border-light-border-default shadow-lg flex flex-col overflow-hidden kryth-spring" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="h-10 px-space-4 bg-light-elevated border-b border-light-border-subtle flex items-center justify-between">
+        <span class="font-label text-section-label uppercase text-light-text-secondary kryth-track-caption">Command Palette</span>
+        <button type="button" class="h-6 w-6 rounded-full text-light-text-secondary hover:bg-light-hover kryth-press kryth-focus-ring" aria-label="Close palette">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="p-space-3">
+        <div class="relative">
+          <span class="material-symbols-outlined absolute left-3 top-2.5 text-[16px] text-light-text-secondary" aria-hidden="true">search</span>
+          <input type="text" placeholder="&#8226;  Open file · Settings · Toggle Agent" aria-label="Command palette search"
+            class="w-full h-9 pl-9 pr-4 rounded-md bg-light-panel border border-light-border-default font-body text-body-sm text-light-text-primary placeholder:text-light-text-secondary focus:border-light-border-focus focus:ring-2 focus:ring-[var(--kryth-border-focus)]/25 outline-none kryth-focus-ring">
+        </div>
+        <p class="mt-space-1 font-mono text-mono-xs text-light-text-secondary">Esc closes · &#8593;&#8595; Navigate · Enter Execute</p>
+      </div>
+      <div class="flex-1 overflow-y-auto kryth-scroll">
+        <div class="p-space-1 border-b border-light-border-subtle">
+          <span class="font-label text-section-label uppercase text-light-text-secondary kryth-track-caption">Actions</span>
+        </div>
+        <div class="grid gap-space-0.5">
+          <button type="button" class="px-space-3 py-space-2 text-left rounded-sm text-light-text-primary hover:bg-light-hover kryth-press kryth-focus-ring">
+            <span class="font-mono text-mono-xs text-light-text-secondary mr-space-2">Ctrl+P</span><span>Open file</span>
+          </button>
+          <button type="button" class="px-space-3 py-space-2 text-left rounded-sm text-light-text-primary hover:bg-light-hover kryth-press kryth-focus-ring">
+            <span class="font-mono text-mono-xs text-light-text-secondary mr-space-2">Ctrl+,</span><span>Settings</span>
+          </button>
+          <button type="button" class="px-space-3 py-space-2 text-left rounded-sm bg-light-selected text-light-text-primary kryth-press kryth-focus-ring">
+            <span class="font-mono text-mono-xs text-light-text-secondary mr-space-2">Ctrl+K</span><span>Command palette</span>
+          </button>
+          <button type="button" class="px-space-3 py-space-2 text-left rounded-sm text-light-text-primary hover:bg-light-hover kryth-press kryth-focus-ring">
+            <span class="font-mono text-mono-xs text-light-text-secondary mr-space-2">Ctrl+Shift+B</span><span>Toggle Agent</span>
+          </button>
+          <button type="button" class="px-space-3 py-space-2 text-left rounded-sm text-light-text-primary hover:bg-light-hover kryth-press kryth-focus-ring">
+            <span class="font-mono text-mono-xs text-light-text-secondary mr-space-2">Ctrl+`</span><span>Terminal</span>
+          </button>
+        </div>
+        <div class="p-space-1 border-t border-light-border-subtle pt-space-2">
+          <span class="font-label text-section-label uppercase text-light-text-secondary kryth-track-caption">Appearance</span>
+        </div>
+        <div class="grid gap-space-0.5">
+          <button type="button" class="px-space-3 py-space-2 text-left rounded-sm text-light-text-primary hover:bg-light-hover kryth-press kryth-focus-ring">
+            <span class="font-mono text-mono-xs text-light-text-secondary mr-space-2"></span><span>Crisp Warm (Light)</span>
+          </button>
+          <button type="button" class="px-space-3 py-space-2 text-left rounded-sm text-light-text-primary hover:bg-light-hover kryth-press kryth-focus-ring">
+            <span class="font-mono text-mono-xs text-light-text-secondary mr-space-2"></span><span>Midnight Graphite (Dark)</span>
+          </button>
+        </div>
+      </div>
+      <div class="px-space-3 py-space-2 bg-light-elevated border-t border-light-border-subtle flex justify-end text-[10px] uppercase tracking-wider text-light-text-secondary">
+        12 commands
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* 3 Interruptibility — palette opens/closes from current presentation value via Motion */
+    const { animate } = motion;
+    const palette = document.querySelector('[role="dialog"]');
+    const scrim = document.querySelector('.kryth-backdrop');
+    const closeBtn = palette.querySelector('[aria-label="Close palette"]');
+    function openPalette() {
+      palette.style.opacity = '0';
+      palette.style.transform = 'translate(-50%, -10px)';
+      animate(palette, { opacity: 1, transform: 'translate(-50%, 0)' }, { type: 'spring', bounce: 0, duration: 0.25 });
+      animate(scrim, { opacity: 1 }, { type: 'spring', bounce: 0, duration: 0.25 });
+    }
+    function closePalette() {
+      animate(palette, { opacity: 0, transform: 'translate(-50%, -10px)' }, { type: 'spring', bounce: 0, duration: 0.2 }).then(() => palette.style.display = 'none');
+      animate(scrim, { opacity: 0 }, { type: 'spring', bounce: 0, duration: 0.2 });
+    }
+    openPalette();
+    /* 1 Response — Esc closes overlay immediately */
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePalette(); });
+    closeBtn.addEventListener('click', closePalette);
+  </script>
+</body>
+</html>

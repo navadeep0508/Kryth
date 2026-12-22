@@ -87,6 +87,7 @@ class TerminalSession:
     max_restarts: int = 3
     auto_restart: bool = False
     startup_timeout: float = 30.0  # seconds to wait for startup evidence
+    detach: bool = True
 
 
 class PersistentTerminal:
@@ -96,7 +97,7 @@ class PersistentTerminal:
         self.session = session
         self._read_task: Any | None = None
         self._output_callbacks: list[Any] = []
-        _startup_monitor: Any | None = None
+        self._startup_monitor: Any | None = None
 
     @property
     def name(self) -> str:
@@ -155,6 +156,66 @@ class PersistentTerminal:
                     continue
         return ports
 
+    def _extract_command_ports(self) -> list[int]:
+        """Extract explicit port flags or server ports from the launch command."""
+        cmd = self.session.command or ""
+        ports: list[int] = []
+        patterns = (
+            r"(?:--port|-p)\s*[=\s]?\s*(\d{4,5})\b",
+            r"http\.server\s+(\d{4,5})\b",
+            r":(\d{4,5})(?:/|\s|$)",
+        )
+        for pattern in patterns:
+            for match in re.finditer(pattern, cmd):
+                try:
+                    port = int(match.group(1))
+                    if 1024 <= port <= 65535 and port not in ports:
+                        ports.append(port)
+                except (IndexError, ValueError):
+                    continue
+        return ports
+
+    async def _is_port_listening(self, port: int) -> bool:
+        """Non-blocking loopback check to detect whether a spawned server is listening."""
+        try:
+            _, writer = await asyncio.wait_for(
+                asyncio.open_connection("127.0.0.1", port),
+                timeout=0.05,
+            )
+            writer.close()
+            try:
+                await asyncio.wait_for(writer.wait_closed(), timeout=0.05)
+            except Exception:
+                pass
+            return True
+        except Exception:
+            return False
+
+    def _record_port(self, port: int) -> None:
+        if 1024 <= port <= 65535 and port not in self.session.ports:
+            self.session.ports.append(port)
+
+    @staticmethod
+    def _count_lines(chunks: list[str]) -> int:
+        total = sum(c.count("\n") for c in chunks)
+        if chunks and not chunks[-1].endswith("\n"):
+            total += 1
+        return total
+
+    def _trim_output_to_lines(self, max_lines: int = 500) -> None:
+        """Retain at most *max_lines* lines across buffered output chunks."""
+        output = self.session.output
+        # Drop oldest chunks until within budget (keep at least one chunk).
+        while len(output) > 1 and self._count_lines(output) > max_lines:
+            output.pop(0)
+        # If the remaining (single) chunk still exceeds the budget, keep its tail.
+        if output and self._count_lines(output) > max_lines:
+            kept = output[-1].splitlines(keepends=True)[-max_lines:]
+            output[-1] = "".join(kept)
+            # If it was the only chunk and we replaced in place above, ensure list
+            if len(output) == 1:
+                pass
+
     async def start(
         self,
         command: str | None = None,
@@ -164,9 +225,9 @@ class PersistentTerminal:
     ) -> bool:
         """Start the persistent process.
 
-        If *wait_for_startup* is True, monitors output for evidence that
-        the process started successfully before returning. The process
-        continues running in the background regardless.
+        If *wait_for_startup* is True, performs a brief non-blocking readiness
+        check for early exit, startup log evidence, or a listening port and then
+        detaches immediately so background servers never block the caller.
         """
         if self.session.status == TerminalStatus.RUNNING:
             return True
@@ -174,6 +235,7 @@ class PersistentTerminal:
         cmd = command or self.session.command
         work_dir = cwd or self.session.cwd
         shell_env = os.environ.copy()
+        shell_env.setdefault("PYTHONUNBUFFERED", "1")
         if env:
             shell_env.update(env)
 
@@ -195,8 +257,11 @@ class PersistentTerminal:
                 "env": shell_env,
             }
             if sys.platform == "win32":
-                process_options["creationflags"] = getattr(
-                    subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+                # CREATE_NO_WINDOW keeps the child headless so persistent
+                # terminals do not flash a console window per session.
+                process_options["creationflags"] = (
+                    getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                    | getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 )
             else:
                 process_options["start_new_session"] = True
@@ -211,23 +276,29 @@ class PersistentTerminal:
             self._read_task = asyncio.create_task(self._read_output(process.stdout))
 
             if wait_for_startup:
-                # Wait briefly for startup evidence, but don't block indefinitely.
-                # The process continues running regardless.
+                # Wait only a brief non-blocking probe window for crash/banner/port,
+                # then detach immediately so background servers never stall callers.
+                command_ports = self._extract_command_ports()
+                probe_budget = (
+                    min(float(self.session.startup_timeout), 1.8 if command_ports else 0.75)
+                    if self.session.detach
+                    else min(float(self.session.startup_timeout), 5.0)
+                )
                 try:
                     await asyncio.wait_for(
-                        self._wait_for_startup(),
-                        timeout=self.session.startup_timeout,
+                        self._wait_for_startup(probe_budget=probe_budget),
+                        timeout=max(0.1, probe_budget + 0.25),
                     )
                 except asyncio.TimeoutError:
-                    # No startup evidence within timeout — still running but
-                    # unconfirmed. Mark as RUNNING anyway since the process
-                    # is alive.
+                    # Process is still alive without explicit startup output — detach as RUNNING.
                     if self.session.status == TerminalStatus.STARTING:
                         self.session.status = TerminalStatus.RUNNING
             else:
                 if self.session.status == TerminalStatus.STARTING:
                     self.session.status = TerminalStatus.RUNNING
 
+            if self.session.status in (TerminalStatus.FAILED, TerminalStatus.ERROR):
+                return False
             return True
 
         except Exception as e:
@@ -235,25 +306,47 @@ class PersistentTerminal:
             self.session.output.append(f"Error starting: {e}")
             return False
 
-    async def _wait_for_startup(self) -> None:
-        """Wait until startup evidence appears or process exits."""
+    async def _wait_for_startup(self, probe_budget: float | None = None) -> None:
+        """Probe briefly until startup evidence / listening port appears, or detach."""
+        command_ports = self._extract_command_ports()
+        default_budget = (
+            min(float(self.session.startup_timeout), 1.8 if command_ports else 0.75)
+            if self.session.detach
+            else min(float(self.session.startup_timeout), 5.0)
+        )
+        budget = probe_budget if probe_budget is not None else default_budget
+        _grace_deadline = time.monotonic() + max(0.05, budget)
         while self.session.status == TerminalStatus.STARTING:
-            # Check if process has exited.
+            # Check if process has exited prematurely.
             if self.session.process and self.session.process.returncode is not None:
-                self.session.status = TerminalStatus.FAILED
-                self.session.exit_code = self.session.process.returncode
+                code = self.session.process.returncode
+                self.session.exit_code = code
+                self.session.status = TerminalStatus.EXITED if code == 0 else TerminalStatus.FAILED
                 return
 
-            # Check recent output for startup evidence.
+            # Check recent output for startup evidence or port banners.
             recent = "".join(self.session.output[-10:]) if self.session.output else ""
+            extracted = self._extract_ports(recent) if recent else []
+            for port in extracted:
+                self._record_port(port)
             if self._check_startup_success(recent):
                 self.session.status = TerminalStatus.RUNNING
-                new_ports = self._extract_ports(recent)
-                if new_ports:
-                    self.session.ports.extend(new_ports)
                 return
 
-            await asyncio.sleep(0.5)
+            # Check whether any hinted/command port is already accepting connections.
+            for port in command_ports:
+                if await self._is_port_listening(port):
+                    self._record_port(port)
+                    self.session.status = TerminalStatus.RUNNING
+                    return
+
+            # Return cleanly once the brief probe window elapses while still alive.
+            if time.monotonic() >= _grace_deadline:
+                if self.session.process is None or self.session.process.returncode is None:
+                    self.session.status = TerminalStatus.RUNNING
+                return
+
+            await asyncio.sleep(0.05)
 
     async def _read_output(self, stream: Any) -> None:
         """Read output from the process stream."""
@@ -266,15 +359,18 @@ class PersistentTerminal:
                     break
                 text = decoder.decode(data)
                 if text:
+                    # Cap stored output to 500 lines (not chunks) to avoid
+                    # unbounded memory growth and huge payloads.
                     self.session.output.append(text)
+                    self._trim_output_to_lines(500)
 
                     # Check for startup evidence while streaming.
+                    new_ports = self._extract_ports(text)
+                    for p in new_ports:
+                        self._record_port(p)
                     if self.session.status == TerminalStatus.STARTING:
                         if self._check_startup_success(text):
                             self.session.status = TerminalStatus.RUNNING
-                            new_ports = self._extract_ports(text)
-                            if new_ports:
-                                self.session.ports.extend(new_ports)
 
                     for cb in self._output_callbacks:
                         try:
@@ -282,11 +378,19 @@ class PersistentTerminal:
                         except Exception:
                             pass
 
-            # Stream ended — process likely exited.
+            # Stream ended — wait for process exit code so EXITED vs FAILED is accurate.
+            code: int | None = None
+            if self.session.process:
+                try:
+                    code = await asyncio.wait_for(self.session.process.wait(), timeout=2.0)
+                except Exception:
+                    code = self.session.process.returncode
+                self.session.exit_code = code
             if self.session.status in (TerminalStatus.STARTING, TerminalStatus.RUNNING):
-                self.session.status = TerminalStatus.EXITED
-                if self.session.process:
-                    self.session.exit_code = self.session.process.returncode
+                if code is not None and code != 0:
+                    self.session.status = TerminalStatus.FAILED
+                else:
+                    self.session.status = TerminalStatus.EXITED
         except Exception:
             if self.session.status in (TerminalStatus.STARTING, TerminalStatus.RUNNING):
                 self.session.status = TerminalStatus.FAILED
@@ -294,11 +398,31 @@ class PersistentTerminal:
             tail = decoder.decode(b"", final=True)
             if tail:
                 self.session.output.append(tail)
+                self._trim_output_to_lines(500)
                 for cb in self._output_callbacks:
                     try:
                         cb(tail)
                     except Exception:
                         pass
+
+    async def _kill_process_tree_win32(self, pid: int) -> bool:
+        """Terminate a Windows process and all child processes without flashing a console."""
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                "taskkill",
+                "/F",
+                "/T",
+                "/PID",
+                str(pid),
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
+                stdin=asyncio.subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            await asyncio.wait_for(proc.wait(), timeout=3.0)
+            return proc.returncode == 0
+        except Exception:
+            return False
 
     async def stop(self, timeout: float = 10.0) -> bool:
         """Stop the persistent process and its process tree."""
@@ -309,25 +433,46 @@ class PersistentTerminal:
 
         process = self.session.process
         if process:
-            try:
-                if sys.platform == "win32":
-                    process.terminate()
-                else:
-                    os.killpg(os.getpgid(process.pid), signal.SIGTERM)
-            except Exception:
-                pass
+            killed_tree = False
+            if sys.platform == "win32" and process.returncode is None and process.pid:
+                killed_tree = await self._kill_process_tree_win32(process.pid)
+            if not killed_tree and process.returncode is None:
+                try:
+                    if sys.platform == "win32":
+                        process.terminate()
+                    else:
+                        os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+                except Exception:
+                    pass
 
             try:
-                await asyncio.wait_for(process.wait(), timeout=timeout)
+                await asyncio.wait_for(process.wait(), timeout=min(timeout, 3.0) if killed_tree else timeout)
             except asyncio.TimeoutError:
                 if sys.platform == "win32":
-                    process.kill()
+                    if process.pid:
+                        await self._kill_process_tree_win32(process.pid)
+                    try:
+                        process.kill()
+                    except Exception:
+                        pass
                 else:
                     try:
                         os.killpg(os.getpgid(process.pid), signal.SIGKILL)
                     except Exception:
                         process.kill()
-                await process.wait()
+                try:
+                    await asyncio.wait_for(process.wait(), timeout=3.0)
+                except asyncio.TimeoutError:
+                    # Process did not exit even after force-kill; abandon wait
+                    # to avoid blocking the bridge/UI indefinitely.
+                    pass
+
+        if self._read_task and not self._read_task.done():
+            self._read_task.cancel()
+            try:
+                await asyncio.wait_for(self._read_task, timeout=0.5)
+            except (asyncio.CancelledError, asyncio.TimeoutError, Exception):
+                pass
 
         self.session.status = TerminalStatus.STOPPED
         self.session.stopped_at = time.monotonic()
@@ -387,6 +532,7 @@ class TerminalManager:
         shell_type: str = "bash",
         auto_restart: bool = False,
         startup_timeout: float = 30.0,
+        detach: bool = True,
     ) -> PersistentTerminal:
         """Create a new terminal session."""
         if shell_type == "bash":  # Backward-compatible default for old callers.
@@ -399,6 +545,7 @@ class TerminalManager:
             shell_type=shell_type,
             auto_restart=auto_restart,
             startup_timeout=startup_timeout,
+            detach=detach,
         )
         terminal = PersistentTerminal(session)
         self._sessions[name] = terminal

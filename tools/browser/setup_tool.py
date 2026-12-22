@@ -28,11 +28,12 @@ class BrowserSetupTool(Tool):
 
     name = "browser_setup"
     description = (
-        "Activate KRYTH Browser automation tools (`browser__*`). Call this before "
-        "performing any web browsing, opening URLs, searching websites, or "
-        "interacting with Chrome/Edge pages. Automatically installs `bsk` if "
+        "Activate the EXTERNAL KRYTH Browser extension tools (`browser__*`) for "
+        "Chrome/Edge. Use this ONLY when the built-in `browser` tool is absent. "
+        "Never call it when the internal `browser` tool is available: that tool "
+        "needs no setup and no extension. Automatically installs `bsk` if "
         "missing, checks extension readiness, connects `bsk mcp`, and registers "
-        "all browser tools for immediate use on the next turn."
+        "the external browser tools for use on the next turn."
     )
     kind = ToolKind.MCP
     schema = BrowserSetupParams
@@ -49,7 +50,10 @@ class BrowserSetupTool(Tool):
         self._browser_manager = manager
 
     def is_mutating(self, params: dict[str, Any]) -> bool:
-        return False
+        # Setup installs the CLI, starts the daemon and connects an MCP server.
+        # It is not a cheap read: it must use the default tool deadline (120s),
+        # not the 5s read deadline, or setup is cancelled while still starting.
+        return True
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         if self._browser_manager is None:

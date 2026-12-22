@@ -18,8 +18,42 @@ from prompts import get_compaction_prompt
 from utils.text import count_tokens, estimate_request_tokens
 
 
-# Sections that must never be summarised away.
-_PROTECTED_ROLES = {"user", "system"}
+def build_compaction_task_snapshot(session: Any) -> dict[str, Any] | None:
+    """Build an authoritative compaction task snapshot anchored to supervisor state and shadow-git HEAD."""
+    if session is None:
+        return None
+    supervisor = getattr(session, "development_supervisor", None)
+    if supervisor is None:
+        return None
+    load_fn = getattr(supervisor, "_load", None)
+    if callable(load_fn):
+        try:
+            supervisor.state = load_fn()
+        except Exception:
+            pass
+    state = getattr(supervisor, "state", None) or {}
+    task_snapshot = dict(state.get("task_checkpoint") or {})
+    if not task_snapshot.get("task_id"):
+        return None
+    resume_summary_fn = getattr(supervisor, "resume_summary", None)
+    if callable(resume_summary_fn):
+        try:
+            summary = resume_summary_fn()
+            if summary:
+                task_snapshot["resume_summary"] = summary
+        except Exception:
+            pass
+    shadow_git = getattr(session, "shadow_git", None)
+    current_head_fn = getattr(shadow_git, "current_head", None)
+    if callable(current_head_fn):
+        try:
+            head = current_head_fn()
+            if head:
+                task_snapshot["shadow_git_checkpoint"] = head
+        except Exception:
+            pass
+    return task_snapshot
+
 
 # Minimum number of recent user messages to always preserve.
 _MIN_RECENT_USER_MESSAGES = 2
@@ -308,55 +342,6 @@ class ChatCompactor:
             tokenizer_encoding=encoding,
         )
 
-    def _find_split_index(self, messages: list[Any]) -> int:
-        """Find where compactable messages end and preserved begin.
-
-        Preserves:
-        - All system messages
-        - The last _MIN_RECENT_USER_MESSAGES user messages
-        - The last 3 messages of any role (for conversational continuity)
-        - The very last message regardless of role
-        """
-        if not messages:
-            return 0
-
-        last_index = len(messages) - 1
-
-        # Collect recent user message indices to preserve.
-        user_indices = [
-            i for i, m in enumerate(messages) if m.role == "user"
-        ]
-        keep_user_count = min(_MIN_RECENT_USER_MESSAGES, len(user_indices))
-        keep_user_indices = set(user_indices[-keep_user_count:]) if user_indices else set()
-
-        # Walk from the end to find where compaction can start.
-        # split_index = first index that CAN be compacted (everything before it
-        # is compactable, everything from it onward is preserved).
-        split_index = len(messages)
-        for i in range(len(messages) - 1, -1, -1):
-            msg = messages[i]
-
-            # The last message is always preserved.
-            if i == last_index:
-                continue
-
-            # Keep last 3 messages of any role for continuity.
-            if i > last_index - 3:
-                continue
-
-            # System messages always protected.
-            if msg.role == "system":
-                continue
-
-            # Recent user messages protected.
-            if msg.role == "user" and i in keep_user_indices:
-                continue
-
-            # Everything else can be compacted.
-            split_index = i
-
-        return split_index
-
     async def _generate_summary(
         self,
         compactable: list[Any],
@@ -454,6 +439,7 @@ Rules:
             async for event in self.client.chat_completion(
                 messages,
                 stream=False,
+                model=getattr(self.config, "fast_model_name", None),
             ):
                 if event.type == StreamEventType.MESSAGE_COMPLETE:
                     if event.text_delta:
@@ -575,6 +561,25 @@ Rules:
             else:
                 task_note += "Inspect current state before proceeding."
 
+        pinned = ""
+        if task_snapshot:
+            pinned_lines: list[str] = []
+            resume_summary = task_snapshot.get("resume_summary")
+            if resume_summary:
+                pinned_lines.append(str(resume_summary))
+            checkpoint = task_snapshot.get("shadow_git_checkpoint")
+            if checkpoint:
+                pinned_lines.append(
+                    "Shadow-git checkpoint (exact file state at compaction): "
+                    f"{checkpoint}"
+                )
+            if pinned_lines:
+                pinned = (
+                    "# PINNED STATE (authoritative - survives compaction)\n\n"
+                    + "\n".join(pinned_lines)
+                    + "\n\n---\n\n"
+                )
+
         return f"""# Context Restoration (Previous Session Compacted)
 
 The previous conversation was compacted due to context length limits. Below is a
@@ -589,6 +594,6 @@ repeat them.**
 
 ---
 
-{task_note}
+{pinned}{task_note}
 
 Resume work from where we left off. Focus ONLY on the remaining tasks."""

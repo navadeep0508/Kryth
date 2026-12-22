@@ -21,11 +21,13 @@ class MessageItem:
     token_count: int | None = None
     tool_call_id: str | None = None
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    images: list[dict[str, str]] = field(default_factory=list)
     pruned_at: datetime | None = None
+    reasoning: str = ""
 
     def to_storage(self) -> dict[str, Any]:
         """The full item, including bookkeeping the model never sees."""
-        return {
+        payload = {
             "role": self.role,
             "content": self.content,
             "token_count": self.token_count,
@@ -33,6 +35,9 @@ class MessageItem:
             "tool_calls": self.tool_calls,
             "pruned_at": self.pruned_at.isoformat() if self.pruned_at else None,
         }
+        if self.reasoning:
+            payload["reasoning"] = self.reasoning
+        return payload
 
     @classmethod
     def from_storage(cls, data: dict[str, Any]) -> "MessageItem":
@@ -52,6 +57,7 @@ class MessageItem:
             tool_call_id=data.get("tool_call_id"),
             tool_calls=list(data.get("tool_calls") or []),
             pruned_at=pruned_at,
+            reasoning=str(data.get("reasoning") or data.get("reasoning_content") or ""),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -67,6 +73,15 @@ class MessageItem:
 
         if self.role == 'tool':
             result['content'] = self.content or EMPTY_TOOL_OUTPUT
+        elif self.role == 'user' and self.images:
+            parts: list[dict[str, Any]] = []
+            if self.content:
+                parts.append({"type": "text", "text": self.content})
+            for img in self.images:
+                url = img.get("data_url")
+                if isinstance(url, str) and url.startswith("data:image/"):
+                    parts.append({"type": "image_url", "image_url": {"url": url}})
+            result['content'] = parts if parts else (self.content or "")
         elif self.content:
             result['content'] = self.content
 
@@ -83,19 +98,80 @@ class ContextManager:
             user_memory: str | None,
             tools: list[Tool] | None = None,
             ) -> None:
-        self._system_prompt = get_system_prompt(config, user_memory, tools)
+        self._user_memory = user_memory
+        self._tools = tools
+        self._capabilities = config.model_capabilities
+        self._project_environment: str | None = None
+        self._pinned_state: str | None = None
+        self._system_prompt = self._build_system_prompt(config, user_memory, tools)
         self._task_context: str | None = None
+        self._repo_map: str | None = None
         self.config = config
         self._model_name = self.config.model_name
         self._messages: list[MessageItem] = []
         self._latest_usage = TokenUsage()
         self._total_usage = TokenUsage()
+
+    def _build_system_prompt(
+        self,
+        config: Config,
+        user_memory: str | None,
+        tools: list[Tool] | None,
+    ) -> str:
+        return get_system_prompt(
+            config,
+            user_memory,
+            tools,
+            capabilities=self._capabilities,
+            project_environment=self._project_environment,
+        )
+
+    def refresh_system_prompt(self, tools: list[Tool] | None = None) -> None:
+        """Rebuild the system prompt after dynamic config, tool, or skill changes."""
+        if tools is not None:
+            self._tools = tools
+        self._system_prompt = self._build_system_prompt(
+            self.config, self._user_memory, self._tools
+        )
+
+    def set_project_environment(self, block: str | None) -> None:
+        """Inject the pre-write project fingerprint into the system prompt."""
+        if block == self._project_environment:
+            return
+        self._project_environment = block
+        self.refresh_system_prompt()
+
+    @property
+    def project_environment(self) -> str | None:
+        return self._project_environment
+
+    def set_pinned_state(self, block: str | None) -> None:
+        """State that must survive rolling compaction (goal, files, last error)."""
+        self._pinned_state = block
+
+    def set_user_memory(self, user_memory: str | None) -> None:
+        """Replace the memory injected into the system prompt.
+
+        Call ``refresh_system_prompt`` afterwards to put the new memory into
+        the prompt that is actually sent to the model.
+        """
+        self._user_memory = user_memory
     
-    def add_user_message(self, content: str):
+    def add_user_message(
+        self,
+        content: str,
+        images: list[dict[str, str]] | None = None,
+    ):
+        valid_images = [
+            {"name": str(img.get("name") or "image"), "data_url": str(img["data_url"])}
+            for img in (images or [])
+            if isinstance(img, dict) and isinstance(img.get("data_url"), str) and img["data_url"].startswith("data:image/")
+        ]
         item = MessageItem(
             role = 'user', 
             content = content,
-            token_count=count_tokens(content, self._model_name)
+            token_count=count_tokens(content, self._model_name) + len(valid_images) * 256,
+            images=valid_images,
         )
 
         self._messages.append(item)
@@ -104,6 +180,7 @@ class ContextManager:
             self, 
             content: str, 
             tool_calls: list[dict[str, Any]] | None = None,
+            reasoning: str | None = None,
             ) -> None:
         item = MessageItem(
             role = 'assistant', 
@@ -112,7 +189,8 @@ class ContextManager:
                 content or "",
                 self._model_name
             ),
-            tool_calls=tool_calls or []
+            tool_calls=tool_calls or [],
+            reasoning=(reasoning or "")[:32000],
         )
 
         self._messages.append(item)
@@ -218,6 +296,10 @@ class ContextManager:
         system_prompt = self._system_prompt
         if self._task_context:
             system_prompt = f"{system_prompt}\n\n{self._task_context}"
+        if self._repo_map:
+            system_prompt = f"{system_prompt}\n\n{self._repo_map}"
+        if self._pinned_state:
+            system_prompt = f"{system_prompt}\n\n{self._pinned_state}"
         if system_prompt:
             messages.append(
                 {
@@ -233,6 +315,22 @@ class ContextManager:
 
     def set_task_context(self, context: str | None) -> None:
         self._task_context = context
+
+    def set_repo_map(self, repo_map: str | None) -> None:
+        self._repo_map = repo_map
+
+    def build_repo_map(self, root: str | None = None, token_budget: int = 4000, **kwargs: Any) -> str:
+        try:
+            from context.repo_map import build_repo_map as _build
+        except Exception:
+            return ""
+        target = root or getattr(self.config, "cwd", None)
+        try:
+            text = _build(target, token_budget=token_budget, **kwargs)
+        except Exception:
+            return ""
+        self._repo_map = text or None
+        return text
     
     def add_tool_result(
             self, 
@@ -340,6 +438,67 @@ I'll continue with the REMAINING tasks only, starting from where we left off."""
         )
         self._messages.append(continue_item)
 
+    def rolling_compact(self, *, keep_recent_messages: int = 8) -> dict[str, int]:
+        """Deterministic compaction for long histories.
+
+        Keeps the user goal, the project fingerprint, the modified file list
+        and the latest error output verbatim, and summarises older tool
+        results so a small-context model stays accurate. No model call is made.
+        """
+        from agent.harness.session_state import modified_files
+
+        stats = {"tool_results": 0, "assistant_messages": 0}
+        if len(self._messages) <= keep_recent_messages:
+            return stats
+
+        goal_item = next(
+            (item for item in self._messages if item.role == "user" and item.content.strip()),
+            None,
+        )
+        goal = goal_item.content.strip()[:800] if goal_item else None
+
+        latest_error: str | None = None
+        for item in reversed(self._messages):
+            if item.role != "tool" or not item.content:
+                continue
+            lower = item.content.lower()
+            if "error" in lower or "failed" in lower or "traceback" in lower:
+                latest_error = item.content.strip()[:600]
+                break
+
+        files = modified_files(getattr(self.config, "cwd", None))[:20]
+        if goal or files or latest_error or self._project_environment:
+            lines = ["<session_state>"]
+            if goal:
+                lines.append(f"user_goal: {goal}")
+            if files:
+                lines.append("modified_files: " + ", ".join(files))
+            if latest_error:
+                lines.append(f"latest_error: {latest_error}")
+            if self._project_environment:
+                lines.append(self._project_environment)
+            lines.append("</session_state>")
+            self._pinned_state = "\n".join(lines)
+
+        cutoff = len(self._messages) - keep_recent_messages
+        for index, item in enumerate(self._messages):
+            if index >= cutoff:
+                break
+            if item is goal_item or item.pruned_at:
+                continue
+            if item.role == "tool":
+                digest = self._summarize_verbose_tool_output(item.content)
+                item.content = f"[Compacted old tool output] {digest}"
+                item.pruned_at = datetime.now()
+                item.token_count = count_tokens(item.content, self._model_name)
+                stats["tool_results"] += 1
+            elif item.role == "assistant" and len(item.content) > 600:
+                item.content = item.content[:400].rstrip() + " ... [older reasoning compacted]"
+                item.token_count = count_tokens(item.content, self._model_name)
+                stats["assistant_messages"] += 1
+
+        return stats
+
     def prune_tool_outputs(self) -> int:
 
         user_message_count = sum(1 for message in self._messages if message.role == 'user')
@@ -378,7 +537,8 @@ I'll continue with the REMAINING tasks only, starting from where we left off."""
                 if reference_marker in message.content
                 else None
             )
-            message.content = "[Old tool result content cleared]"
+            digest = self._summarize_verbose_tool_output(message.content)
+            message.content = f"[Compacted old tool output] {digest}"
             if reference:
                 message.content += f" Full output remains at: {reference}"
             message.token_count = count_tokens(message.content, self._model_name)
@@ -396,4 +556,32 @@ I'll continue with the REMAINING tasks only, starting from where we left off."""
         )
 
         return pruned_count
+
+    @staticmethod
+    def _summarize_verbose_tool_output(content: str) -> str:
+        """Build a concise 1-line structured digest for compacted terminal/DOM output."""
+        raw = content or ""
+        lines = [line.strip() for line in raw.splitlines() if line.strip()]
+        hints: list[str] = []
+        for prefix in ("URL:", "Title:", "Delta:", "Exit code:", "Status:", "Command:"):
+            match = next((ln for ln in lines if ln.startswith(prefix)), None)
+            if match:
+                hints.append(match[:100])
+        err_line = next(
+            (
+                ln
+                for ln in lines
+                if any(tok in ln.lower() for tok in ("error", "failed", "exception", "traceback", "active modal"))
+            ),
+            None,
+        )
+        if err_line and err_line not in hints:
+            hints.append(err_line[:110])
+        if not hints and lines:
+            hints.append(lines[0][:100])
+            if len(lines) > 1 and lines[-1] != lines[0]:
+                hints.append(f"... {lines[-1][:80]}")
+        meta = f"({len(lines)} lines, {len(raw)} chars)"
+        body = " | ".join(hints[:4]) if hints else "empty output"
+        return f"{body} {meta}".strip()
 

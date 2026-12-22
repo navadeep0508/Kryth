@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KRYTH Desktop — D1: Editor, Diff &amp; Fallbacks</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'text-muted': '#86868B',
+        'info': '#5AC8FA',
+        'light-page': '#F5F5F7',
+        'light-on-page': '#1D1D1F',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1D1D1F',
+        'light-elevated': '#F5F5F7',
+        'light-on-elevated': '#1D1D1F',
+        'light-hover': '#EBEBF0',
+        'light-selected': '#E5E5EA',
+        'light-inset': '#F5F5F7',
+        'light-border-default': '#D2D2D7',
+        'light-border-subtle': '#E5E5EA',
+        'light-border-strong': '#AEAEB2',
+        'light-border-focus': '#0071E3',
+        'light-text-primary': '#1D1D1F',
+        'light-text-secondary': '#6E6E73',
+        'light-primary': '#000000',
+        'light-on-primary': '#FFFFFF',
+        'light-accent': '#0071E3',
+        'light-on-accent': '#FFFFFF',
+        'light-brand-link': '#0071E3',
+        'light-brand-active-indicator': '#0071E3',
+        'light-error': '#FF3B30',
+        'light-on-error': '#1D1D1F',
+        'light-error-bg': '#FFEBEA',
+        'light-on-error-bg': '#B81D13',
+        'light-success': '#34C759',
+        'light-on-success': '#1D1D1F',
+        'light-success-bg': '#EAF9EE',
+        'light-on-success-bg': '#166E2D',
+        'light-warning': '#FF9F0A',
+        'light-on-warning': '#1D1D1F',
+        'light-warning-bg': '#FFF4E0',
+        'light-on-warning-bg': '#8A4F00',
+        'dark-page': '#1C1C1E',
+        'dark-on-page': '#F5F5F7',
+        'dark-panel': '#2C2C2E',
+        'dark-on-panel': '#F5F5F7',
+        'dark-elevated': '#242426',
+        'dark-on-elevated': '#F5F5F7',
+        'dark-hover': '#3A3A3C',
+        'dark-selected': '#48484A',
+        'dark-inset': '#141416',
+        'dark-border-default': '#3A3A3C',
+        'dark-border-subtle': '#2C2C2E',
+        'dark-border-strong': '#636366',
+        'dark-border-focus': '#0A84FF',
+        'dark-text-primary': '#F5F5F7',
+        'dark-text-secondary': '#AEAEB2',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#1D1D1F',
+        'dark-accent': '#0071E3',
+        'dark-on-accent': '#FFFFFF',
+        'dark-brand-link': '#0A84FF',
+        'dark-brand-active-indicator': '#0A84FF',
+        'dark-error': '#FF453A',
+        'dark-on-error': '#1D1D1F',
+        'dark-error-bg': '#3B1816',
+        'dark-on-error-bg': '#FF8A82',
+        'dark-success': '#30D158',
+        'dark-on-success': '#1D1D1F',
+        'dark-success-bg': '#13331C',
+        'dark-on-success-bg': '#6BE688',
+        'dark-warning': '#FF9F0A',
+        'dark-on-warning': '#1D1D1F',
+        'dark-warning-bg': '#382609',
+        'dark-on-warning-bg': '#FFC15E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-0.5': '2px',
+        'space-1': '4px',
+        'space-1.5': '6px',
+        'space-2': '8px',
+        'space-2.5': '10px',
+        'space-3': '12px',
+        'space-3.5': '14px',
+        'space-4': '16px',
+        'space-5': '20px',
+        'space-6': '24px',
+        'space-8': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'section-label': ['10px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-badge': ['10px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'base': '250ms',
+        'slow': '400ms',
+      },
+      transitionDelay: {
+        'fast': '0ms',
+        'base': '0ms',
+        'slow': '0ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'base': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'slow': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-page text-light-text-primary font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col bg-light-page text-light-text-primary overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Editor Tab Bar (36px) -->
+    <header class="h-9 shrink-0 px-space-3 bg-light-elevated border-b border-light-border-default flex items-center justify-between gap-space-2">
+      <div class="flex items-center gap-space-1.5">
+        <div class="h-7 px-space-2.5 rounded-xs bg-light-panel border border-light-border-default border-b-2 border-b-light-brand-active-indicator inline-flex items-center gap-space-1.5">
+          <span class="w-2 h-2 rounded-full bg-light-accent" aria-label="Unsaved"></span>
+          <span class="font-mono text-mono-xs text-light-text-primary">App.tsx</span>
+          <span class="material-symbols-outlined text-[13px] text-light-text-secondary" aria-hidden="true">close</span>
+        </div>
+        <div class="h-7 px-space-2.5 rounded-xs text-light-text-secondary inline-flex items-center gap-space-1.5">
+          <span class="font-mono text-mono-xs">TopBar.tsx</span>
+        </div>
+        <div class="h-7 px-space-2.5 rounded-xs text-light-text-secondary inline-flex items-center gap-space-1.5">
+          <span class="font-mono text-mono-xs">StatusBar.tsx</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-space-2">
+        <button type="button" class="h-6 px-space-2.5 rounded-xs bg-light-panel border border-light-border-default font-label text-label-md text-light-text-primary">AI Changes (3)</button>
+        <button type="button" class="h-6 px-space-2.5 rounded-xs bg-light-primary text-light-on-primary font-label text-label-md">Save Changes</button>
+      </div>
+    </header>
+
+    <!-- Multi-file AI Changes Strip -->
+    <div class="px-space-3 py-space-2 bg-light-elevated border-b border-light-border-default flex items-center justify-between gap-space-3">
+      <div class="flex items-center gap-space-2 overflow-x-auto">
+        <span class="px-space-2 py-space-1 rounded-xs bg-light-panel border border-light-accent font-mono text-mono-xs text-light-text-primary inline-flex items-center gap-space-1.5">
+          <span class="text-light-on-warning-bg">M</span> App.tsx <span class="text-light-on-success-bg">+14</span> <span class="text-light-on-error-bg">-3</span>
+        </span>
+        <span class="px-space-2 py-space-1 rounded-xs bg-light-panel border border-light-border-default font-mono text-mono-xs text-light-text-primary inline-flex items-center gap-space-1.5">
+          <span class="text-light-on-success-bg">A</span> useSpring.ts <span class="text-light-on-success-bg">+42</span>
+        </span>
+        <span class="px-space-2 py-space-1 rounded-xs bg-light-panel border border-light-border-default font-mono text-mono-xs text-light-text-primary inline-flex items-center gap-space-1.5">
+          <span class="text-light-on-error-bg">D</span> legacy.css <span class="text-light-on-error-bg">-88</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-space-1.5 shrink-0">
+        <button type="button" class="h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default font-label text-label-md text-light-on-error-bg">Reject All</button>
+        <button type="button" class="h-6 px-space-2.5 rounded-xs bg-light-accent text-light-on-accent font-label text-label-md">Accept All</button>
+      </div>
+    </div>
+
+    <!-- Diff Header + Breadcrumb (28px) -->
+    <div class="h-8 px-space-3 bg-light-panel border-b border-light-border-subtle flex items-center justify-between">
+      <div class="flex items-center gap-space-2 font-mono text-mono-xs">
+        <span class="px-space-1.5 py-space-0.5 rounded-xs bg-light-warning-bg text-light-on-warning-bg">M</span>
+        <span class="text-light-text-secondary">apps / desktop / src /</span>
+        <span class="text-light-text-primary font-semibold">App.tsx</span>
+      </div>
+      <div class="flex items-center gap-space-2">
+        <span class="px-space-1.5 py-space-0.5 rounded-xs bg-light-elevated border border-light-border-default font-mono text-mono-badge text-light-text-secondary">TypeScript React</span>
+        <button type="button" class="h-6 px-space-2 rounded-xs bg-light-elevated border border-light-border-default font-label text-label-md text-light-text-primary">Split</button>
+        <button type="button" class="h-6 px-space-2 rounded-xs bg-light-elevated border border-light-border-default font-label text-label-md text-light-text-primary">Close Diff</button>
+      </div>
+    </div>
+
+    <!-- Save Error Banner -->
+    <div role="alert" class="px-space-4 py-space-2.5 bg-light-error-bg border-b border-light-error/30 flex items-center justify-between gap-space-3">
+      <span class="font-mono text-mono-xs text-light-on-error-bg">Save conflict: App.tsx was modified on disk by another process.</span>
+      <div class="flex items-center gap-space-2">
+        <button type="button" class="h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default font-label text-label-md text-light-text-primary">Compare Disk</button>
+        <button type="button" class="h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default font-label text-label-md text-light-text-primary">Reload File</button>
+      </div>
+    </div>
+
+    <!-- Main: Monaco Split Diff + MonacoFallback Card -->
+    <main class="flex-1 p-space-6 bg-light-panel grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-space-6 items-start">
+      <section class="rounded-md border border-light-border-default overflow-hidden">
+        <div class="px-space-3 py-space-2 bg-light-elevated border-b border-light-border-default font-label text-section-label uppercase text-light-text-secondary">Monaco DiffEditor</div>
+        <div class="p-space-4 font-mono text-mono-xs flex flex-col gap-space-1">
+          <div class="text-light-text-secondary">1  import { useMotionValue, animate } from &#34;motion/react&#34;;</div>
+          <div class="px-space-2 py-space-0.5 bg-light-error-bg text-light-on-error-bg">2 - const transition = &#34;width 250ms ease-out&#34;;</div>
+          <div class="px-space-2 py-space-0.5 bg-light-success-bg text-light-on-success-bg">2 + const spring = { type: &#34;spring&#34;, bounce: 0.2 };</div>
+          <div class="text-light-text-secondary">3  export function App() { ... }</div>
+        </div>
+      </section>
+
+      <!-- MonacoFallback Error State -->
+      <section class="p-space-5 rounded-md bg-light-elevated border border-light-border-default flex flex-col gap-space-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-sm text-light-text-primary">Editor Unavailable (MonacoFallback)</h2>
+          <button type="button" class="h-7 px-space-2.5 rounded-xs bg-light-primary text-light-on-primary font-label text-label-md">Retry</button>
+        </div>
+        <p class="font-body text-body-sm text-light-text-secondary">Failed to initialize Monaco worker. Displaying raw read-only buffer:</p>
+        <pre class="p-space-3 rounded-sm bg-light-panel border border-light-border-default font-mono text-mono-xs text-light-text-primary overflow-x-auto">export function App() { return &lt;Shell /&gt;; }</pre>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

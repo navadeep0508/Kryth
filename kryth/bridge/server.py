@@ -7,8 +7,8 @@ import base64
 import ctypes
 import hashlib
 import hmac
-import io
 import json
+import logging
 import mimetypes
 import os
 from pathlib import Path
@@ -18,12 +18,12 @@ import signal
 import struct
 import subprocess
 import sys
-import threading
+import time
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 import uuid
 
-from config.config import Config
+from config.config import Config, ExecutionMode
 from config.loader import get_data_dir, load_config
 
 from kryth.bridge.protocol import (
@@ -35,7 +35,7 @@ from kryth.bridge.protocol import (
     parse_command,
     utc_now_iso,
 )
-from kryth.bridge.service import KrythService
+logger = logging.getLogger(__name__)
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_WS_HTTP_HEADER_BYTES = 32 * 1024
@@ -81,13 +81,8 @@ def extract_service_token(headers: dict[str, str], query: str) -> str | None:
         if token:
             return token
 
-    if query:
-        params = parse_qs(query, keep_blank_values=False)
-        for key in ("token", "serviceToken"):
-            values = params.get(key)
-            if values and values[0].strip():
-                return values[0].strip()
-
+    # Session tokens are never accepted from the URL: they arrive either in a
+    # header (native clients) or as the first WebSocket message (renderer).
     return None
 
 
@@ -202,142 +197,8 @@ def describe_bridge_service(
         "lockPath": str(root / LOCK_FILENAME),
         "defaultWebUiMode": "vite" if resolved_vite else "service",
         "viteUrl": resolved_vite,
-        "modes": ["stdio", "ws"],
+        "modes": ["ws"],
     }
-
-
-class StdioBridgeServer:
-    """Line-delimited JSON (NDJSON) server over stdin/stdout for the OpenTUI client."""
-
-    def __init__(
-        self,
-        config: Config,
-        *,
-        resume: str | None = None,
-        upgrade_notice: str | None = None,
-    ) -> None:
-        self.config = config
-        self.resume = resume
-        self.upgrade_notice = upgrade_notice
-        self._write_lock = asyncio.Lock()
-
-    async def _write_event(self, event: BridgeEvent) -> None:
-        line = event.to_json() + "\n"
-        async with self._write_lock:
-            sys.stdout.write(line)
-            sys.stdout.flush()
-
-    async def run(self) -> None:
-        _configure_stdio_utf8()
-        loop = asyncio.get_running_loop()
-        queue: asyncio.Queue[str | None] = asyncio.Queue()
-        stop_reading = threading.Event()
-
-        def reader_thread() -> None:
-            # Read raw OS file descriptor directly when available instead of
-            # Python's BufferedReader so a daemon thread never holds the C
-            # stdio mutex across Py_FinalizeEx() on Windows shutdown.
-            fd: int | None = None
-            try:
-                candidate = sys.stdin.fileno()
-                if isinstance(candidate, int) and candidate >= 0:
-                    fd = candidate
-            except (AttributeError, io.UnsupportedOperation, OSError, ValueError):
-                fd = None
-
-            try:
-                if fd is not None:
-                    pending = bytearray()
-                    while not stop_reading.is_set():
-                        chunk = os.read(fd, 4096)
-                        if not chunk:
-                            if pending:
-                                loop.call_soon_threadsafe(
-                                    queue.put_nowait,
-                                    pending.decode("utf-8", errors="replace"),
-                                )
-                                pending.clear()
-                            break
-                        pending.extend(chunk)
-                        while b"\n" in pending:
-                            idx = pending.index(b"\n")
-                            raw_line = bytes(pending[: idx + 1])
-                            del pending[: idx + 1]
-                            if not stop_reading.is_set():
-                                loop.call_soon_threadsafe(
-                                    queue.put_nowait,
-                                    raw_line.decode("utf-8", errors="replace"),
-                                )
-                else:
-                    while not stop_reading.is_set():
-                        line = sys.stdin.readline()
-                        if not line:
-                            break
-                        loop.call_soon_threadsafe(queue.put_nowait, line)
-            except Exception:
-                pass
-            finally:
-                try:
-                    loop.call_soon_threadsafe(queue.put_nowait, None)
-                except RuntimeError:
-                    pass
-
-        service = KrythService(
-            self.config,
-            emit=self._write_event,
-            resume=self.resume,
-            upgrade_notice=self.upgrade_notice,
-        )
-
-        # Emit immediate heartbeat before slow workspace/MCP init, and start
-        # blocking stdin reader AFTER service.start() so Windows CRT stdin locks
-        # cannot interfere with child subprocesses spawned during initialization.
-        await self._write_event(
-            make_event("bridge_starting", {"cwd": str(self.config.cwd)})
-        )
-
-        try:
-            await service.start()
-        except Exception as exc:
-            await self._write_event(
-                make_event(
-                    "agent_error",
-                    {"error": f"Bridge startup failed: {type(exc).__name__}: {exc}", "details": {}},
-                )
-            )
-            await service.close()
-            return
-
-        thread = threading.Thread(
-            target=reader_thread, name="kryth-bridge-stdin", daemon=True
-        )
-        thread.start()
-
-        try:
-            while True:
-                raw = await queue.get()
-                if raw is None:
-                    break
-                text = raw.strip()
-                if not text:
-                    continue
-                try:
-                    cmd = parse_command(text)
-                except Exception as exc:
-                    await self._write_event(
-                        make_event(
-                            "notice",
-                            {"level": "error", "message": f"Invalid bridge command: {exc}"},
-                        )
-                    )
-                    continue
-
-                keep_going = await service.handle_command(cmd)
-                if not keep_going:
-                    break
-        finally:
-            stop_reading.set()
-            await service.close()
 
 
 class _WebSocketClient:
@@ -348,6 +209,7 @@ class _WebSocketClient:
         self.writer = writer
         self._lock = asyncio.Lock()
         self.closed = False
+        self.authenticated = False
 
     async def send_text(self, text: str) -> None:
         if self.closed:
@@ -456,7 +318,7 @@ class WebSocketBridgeServer:
         config: Config,
         *,
         host: str = "127.0.0.1",
-        port: int = 8765,
+        port: int = 0,
         resume: str | None = None,
         service_token: str | None = None,
         data_root: Path | None = None,
@@ -504,6 +366,8 @@ class WebSocketBridgeServer:
         payload = event.to_json()
         stale: list[_WebSocketClient] = []
         for client in list(self._clients):
+            if not getattr(client, "authenticated", False):
+                continue
             await client.send_text(payload)
             if client.closed:
                 stale.append(client)
@@ -541,29 +405,39 @@ class WebSocketBridgeServer:
             return
         self._lock_path.parent.mkdir(parents=True, exist_ok=True)
         _harden_private_permissions(self._lock_path.parent, is_dir=True)
-        if self._lock_path.exists():
-            stale = True
-            try:
-                lock_data = json.loads(self._lock_path.read_text(encoding="utf-8"))
-                existing_pid = int(lock_data.get("pid") or 0)
-                if existing_pid and existing_pid != os.getpid() and _is_pid_alive(existing_pid):
-                    stale = False
-            except Exception:
+        for attempt in range(50):
+            if self._lock_path.exists():
                 stale = True
-            if not stale:
-                raise RuntimeError(
-                    f"Another KRYTH desktop service is already active (lock: {self._lock_path})."
+                try:
+                    lock_data = json.loads(self._lock_path.read_text(encoding="utf-8"))
+                    existing_pid = int(lock_data.get("pid") or 0)
+                    if existing_pid and existing_pid != os.getpid() and _is_pid_alive(existing_pid):
+                        stale = False
+                except Exception:
+                    stale = True
+                if not stale:
+                    if attempt < 49:
+                        time.sleep(0.1)
+                        continue
+                    raise RuntimeError(
+                        f"Another KRYTH desktop service is already active (lock: {self._lock_path})."
+                    )
+                self._cleanup_state_files()
+            try:
+                _write_private_json(
+                    self._lock_path,
+                    {
+                        "pid": os.getpid(),
+                        "startedAt": self.started_at,
+                        "serviceEpoch": self.service_epoch,
+                    },
                 )
-            self._cleanup_state_files()
-
-        _write_private_json(
-            self._lock_path,
-            {
-                "pid": os.getpid(),
-                "startedAt": self.started_at,
-                "serviceEpoch": self.service_epoch,
-            },
-        )
+                return
+            except Exception:
+                if attempt < 49:
+                    time.sleep(0.1)
+                    continue
+                raise
 
     def _cleanup_state_files(self) -> None:
         for path in (self._discovery_path, self._lock_path):
@@ -577,6 +451,12 @@ class WebSocketBridgeServer:
         async with self._service_lock:
             if self._service is not None:
                 return self._service, False
+            started = time.perf_counter()
+            # Import the service (and the heavy Agent dependency graph) lazily
+            # so the listener binds and /health answers before Python loads
+            # the agent, tools, and provider modules.
+            from kryth.bridge.service import KrythService
+
             service = KrythService(
                 self.config,
                 emit=self._broadcast_event,
@@ -588,6 +468,11 @@ class WebSocketBridgeServer:
             self._service = service
             self._init_failed = None
             self._write_discovery("ready")
+            logger.info(
+                "startup.timing service_ready_ms=%.1f port=%s",
+                (time.perf_counter() - started) * 1000,
+                self.actual_port,
+            )
             return service, True
 
     async def _initialize_in_background(self) -> None:
@@ -947,9 +832,29 @@ class WebSocketBridgeServer:
         ):
             return
 
-        # 2. Per-instance token authentication.
+        # 2. Per-instance token authentication (header or first WS message).
         supplied = extract_service_token(headers, parsed_target.query)
-        if supplied is None or not hmac.compare_digest(supplied, self.service_token):
+        master_ok = supplied is not None and hmac.compare_digest(supplied, self.service_token)
+
+        pre_authenticated = master_ok
+        ws_key = headers.get("sec-websocket-key")
+        is_websocket = bool(ws_key)
+
+        # A supplied-but-wrong token is always rejected immediately. A missing
+        # token on a WebSocket handshake is allowed so the client can
+        # authenticate with the session token as its first message (never in
+        # the URL). HTTP endpoints require a valid token up front.
+        if supplied is not None and not pre_authenticated:
+            await self._send_http_error(
+                writer,
+                401,
+                "Unauthorized",
+                '{"error":"invalid or missing service token"}',
+                extra_headers=cors,
+            )
+            return
+
+        if not pre_authenticated and not is_websocket:
             await self._send_http_error(
                 writer,
                 401,
@@ -989,8 +894,7 @@ class WebSocketBridgeServer:
             await self._handle_http_rpc(reader, writer, headers, cors)
             return
 
-        ws_key = headers.get("sec-websocket-key")
-        if not ws_key:
+        if not is_websocket:
             await self._send_http_error(
                 writer, 400, "Bad Request", '{"error":"missing Sec-WebSocket-Key"}', extra_headers=cors
             )
@@ -1009,8 +913,32 @@ class WebSocketBridgeServer:
         await writer.drain()
 
         ws = _WebSocketClient(reader, writer)
-        self._clients.add(ws)
+        ws.authenticated = pre_authenticated
+        service = None
         try:
+            if not ws.authenticated:
+                try:
+                    first = await asyncio.wait_for(ws.read_text(), timeout=10.0)
+                except asyncio.TimeoutError:
+                    await ws.close_with_code(4401, "Authentication timed out")
+                    return
+                if first is None:
+                    return
+                try:
+                    auth_msg = json.loads(first)
+                    token = str(
+                        (auth_msg.get("payload") or {}).get("token")
+                        or auth_msg.get("token")
+                        or ""
+                    )
+                except Exception:
+                    token = ""
+                if not token or not hmac.compare_digest(token, self.service_token):
+                    await ws.close_with_code(4401, "Invalid session token")
+                    return
+                ws.authenticated = True
+
+            self._clients.add(ws)
             service, just_started = await self._ensure_service()
             if not just_started:
                 # Reconnecting or secondary client receives an authoritative state snapshot.
@@ -1034,11 +962,31 @@ class WebSocketBridgeServer:
 
                 keep_going = await service.handle_command(cmd)
                 if not keep_going:
-                    await self.stop()
+                    asyncio.create_task(self.stop())
                     break
         finally:
             self._clients.discard(ws)
             writer.close()
+            try:
+                await asyncio.wait_for(writer.wait_closed(), timeout=1.0)
+            except Exception:
+                pass
+            # A dropped desktop connection must not leave an agent turn hanging
+            # on an interactive future that nobody can answer anymore, unless
+            # another authenticated bridge client is still active.
+            has_active_clients = any(
+                getattr(client, "authenticated", False) for client in self._clients
+            )
+            if (
+                service is not None
+                and not getattr(service, "_shutting_down", False)
+                and not has_active_clients
+            ):
+                try:
+                    await service._cancel_pending_user_inputs("Bridge client disconnected.")
+                    await service._cancel_pending_mcp_auths("Bridge client disconnected.")
+                except Exception:
+                    pass
 
     async def start(self) -> int:
         self._acquire_lock_and_recover_stale()
@@ -1073,6 +1021,9 @@ class WebSocketBridgeServer:
             await self.stop()
 
     async def stop(self) -> None:
+        if getattr(self, "_stopping", False):
+            return
+        self._stopping = True
         if self._init_task is not None and not self._init_task.done():
             self._init_task.cancel()
             try:
@@ -1103,7 +1054,7 @@ def run_bridge_cli(
     resume: str | None = None,
     ws: bool = False,
     host: str = "127.0.0.1",
-    port: int = 8765,
+    port: int = 0,
     service_token: str | None = None,
     upgrade_notice: str | None = None,
     describe: bool = False,
@@ -1122,46 +1073,56 @@ def run_bridge_cli(
         sys.stdout.flush()
         return
 
+    logging.basicConfig(
+        level=logging.INFO,
+        stream=sys.stderr,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    t0 = time.perf_counter()
     config = load_config(cwd=cwd)
-    if ws or gui_launch:
-        resolved_data_root = data_root or default_desktop_data_root()
-        resolved_webui = webui_dist or default_webui_dist()
-        resolved_port = 0 if (gui_launch and port == 8765) else port
-        server = WebSocketBridgeServer(
-            config,
-            host=host,
-            port=resolved_port,
-            resume=resume,
-            service_token=service_token,
-            data_root=resolved_data_root,
-            webui_dist=resolved_webui,
-            eager_init=True,
-        )
+    logger.info("startup.timing config_loaded_ms=%.1f cwd=%s", (time.perf_counter() - t0) * 1000, config.cwd)
+    resolved_data_root = data_root or default_desktop_data_root()
+    resolved_webui = webui_dist or default_webui_dist()
+    # `0` asks the OS for a free loopback port; the desktop launcher reads the
+    # assigned port from the structured ready line below.
+    resolved_port = port
+    resolved_token = service_token or os.environ.get("KRYTH_BRIDGE_TOKEN") or None
+    server = WebSocketBridgeServer(
+        config,
+        host=host,
+        port=resolved_port,
+        resume=resume,
+        service_token=resolved_token,
+        data_root=resolved_data_root,
+        webui_dist=resolved_webui,
+        eager_init=True,
+    )
 
-        async def _run_ws() -> None:
-            bound = await server.start()
-            sys.stdout.write(
-                json.dumps(
-                    {
-                        "type": "bridge_listening",
-                        "host": host,
-                        "port": bound,
-                        "protocol": PROTOCOL_VERSION,
-                        "service_epoch": server.service_epoch,
-                        "discovery_path": str(resolved_data_root / DISCOVERY_FILENAME),
-                    }
-                )
-                + "\n"
+    async def _run_ws() -> None:
+        bound = await server.start()
+        logger.info(
+            "startup.timing bridge_bound_ms=%.1f port=%s total_ms=%.1f",
+            (time.perf_counter() - t0) * 1000,
+            bound,
+            (time.perf_counter() - t0) * 1000,
+        )
+        sys.stdout.write(
+            json.dumps(
+                {
+                    "port": bound,
+                    "type": "bridge_listening",
+                    "host": host,
+                    "protocol": PROTOCOL_VERSION,
+                    "service_epoch": server.service_epoch,
+                    "discovery_path": str(resolved_data_root / DISCOVERY_FILENAME),
+                }
             )
-            sys.stdout.flush()
-            await server.serve_forever()
-
-        try:
-            asyncio.run(_run_ws())
-        except KeyboardInterrupt:
-            pass
-    else:
-        server = StdioBridgeServer(
-            config, resume=resume, upgrade_notice=upgrade_notice
+            + "\n"
         )
-        asyncio.run(server.run())
+        sys.stdout.flush()
+        await server.serve_forever()
+
+    try:
+        asyncio.run(_run_ws())
+    except KeyboardInterrupt:
+        pass

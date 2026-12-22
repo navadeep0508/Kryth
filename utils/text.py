@@ -8,7 +8,11 @@ def get_tokenizer(model: str):
     try:
         return tiktoken.encoding_for_model(model)
     except Exception:
+        pass
+    try:
         return tiktoken.get_encoding("cl100k_base")
+    except Exception:
+        return None
 
 def count_tokens(text: str, model: str = "") -> int:
     tokenizer = get_tokenizer(model)
@@ -29,6 +33,61 @@ class RequestSizeEstimate:
     estimator: str
 
 
+_IMAGE_TOKEN_ALLOWANCE = 1024
+
+
+def _strip_data_urls_for_estimate(payload: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    """Replace base64 data URLs in message content with a compact placeholder.
+
+    Returns ``(sanitized_payload, image_count)`` so token estimation does not
+    count hundreds of kilobytes of base64 image bytes as text tokens.
+    """
+    messages = payload.get("messages")
+    if not isinstance(messages, list):
+        return payload, 0
+
+    image_count = 0
+    sanitized_messages: list[Any] = []
+    changed = False
+
+    for msg in messages:
+        if not isinstance(msg, dict) or not isinstance(msg.get("content"), list):
+            sanitized_messages.append(msg)
+            continue
+
+        new_parts: list[Any] = []
+        part_changed = False
+        for part in msg["content"]:
+            if isinstance(part, dict) and part.get("type") == "image_url":
+                img_obj = part.get("image_url")
+                url = img_obj.get("url") if isinstance(img_obj, dict) else None
+                if isinstance(url, str) and url.startswith("data:") and ";base64," in url:
+                    image_count += 1
+                    part_changed = True
+                    new_parts.append(
+                        {
+                            **part,
+                            "image_url": {
+                                **img_obj,
+                                "url": "data:image/png;base64,<image>",
+                            },
+                        }
+                    )
+                    continue
+            new_parts.append(part)
+
+        if part_changed:
+            changed = True
+            sanitized_messages.append({**msg, "content": new_parts})
+        else:
+            sanitized_messages.append(msg)
+
+    if not changed:
+        return payload, 0
+
+    return {**payload, "messages": sanitized_messages}, image_count
+
+
 def estimate_serialized_request(
     payload: dict[str, Any],
     *,
@@ -36,7 +95,8 @@ def estimate_serialized_request(
     tokenizer_encoding: str | None = None,
 ) -> RequestSizeEstimate:
     """Estimate the complete API body, using a known tokenizer or a byte bound."""
-    serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str)
+    sanitized_payload, image_count = _strip_data_urls_for_estimate(payload)
+    serialized = json.dumps(sanitized_payload, ensure_ascii=False, separators=(",", ":"), default=str)
     serialized_bytes = len(serialized.encode("utf-8"))
     try:
         if tokenizer_encoding:
@@ -52,13 +112,14 @@ def estimate_serialized_request(
         tokenizer = None
         estimator = "utf8-byte-upper-bound"
 
-    messages = payload.get("messages", [])
-    tools = payload.get("tools", [])
+    messages = sanitized_payload.get("messages", [])
+    tools = sanitized_payload.get("tools", [])
+    image_tokens = image_count * _IMAGE_TOKEN_ALLOWANCE
     if tokenizer is None:
-        estimated = serialized_bytes + len(messages) * 8 + len(tools) * 16 + 64
+        estimated = serialized_bytes + len(messages) * 8 + len(tools) * 16 + image_tokens + 64
     else:
         token_count = len(tokenizer.encode(serialized))
-        framing = len(messages) * 8 + len(tools) * 16 + 64
+        framing = len(messages) * 8 + len(tools) * 16 + image_tokens + 64
         estimated = math.ceil(token_count * 1.10) + framing
     return RequestSizeEstimate(estimated, serialized_bytes, estimator)
 

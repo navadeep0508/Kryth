@@ -1,0 +1,197 @@
+/* ========================================================================
+   KRYTH Desktop — Apple Design Foundation
+   Warm-neutral / graphite tokens (DESIGN_SYSTEM.md) reconciled with the
+   Stitch zip's Apple color names, plus apple-design principles:
+
+   1 Response        — pointer-down feedback (highlight on press, not release)
+   2 Direct manipulation — 1:1 drag tracking via Pointer Events + setPointerCapture
+   3 Interruptibility — springs animate from the live presentation value
+   4 Behavior over animation — springs (damping 1.0 default, ~0.8 for momentum)
+   5 Velocity handoff — release velocity carried into the spring
+   6 Momentum projection — project resting position, snap to nearest
+   7 Spatial consistency — enter/exit on same path, anchor to trigger
+   8 Hint in the direction of the gesture
+   9 Rubber-banding — soft resistance at boundaries
+   10 Gesture design details — hysteresis, parallel recognizers, minimal delay
+   11 Frame-level smoothness — transform + opacity only, requestAnimationFrame
+   12 Materials & depth — translucent chrome via backdrop-filter blur
+   13 Multimodal feedback — motion/sound/haptics on the same causal frame
+   14 Reduced motion & accessibility — prefers-reduced-motion/transparency/contrast
+   15 Typography — optical sizing, size-specific tracking, leading
+   16 Eight design foundations — Purpose, Agency, Responsibility, Familiarity,
+       Flexibility, Simplicity, Craft, Delight
+
+   Color tokens: warm-neutral / graphite (DESIGN_SYSTEM.md).
+   Light = Crisp Warm, Dark = Midnight Graphite.
+   ======================================================================== */
+
+/* ---------- Color tokens: warm-neutral / graphite ---------- */
+:root {
+  --kryth-bg-page: #F7F5F2;
+  --kryth-bg-panel: #FFFFFF;
+  --kryth-bg-elevated: #F2EFEA;
+  --kryth-bg-hover: #EDE9E2;
+  --kryth-bg-selected: #E4DFD6;
+  --kryth-bg-inset: #F7F5F2;
+  --kryth-border-default: #D8D3CB;
+  --kryth-border-subtle: #ECE8E1;
+  --kryth-border-strong: #BFB5A8;
+  --kryth-border-focus: #7A6A4E;
+  --kryth-text-primary: #1A1816;
+  --kryth-text-secondary: #5A554E;
+  --kryth-text-muted: #8E887F;
+  --kryth-brand-primary: #7A6A4E;
+  --kryth-brand-link: #5B4A3A;
+  --kryth-brand-active-indicator: #7A6A4E;
+  --kryth-status-error: #A84A4A;
+  --kryth-status-success: #2E6B4E;
+  --kryth-status-warning: #8A6414;
+  --kryth-status-error-bg: #FBECEC;
+  --kryth-status-success-bg: #EAF4EF;
+  --kryth-dialog-backdrop: rgba(26, 24, 22, 0.45);
+  --kryth-radius-xs: 4px;
+  --kryth-radius-sm: 6px;
+  --kryth-radius-md: 8px;
+  --kryth-radius-lg: 12px;
+  --kryth-radius-xl: 16px;
+  --kryth-duration-fast: 150ms;
+  --kryth-duration-base: 250ms;
+  --kryth-duration-slow: 400ms;
+  --kryth-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kryth-bg-page: #141210;
+    --kryth-bg-panel: #1C1917;
+    --kryth-bg-elevated: #24201E;
+    --kryth-bg-hover: #2C2825;
+    --kryth-bg-selected: #3A342F;
+    --kryth-bg-inset: #24201E;
+    --kryth-border-default: #3A342F;
+    --kryth-border-subtle: #2C2825;
+    --kryth-border-strong: #5A554E;
+    --kryth-border-focus: #C9B69A;
+    --kryth-text-primary: #F5F1EB;
+    --kryth-text-secondary: #C9C2B8;
+    --kryth-text-muted: #8E887F;
+    --kryth-brand-primary: #C9B69A;
+    --kryth-brand-link: #D4C4AE;
+    --kryth-brand-active-indicator: #C9B69A;
+    --kryth-status-error: #E16B70;
+    --kryth-status-success: #4CAF8A;
+    --kryth-status-warning: #C9A22E;
+    --kryth-status-error-bg: #2E1B1C;
+    --kryth-status-success-bg: #1B2E25;
+    --kryth-dialog-backdrop: rgba(16, 14, 12, 0.6);
+  }
+}
+
+/* ---------- 12. Materials & depth — translucent chrome via backdrop-filter ---------- */
+.kryth-glass {
+  background: rgba(247, 245, 242, 0.72);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(216, 211, 203, 0.5);
+}
+.kryth-glass-dark {
+  background: rgba(20, 18, 16, 0.72);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(58, 52, 47, 0.4);
+}
+
+/* bright top edge = light catching the material (apple-design §12) */
+.kryth-glass-edge {
+  position: relative;
+}
+.kryth-glass-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .kryth-glass, .kryth-glass-dark {
+    background: var(--kryth-bg-panel);
+    backdrop-filter: none;
+    border: 1px solid var(--kryth-border-default);
+  }
+  .kryth-glass-edge::before {
+    display: none;
+  }
+}
+
+/* ---------- 1. Response — pointer-down feedback (highlight on press, not release) ---------- */
+.kryth-press {
+  transition: transform var(--kryth-duration-fast) var(--kryth-ease);
+}
+.kryth-press:active {
+  transform: scale(0.97);
+}
+
+/* ---------- 14. Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- 15. Typography — size-specific tracking (optical sizing) ---------- */
+.kryth-track-display { letter-spacing: -0.02em; }   /* large display: tighten */
+.kryth-track-heading { letter-spacing: -0.01em; }   /* headings: tighten */
+.kryth-track-body    { letter-spacing: 0em; }        /* body: neutral */
+.kryth-track-caption { letter-spacing: 0.05em; }    /* section labels: tracking-wider */
+
+/* ---------- Focus ring (2px brand-focus) on every interactive ---------- */
+.kryth-focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--kryth-border-focus),
+              0 0 0 4px rgba(122, 106, 78, 0.20);
+}
+
+/* ---------- Spring-ready surface (Motion/Framer Motion handles interrupts) ---------- */
+.kryth-spring {
+  will-change: transform, opacity;
+}
+
+/* ---------- Dialog backdrop (dialog-backdrop token) ---------- */
+.kryth-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--kryth-dialog-backdrop);
+  backdrop-filter: blur(8px);
+  z-index: 50;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .kryth-backdrop {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- Scroll ownership: panels overflow-y-auto, no horizontal scroll ---------- */
+.kryth-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Kbd key caps ---------- */
+.kryth-kbd {
+  display: inline-flex;
+  align-items: center;
+  radius: var(--kryth-radius-xs);
+  border: 1px solid var(--kryth-border-default);
+  background: var(--kryth-bg-inset);
+  font-size: 11px;
+  font-family: "JetBrains Mono", Geist Mono, "Cascadia Code", Consolas, monospace;
+  padding: 0.5px 4px;
+}
+@supports not (radius: var(--kryth-radius-xs)) {
+  .kryth-kbd { border-radius: 4px; }
+}

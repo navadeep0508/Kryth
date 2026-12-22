@@ -11,13 +11,13 @@ The bridge is the communication layer between the KRYTH Python engine and deskto
 
 ```bash
 # Localhost WebSocket + HTTP (for desktop)
-python -m kryth.bridge --ws --gui-launch --cwd <dir> --data-root <dir>
+rtk python -m kryth.bridge --ws --gui-launch --cwd <dir> --data-root <dir>
 
 # Stdio NDJSON (for TUI)
-python -m kryth.bridge --stdio --cwd <dir>
+rtk python -m kryth.bridge --stdio --cwd <dir>
 
 # Metadata only — fast, no agent start
-python -m kryth.bridge --describe --cwd <dir> --data-root <dir>
+rtk python -m kryth.bridge --describe --cwd <dir> --data-root <dir>
 ```
 
 ## Authentication
@@ -26,39 +26,43 @@ All requests require the service token from the discovery file.
 
 ```
 Header: x-kryth-service-token: <token>
-   OR
-Query:  ?token=<token>
 ```
 
-Discovery file location (Windows):
-```
-%LOCALAPPDATA%\kryth\kryth\desktop\bridge.discovery.json
-```
+WebSocket authentication uses the first WebSocket message to send the token (single-use 60s ticket) instead of `?token=` query parameters. Do not put the token in the URL.
+
+Discovery file location: `<configured --data-root>\bridge.discovery.json`. Tauri passes the same directory to the sidecar and reader; do not append another `kryth\desktop` suffix.
 
 Discovery file schema:
 ```json
 {
   "port": 54321,
-  "token": "<32-byte-urlsafe>",
+  "serviceToken": "<32-byte-urlsafe>",
   "pid": 12345,
-  "service_epoch": "<uuid>",
-  "started_at": "2026-11-26T...",
+  "serviceEpoch": "<uuid>",
+  "startedAt": "2026-11-26T...",
+  "status": "ready",
   "protocol": "1.0"
 }
 ```
 
 ## HTTP Endpoints
 
+Desktop security boundary: Tauri returns only the sanitized `BridgeInfo` DTO to React. Rust reads `bridge.discovery.json`, keeps `serviceToken` in native memory, and authenticates the loopback WebSocket using `x-kryth-service-token`. The React transport uses a Tauri `Channel` for events and typed `bridge_send` IPC for commands. Do not add a command that returns the token or put it in a URL, event, log, or renderer-visible error. Browser-only development fallback may use a local dev token and is not the production desktop path.
+
 ### GET /health
 Returns instance identity. Requires token.
 
 ```json
 {
-  "status": "ok",
+  "status": "starting | ready | failed",
+  "host": "127.0.0.1",
+  "port": 54321,
+  "baseUrl": "http://127.0.0.1:54321",
   "pid": 12345,
-  "started_at": "2026-11-26T...",
+  "startedAt": "2026-11-26T...",
   "protocol": "1.0",
-  "service_epoch": "<uuid>"
+  "serviceEpoch": "<uuid>",
+  "activeClients": 0
 }
 ```
 
@@ -76,8 +80,10 @@ Send a command. Requires token. Body: `CommandRequest`.
 ## WebSocket Endpoint
 
 ```
-ws://127.0.0.1:<port>/ws?token=<token>
+ws://127.0.0.1:<port>/ws
 ```
+
+The token is sent in the first WebSocket message (single-use 60s ticket) rather than as a `?token=` query parameter.
 
 Events are sent as JSON text frames. Each event is a `BridgeEvent`:
 
@@ -108,9 +114,9 @@ Events are sent as JSON text frames. Each event is a `BridgeEvent`:
 - `tool_call_start` — `{ call_id, name, arguments }`
 - `tool_call_complete` — `{ call_id, name, success, output, diff, exit_code, metadata }`
 
-### Approval Events
-- `approval_request` — `{ call_id, tool_name, params, is_dangerous, affected_paths }`
-- `approval_resolved` — `{ call_id, decision }`
+### Question Events
+- `user_input_required` — `{ request_id, question, options, ... }`
+- `user_input_resolved` — `{ request_id, answer, skipped, ... }`
 
 ### Agent Events
 - `agent_start` — `{ message }`
@@ -133,9 +139,9 @@ Events are sent as JSON text frames. Each event is a `BridgeEvent`:
 { "type": "get_session_history", "payload": { "page": 0, "page_size": 20 } }
 ```
 
-### approval_response
+### submit_user_input
 ```json
-{ "type": "approval_response", "payload": { "call_id": "...", "approved": true } }
+{ "type": "submit_user_input", "payload": { "request_id": "...", "answer": "..." } }
 ```
 
 ### interrupt

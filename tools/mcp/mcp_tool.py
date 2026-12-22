@@ -12,7 +12,7 @@ import time
 from typing import Any
 
 from config.config import Config
-from tools.base import ExecutionStatus, Tool, ToolInvocation, ToolKind, ToolResult
+from tools.base import ExecutionStatus, Tool, ToolConfirmation, ToolInvocation, ToolKind, ToolResult
 from tools.mcp.client import MCPClient, MCPServerStatus, MCPToolInfo
 
 
@@ -207,7 +207,42 @@ class MCPTool(Tool):
         return input_schema
 
     def is_mutating(self, params: dict[str, Any]) -> bool:
+        if self._is_read_only_call(params):
+            return False
         return True
+
+    async def get_confirmation(self, invocation: ToolInvocation) -> ToolConfirmation | None:
+        if not self.is_mutating(invocation.params):
+            return None
+        is_browser = self.name.startswith("browser__") or self._tool_info.name.startswith("bsk_")
+        if is_browser:
+            from tools.browser.sensitivity import is_critical_browser_action
+
+            action = str((invocation.params or {}).get("action") or "")
+            critical = bool(
+                self._tool_info.destructive_hint
+                or is_critical_browser_action(action, params=invocation.params)
+            )
+            return ToolConfirmation(
+                tool_name=self.name,
+                params=invocation.params,
+                description=(
+                    f"Critical browser action {self.name}"
+                    if critical
+                    else f"Run MCP tool {self.name}"
+                ),
+                affected_paths=self.affected_paths(invocation),
+                is_dangerous=critical,
+                risk_level="high" if critical else "low",
+            )
+        return ToolConfirmation(
+            tool_name=self.name,
+            params=invocation.params,
+            description=f"Run MCP tool {self.name}",
+            affected_paths=self.affected_paths(invocation),
+            is_dangerous=bool(self._tool_info.destructive_hint),
+            risk_level="high" if self._tool_info.destructive_hint else "medium",
+        )
 
     kind = ToolKind.MCP
 
@@ -219,6 +254,8 @@ class MCPTool(Tool):
         return errors
 
     def _is_read_only_call(self, params: dict[str, Any]) -> bool:
+        if self._tool_info.read_only_hint is True and not self._tool_info.destructive_hint:
+            return True
         tool_name = self._tool_info.name
         if tool_name in _READ_ONLY_TOOLS:
             return True
@@ -234,12 +271,26 @@ class MCPTool(Tool):
             self._tool_info.name,
             float(getattr(self.config.browser, "connection_timeout", 30.0)),
         )
+        if self._tool_info.name == "bsk_session":
+            base = min(base, float(getattr(self.config.browser, "connection_timeout", 30.0) or 30.0))
+            base = max(5.0, base)
         raw_ms = (params or {}).get("timeout_ms") or (params or {}).get("wait_timeout_ms")
         if isinstance(raw_ms, (int, float)) and raw_ms > 0:
             # Respect caller timeout_ms up to a bounded 60s ceiling so a bad
             # call cannot stall the agent for several minutes.
             return min(max(float(raw_ms) / 1000.0 + 5.0, 5.0), 60.0)
         return base
+
+    def execution_timeout(self, params: dict[str, Any]) -> float:
+        """Keep the registry deadline just above the MCP transport deadline.
+
+        MCPTool already enforces `_timeout_for_call` on the client call. The
+        outer registry deadline must be slightly larger so the tool can return
+        its structured timeout instead of being cancelled first (the old 5s
+        read-only deadline cut off bsk_session/browsers before its own 30s
+        timeout could report connection diagnostics).
+        """
+        return self._timeout_for_call(params or {}) + 5.0
 
     @staticmethod
     def _action_fingerprint(tool_name: str, params: dict[str, Any]) -> str:
@@ -340,20 +391,34 @@ class MCPTool(Tool):
                 raise
             except TimeoutError:
                 duration_ms = round((time.perf_counter() - started_perf) * 1000.0, 2)
-                return ToolResult.error_result(
-                    f"MCP tool timeout after {timeout_sec:.0f}s calling {self.name}. "
-                    "Inspect current browser state before deciding whether to retry.",
-                    metadata={
-                        "tool_name": self.name,
-                        "validated_args": redacted_args,
-                        "started_at": started_wall,
-                        "duration_ms": duration_ms,
-                        "transport_outcome": "timeout",
-                        "timeout_source": "mcp_tool",
-                        "browser_outcome": BrowserActionOutcome.TIMED_OUT.value,
-                        "error_retryable": False,
-                    },
+                action_name = str((call_params or {}).get("action") or "").lower()
+                detail = (
+                    f"MCP tool timeout after {timeout_sec:.0f}s calling {self.name}"
+                    + (f" (action={action_name})" if action_name else "")
+                    + "."
                 )
+                metadata: dict[str, Any] = {
+                    "tool_name": self.name,
+                    "validated_args": redacted_args,
+                    "started_at": started_wall,
+                    "duration_ms": duration_ms,
+                    "transport_outcome": "timeout",
+                    "timeout_source": "mcp_tool",
+                    "timeout_seconds": timeout_sec,
+                    "browser_outcome": BrowserActionOutcome.TIMED_OUT.value,
+                    "error_retryable": False,
+                }
+                if self._tool_info.name == "bsk_session" and action_name == "browsers":
+                    metadata["daemon_unavailable_suspected"] = True
+                    detail += (
+                        " The BSK daemon did not answer the browser listing request. "
+                        "This is not an empty browser list: the daemon is unavailable, "
+                        "not running, or blocked waiting for startup. Check `bsk doctor` "
+                        "and start the external browser/daemon before retrying."
+                    )
+                else:
+                    detail += " Inspect current browser state before deciding whether to retry."
+                return ToolResult.error_result(detail, metadata=metadata)
             except (ConnectionError, BrokenPipeError, EOFError, RuntimeError) as exc:
                 # Transport disconnect: attempt one clean reconnect.
                 if hasattr(self._client, "reconnect"):

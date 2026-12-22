@@ -67,11 +67,6 @@ begin
     '', SW_SHOWNORMAL, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
     RaiseException('KRYTH wheel installation failed. Check that pip can install wheels for the selected Python version, then retry.');
 
-  if not Exec('py.exe', PythonSelector + ' -m kryth setup --path', '', SW_SHOWNORMAL,
-    ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
-    RaiseException('KRYTH could not configure the user PATH. Run `python -m kryth setup --path` from a new terminal.');
-
-  if not Exec('py.exe', PythonSelector + ' -m kryth --version', '', SW_SHOWNORMAL,
-    ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0) then
-    RaiseException('KRYTH installation validation failed.');
+  // Desktop-only install: the Python bridge ships as a bundled sidecar, so no
+  // system-wide `kryth` CLI/PATH configuration is performed here.
 end;

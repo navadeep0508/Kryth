@@ -8,6 +8,14 @@ import os
 from pathlib import Path
 import sys
 
+# In PyInstaller onefile mode, bundled .tiktoken encoding files live under
+# sys._MEIPASS/scripts/tiktoken_cache/. Point tiktoken's cache there so
+# cl100k_base and other encodings work without internet access.
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    _bundled_cache = os.path.join(sys._MEIPASS, "scripts", "tiktoken_cache")
+    if os.path.isdir(_bundled_cache):
+        os.environ.setdefault("TIKTOKEN_CACHE_DIR", _bundled_cache)
+
 # Ensure repository root is first on sys.path (avoids shadowing packages like `prompts`).
 _ROOT = str(Path(__file__).resolve().parents[2])
 if _ROOT not in sys.path:
@@ -46,16 +54,15 @@ def _fast_describe(cwd: Path | None, data_root: Path | None) -> dict[str, object
         "lockPath": str(root / "bridge.lock"),
         "defaultWebUiMode": "vite" if vite_url else "service",
         "viteUrl": vite_url,
-        "modes": ["stdio", "ws"],
+        "modes": ["ws"],
     }
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="KRYTH JSON bridge server")
-    parser.add_argument("--stdio", action="store_true", help="Run NDJSON over stdin/stdout (default)")
-    parser.add_argument("--ws", action="store_true", help="Run localhost WebSocket server")
+    parser = argparse.ArgumentParser(description="KRYTH desktop WebSocket bridge")
+    parser.add_argument("--ws", action="store_true", help="Accepted for compatibility; WebSocket is the default")
     parser.add_argument("--host", default="127.0.0.1", help="WebSocket bind host")
-    parser.add_argument("--port", type=int, default=8765, help="WebSocket bind port")
+    parser.add_argument("--port", type=int, default=0, help="WebSocket bind port (0 = OS-assigned)")
     parser.add_argument("--token", default=None, help="Explicit WebSocket service token")
     parser.add_argument("--cwd", type=Path, default=None, help="Working directory")
     parser.add_argument("--resume", default=None, help="Session ID or prefix to resume")
@@ -79,7 +86,7 @@ def main(argv: list[str] | None = None) -> None:
     run_bridge_cli(
         cwd=args.cwd,
         resume=args.resume,
-        ws=bool(args.ws),
+        ws=True,
         host=args.host,
         port=args.port,
         service_token=args.token,

@@ -1,0 +1,306 @@
+{
+  "started_at": "2026-12-10T02:35:11",
+  "debug_port": 9333,
+  "page_file": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\cases\\devtool_dashboard\\generated.html",
+  "name": "devtool_dashboard_baseline_mobile",
+  "requested_css_viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "requested_pane_bounds": {
+    "width": 389,
+    "height": 844
+  },
+  "tab_id": "tab-devtool_dashboard-baseline-mobile",
+  "target": {
+    "id": "63F6770341214FF35BF1A8C417F77D96",
+    "url": "http://localhost:1420/",
+    "title": "KRYTH"
+  },
+  "page_url": "http://127.0.0.1:59807/generated.html",
+  "tauri_bridge_ready": true,
+  "open": "http://127.0.0.1:59807/generated.html",
+  "ready_state": "complete",
+  "live_viewport_before_capture": {
+    "width": 390,
+    "height": 844
+  },
+  "computed_styles": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase30\\devtool_dashboard\\devtool_dashboard_baseline_mobile_computed_styles.json",
+    "ok": false,
+    "collected_count": 80,
+    "issues": [
+      "computed-style-invalid-value: header.topbar > div.topbar-left > button#navToggle > span.sr-only: margin.top=-1 is negative; margin.right=-1 is negative; margin.bottom=-1 is negative; margin.left=-1 is negative"
+    ],
+    "viewport": {
+      "inner_width": 390,
+      "inner_height": 844,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    },
+    "document": {
+      "scroll_width": 390,
+      "scroll_height": 844,
+      "client_width": 390,
+      "client_height": 844
+    },
+    "sample": [
+      {
+        "selector": "html > body > div.dashboard",
+        "tag": "div",
+        "text": "K KRYTH Ops 📊 Dashboard Services 🌐 API Gateway 🔐 Auth Service ⚙️ Worker Clust",
+        "font_family": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+        "font_size_px": 14,
+        "font_weight": "400",
+        "line_height": "21px",
+        "line_height_px": 21,
+        "letter_spacing": "normal",
+        "color": "rgb(232, 238, 247)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 389.6000061035156,
+        "height": 844,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 389.6000061035156,
+          "height": 844
+        },
+        "display": "flex",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "hidden",
+        "overflow_y": "hidden",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "html > body > div.dashboard > aside#sidebar",
+        "tag": "aside",
+        "text": "K KRYTH Ops 📊 Dashboard Services 🌐 API Gateway 🔐 Auth Service ⚙️ Worker Clust",
+        "font_family": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+        "font_size_px": 14,
+        "font_weight": "400",
+        "line_height": "21px",
+        "line_height_px": 21,
+        "letter_spacing": "normal",
+        "color": "rgb(232, 238, 247)",
+        "background_color": "rgb(19, 27, 43)",
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 260,
+        "height": 844,
+        "rect": {
+          "x": -260,
+          "y": 0,
+          "width": 260,
+          "height": 844
+        },
+        "display": "flex",
+        "position": "fixed",
+        "flex_direction": "column",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "body > div.dashboard > aside#sidebar > div.sidebar-brand",
+        "tag": "div",
+        "text": "K KRYTH Ops",
+        "font_family": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+        "font_size_px": 14,
+        "font_weight": "400",
+        "line_height": "21px",
+        "line_height_px": 21,
+        "letter_spacing": "normal",
+        "color": "rgb(232, 238, 247)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "padding": {
+          "top": 16,
+          "right": 16,
+          "bottom": 16,
+          "left": 16
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": 8,
+        "width": 259.20001220703125,
+        "height": 60.79999923706055,
+        "rect": {
+          "x": -260,
+          "y": 0,
+          "width": 259.20001220703125,
+          "height": 60.79999923706055
+        },
+        "display": "flex",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "center",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      }
+    ]
+  },
+  "visual_findings": [
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 3.66:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(91, 103, 120), background rgba(0, 0, 0, 0).",
+      "element": "aside#sidebar > nav.nav > ul.nav-group > li.nav-group-label",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 3.83:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(232, 238, 247), background rgba(99, 102, 241, 0.15).",
+      "element": "nav.nav > ul.nav-group > li.nav-item > a.nav-link",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 3.66:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(91, 103, 120), background rgba(0, 0, 0, 0).",
+      "element": "aside#sidebar > nav.nav > ul.nav-group > li.nav-group-label",
+      "severity": "error"
+    },
+    {
+      "code": "spacing-off-grid",
+      "message": "margin -1.0px is not a multiple of the 4.0px grid (nearest 0.0px).",
+      "element": "header.topbar > div.topbar-left > button#navToggle > span.sr-only",
+      "severity": "warning"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 4.46:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(139, 151, 168), background rgb(37, 48, 70).",
+      "element": "header.topbar > div.topbar-right > button.btn > span.avatar",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+      "element": "div.grid > article.widget > header.widget-head > span.status",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+      "element": "div.widget-body > div.health-grid > div.health-item > span.status",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(34, 197, 94), background rgba(34, 197, 94, 0.15).",
+      "element": "div.widget-body > div.health-grid > div.health-item > span.status",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(245, 158, 11), background rgba(245, 158, 11, 0.15).",
+      "element": "div.widget-body > div.health-grid > div.health-item > span.status",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 1.00:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(239, 68, 68), background rgba(239, 68, 68, 0.15).",
+      "element": "div.widget-body > div.health-grid > div.health-item > span.status",
+      "severity": "error"
+    },
+    {
+      "code": "contrast-fail",
+      "message": "Contrast 3.66:1 below WCAG AA 4.5:1 for normal text. Foreground rgb(91, 103, 120), background rgba(0, 0, 0, 0).",
+      "element": "article.widget > div.widget-body > div.sparkline-wrap > p.sparkline-label",
+      "severity": "error"
+    }
+  ],
+  "capture": {
+    "ok": true,
+    "tab_id": "tab-devtool_dashboard-baseline-mobile",
+    "url": "http://127.0.0.1:59807/generated.html",
+    "title": null,
+    "snapshot": null,
+    "text": "Captured a real PNG screenshot (487x1055 px, 30209 bytes) at viewport 390x844 (DPR 1.25). Saved to C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-devtool_dashboard-baseline-mobile-22bf2e6d67444844a2892af6f4986a78.png.",
+    "error": null,
+    "ready_state": "complete",
+    "viewport_width": 390,
+    "viewport_height": 844,
+    "outcome": "acknowledged",
+    "screenshot_path": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-devtool_dashboard-baseline-mobile-22bf2e6d67444844a2892af6f4986a78.png",
+    "screenshot_width": 487,
+    "screenshot_height": 1055,
+    "screenshot_bytes": 30209,
+    "capture_timestamp_ms": 1796850312041,
+    "device_pixel_ratio": 1.25,
+    "document_width": 390,
+    "document_height": 844
+  },
+  "screenshot": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase30\\devtool_dashboard\\devtool_dashboard_baseline_mobile.png",
+    "ok": true,
+    "width": 487,
+    "height": 1055,
+    "byte_length": 30209,
+    "sha256": "a27bf253debecf0c418276e3193935c2752f5c0484927364b3d2de796dcc90f0",
+    "expected_width": 390,
+    "expected_height": 844,
+    "device_pixel_ratio": 1.25,
+    "problems": [],
+    "image": {
+      "sampled_pixels": 10570,
+      "unique_luminance_levels": 42,
+      "luminance_variance": 2855.4741,
+      "blank": false,
+      "checked": true
+    },
+    "source_capture": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-devtool_dashboard-baseline-mobile-22bf2e6d67444844a2892af6f4986a78.png",
+    "capture_timestamp_ms": 1796850312041,
+    "reported_width": 487,
+    "reported_height": 1055,
+    "reported_bytes": 30209,
+    "live_viewport": {
+      "width": 390,
+      "height": 844,
+      "device_pixel_ratio": 1.25
+    }
+  },
+  "dom_audit_payload": "{\"next_error_overlay\":false,\"has_main\":true,\"main_padding_left\":\"16px\",\"main_padding_right\":\"16px\",\"scroll_width\":390,\"inner_width\":390,\"console_errors\":[\"[console.error] JSON error: missing field `cmd` at line 1 column 1609\",\"[console.error] JSON error: missing field `cmd` at line 1 column 1675\",\"[console.error] JSON error: missing field `cmd` at line 1 column 84636\",\"[console.error] JSON error: missing field `cmd` at line 1 column 467\"],\"body_text\":\"K\\nKRYTH Ops\\n📊\\nDashboard\\nSERVICES\\n🌐\\nAPI Gateway\\n🔐\\nAuth Service\\n⚙️\\nWorker Cluster\\nDEPLOYMENTS\\n🚀\\nPipelines\\n🌍\\nEnvironments\\n🔔\\nAlerts\\n⚙️\\nSettings\\nMenu\\nKRYTH Ops\\nKO\\nDashboard\\nServices\\nAPI Gateway\\nSystem Health\\nOPERATIONAL\\nAPI Gateway\\nONLINE\\nAuth Service\\nONLINE\\nWorker Cluster\\nDEGRADED\\nPayment Processor\\nDOWN\\n\\nRequests / sec (30m)\\n\\nDeployment Pipeline\\nRun Pipeline\\nBuild\\n100%\\nTest\\n100%\\nStaging Deploy\\n1\"}",
+  "finished_at": "2026-12-10T02:35:12"
+}

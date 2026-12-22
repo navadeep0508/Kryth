@@ -2,7 +2,9 @@ from tools.core.directories import ListDirectoriesTool
 from tools.core.read import ReadFileTool
 from tools.core.write import WriteFileTool
 from tools.core.edit import EditTool
+from tools.core.multi_write import MultiWriteTool
 from tools.core.apply_patch import ApplyPatchTool
+from tools.core.ask_user import AskUserTool
 from tools.core.bash import BashTool
 from tools.core.grep import GrepTool
 from tools.core.glob import GlobTool
@@ -21,6 +23,8 @@ from tools.network.search import WebSearchTool
 from tools.network.fetch import WebFetchTool
 
 from tools.memory.memory import MemoryTool
+from tools.core.artifacts import RequestPlanReviewTool, UpdateArtifactTool
+from tools.core.test_runner import TestRunnerTool
 
 from tools.base import Tool
 
@@ -28,7 +32,9 @@ __all__ = [
     'ReadFileTool',
     'WriteFileTool',
     'EditTool',
+    'MultiWriteTool',
     'ApplyPatchTool',
+    'AskUserTool',
     'BashTool',
     'ListDirectoriesTool',
     'GrepTool',
@@ -37,6 +43,8 @@ __all__ = [
     'WebFetchTool',
     'PlanTool',
     'MemoryTool',
+    'UpdateArtifactTool',
+    'RequestPlanReviewTool',
     'TerminalStartTool',
     'TerminalStatusTool',
     'TerminalLogsTool',
@@ -44,6 +52,7 @@ __all__ = [
     'TerminalStopTool',
     'TerminalRestartTool',
     'TerminalListTool',
+    'TestRunnerTool',
 ]
 
 def get_all_core_tools() -> list[Tool]:
@@ -51,7 +60,9 @@ def get_all_core_tools() -> list[Tool]:
         ReadFileTool,
         WriteFileTool,
         EditTool,
+        MultiWriteTool,
         ApplyPatchTool,
+        AskUserTool,
         BashTool,
         ListDirectoriesTool,
         GrepTool,
@@ -60,6 +71,8 @@ def get_all_core_tools() -> list[Tool]:
         WebFetchTool,
         PlanTool,
         MemoryTool,
+        UpdateArtifactTool,
+        RequestPlanReviewTool,
         TerminalStartTool,
         TerminalStatusTool,
         TerminalLogsTool,
@@ -67,4 +80,5 @@ def get_all_core_tools() -> list[Tool]:
         TerminalStopTool,
         TerminalRestartTool,
         TerminalListTool,
+        TestRunnerTool,
     ]

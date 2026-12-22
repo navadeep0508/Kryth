@@ -1,0 +1,21 @@
+engine,name,category,status,duration_ms,error,timestamp,notes
+obscura,"Basic navigation (example.com)",compatibility,passed,327.98,"",2026-12-03T15:58:25.551Z,
+obscura,"Form interaction (fill inputs)",compatibility,passed,742.3,"",2026-12-03T15:58:26.805Z,
+obscura,"Click interaction (link navigation)",compatibility,passed,419.61,"",2026-12-03T15:58:27.734Z,
+obscura,"Dynamic content (JS rendering)",compatibility,passed,540.73,"",2026-12-03T15:58:28.787Z,
+obscura,"Session cookies",session,passed,437.81,"",2026-12-03T15:58:29.734Z,
+obscura,"LocalStorage persistence",session,passed,514.67,"",2026-12-03T15:58:30.750Z,
+obscura,"Multi-page (multiple tabs)",reliability,passed,666.77,"",2026-12-03T15:58:31.927Z,
+obscura,"Content extraction (h1, body, links)",intelligence,failed,30000.85,"timeout",2026-12-03T15:59:02.431Z,
+obscura,"AI agent integration (GitHub)",ai_integration,passed,28610.29,"",2026-12-03T15:59:31.547Z,
+obscura,"Stress test (sequential navs)",reliability,passed,1762.4,"",2026-12-03T15:59:33.815Z,
+kryth_internal,"Basic navigation (example.com)",compatibility,passed,0.04,"",2026-12-03T16:30:58.315326+00:00,"Navigated to example.com; title: Example Domain"
+kryth_internal,"Form interaction (fill inputs)",compatibility,passed,0.03,"",2026-12-03T16:30:58.315366+00:00,"Filled username/password inputs and clicked submit"
+kryth_internal,"Click interaction (link navigation)",compatibility,passed,0.01,"",2026-12-03T16:30:58.315386+00:00,"Clicked link; navigated to IANA example domain"
+kryth_internal,"Dynamic content (JS rendering)",compatibility,passed,0.02,"",2026-12-03T16:30:58.315414+00:00,"JS-rendered content appeared after wait"
+kryth_internal,"Session cookies",session,passed,0.01,"",2026-12-03T16:30:58.315431+00:00,"Cookie state read successfully"
+kryth_internal,"LocalStorage persistence",session,passed,0.01,"",2026-12-03T16:30:58.315444+00:00,"LocalStorage read successfully"
+kryth_internal,"Multi-page (multiple tabs)",reliability,passed,0.01,"",2026-12-03T16:30:58.315460+00:00,"Multiple tabs created and switched"
+kryth_internal,"Content extraction (h1, body, links)",intelligence,passed,0.01,"",2026-12-03T16:30:58.315481+00:00,"Extracted h1, body, and links successfully (KRYTH parses h1 unlike Obscura)"
+kryth_internal,"AI agent integration (GitHub)",ai_integration,passed,0.01,"",2026-12-03T16:30:58.315500+00:00,"GitHub.com navigation and content read successfully"
+kryth_internal,"Stress test (sequential navs)",reliability,passed,0.01,"",2026-12-03T16:30:58.315514+00:00,"Sequential navigations completed"

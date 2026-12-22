@@ -1,0 +1,580 @@
+{
+  "started_at": "2026-12-10T03:15:24",
+  "debug_port": 9333,
+  "page_file": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\cases\\dev_portfolio\\refined.html",
+  "name": "dev_portfolio_refined_desktop",
+  "requested_css_viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "requested_pane_bounds": {
+    "width": 1440,
+    "height": 900
+  },
+  "tab_id": "tab-dev_portfolio-refined-desktop",
+  "target": {
+    "id": "D4C41874ABAB8FC59B16E8C7050CFC35",
+    "url": "http://localhost:1420/",
+    "title": "KRYTH"
+  },
+  "page_url": "http://127.0.0.1:59421/refined.html",
+  "tauri_bridge_ready": true,
+  "open": "http://127.0.0.1:59421/refined.html",
+  "ready_state": "complete",
+  "live_viewport_before_capture": {
+    "width": 1440,
+    "height": 900
+  },
+  "computed_styles": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_desktop_computed_styles.json",
+    "ok": true,
+    "collected_count": 80,
+    "issues": [],
+    "viewport": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    },
+    "document": {
+      "scroll_width": 1425,
+      "scroll_height": 4733,
+      "client_width": 1425,
+      "client_height": 900
+    },
+    "sample": [
+      {
+        "selector": "html > body > header.site-header",
+        "tag": "header",
+        "text": "ELARAVOSS Work About Experience Contact",
+        "font_family": "Inter, sans-serif",
+        "font_size_px": 18,
+        "font_weight": "400",
+        "line_height": "30.6px",
+        "line_height_px": 30.6,
+        "letter_spacing": "normal",
+        "color": "rgb(10, 10, 10)",
+        "background_color": "rgba(250, 250, 249, 0.7)",
+        "background_stack": [
+          "rgba(0, 0, 0, 0)",
+          "rgb(250, 250, 249)"
+        ],
+        "background_image_stack": [],
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 1424.800048828125,
+        "height": 73.51250457763672,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1424.800048828125,
+          "height": 73.51250457763672
+        },
+        "display": "block",
+        "position": "sticky",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "html > body > header.site-header > div.header-inner",
+        "tag": "div",
+        "text": "ELARAVOSS Work About Experience Contact",
+        "font_family": "Inter, sans-serif",
+        "font_size_px": 18,
+        "font_weight": "400",
+        "line_height": "30.6px",
+        "line_height_px": 30.6,
+        "letter_spacing": "normal",
+        "color": "rgb(10, 10, 10)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "background_stack": [
+          "rgba(0, 0, 0, 0)",
+          "rgb(250, 250, 249)",
+          "rgba(250, 250, 249, 0.7)"
+        ],
+        "background_image_stack": [],
+        "padding": {
+          "top": 18,
+          "right": 48,
+          "bottom": 18,
+          "left": 48
+        },
+        "margin": {
+          "top": 0,
+          "right": 112.4,
+          "bottom": 0,
+          "left": 112.4
+        },
+        "gap": null,
+        "width": 1200,
+        "height": 72.7125015258789,
+        "rect": {
+          "x": 112.4000015258789,
+          "y": 0,
+          "width": 1200,
+          "height": 72.7125015258789
+        },
+        "display": "flex",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "space-between",
+        "align_items": "center",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "body > header.site-header > div.header-inner > a.logo",
+        "tag": "a",
+        "text": "ELARAVOSS",
+        "font_family": "\"Playfair Display\", serif",
+        "font_size_px": 21.6,
+        "font_weight": "700",
+        "line_height": "36.72px",
+        "line_height_px": 36.72,
+        "letter_spacing": "-0.648px",
+        "color": "rgb(10, 10, 10)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "background_stack": [
+          "rgba(0, 0, 0, 0)",
+          "rgb(250, 250, 249)",
+          "rgba(250, 250, 249, 0.7)",
+          "rgba(0, 0, 0, 0)"
+        ],
+        "background_image_stack": [],
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 120.38750457763672,
+        "height": 36.712501525878906,
+        "rect": {
+          "x": 160.40000915527344,
+          "y": 18,
+          "width": 120.38750457763672,
+          "height": 36.712501525878906
+        },
+        "display": "block",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      }
+    ]
+  },
+  "visual_findings": [
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "html > body > header.site-header",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "html > body > header.site-header > div.header-inner",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 21.6px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "body > header.site-header > div.header-inner > a.logo",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 21.6px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "header.site-header > div.header-inner > a.logo > span",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "body > header.site-header > div.header-inner > nav#nav-menu",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.header-inner > nav#nav-menu > ul.nav-list > li",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.header-inner > nav#nav-menu > ul.nav-list > li",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.header-inner > nav#nav-menu > ul.nav-list > li",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.header-inner > nav#nav-menu > ul.nav-list > li",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "html > body > main",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "html > body > main > section#hero",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "body > main > section#hero > div.hero-grid",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "main > section#hero > div.hero-grid > div.hero-content",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 80px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#hero > div.hero-grid > div.hero-content > h1",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 21.6px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#hero > div.hero-grid > div.hero-content > p.hero-deck",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "html > body > main > section#about",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "body > main > section#about > div.container",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "main > section#about > div.container > div.about-grid",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#about > div.container > div.about-grid > div.about-text",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 52px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.about-grid > div.about-text > h2",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.about-grid > div.about-text > p",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.about-grid > div.about-text > p",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "html > body > main > section#work",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "body > main > section#work > div.container",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "main > section#work > div.container > div.section-head",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 52px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#work > div.container > div.section-head > h2",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "main > section#work > div.container > div.projects-grid",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#work > div.container > div.projects-grid > article.project",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.projects-grid > article.project > div.project-body",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 22.4px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > h3.project-title",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 14.8px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > p.project-desc",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > div.tech-tags",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#work > div.container > div.projects-grid > article.project",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.projects-grid > article.project > div.project-body",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 22.4px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > h3.project-title",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 14.8px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > p.project-desc",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > div.tech-tags",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#work > div.container > div.projects-grid > article.project",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.projects-grid > article.project > div.project-body",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 22.4px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > h3.project-title",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 14.8px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > p.project-desc",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > div.tech-tags",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#work > div.container > div.projects-grid > article.project",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.projects-grid > article.project > div.project-body",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 22.4px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > h3.project-title",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 14.8px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > p.project-desc",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > div.tech-tags",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#work > div.container > div.projects-grid > article.project",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.projects-grid > article.project > div.project-body",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 22.4px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > h3.project-title",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 14.8px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > p.project-desc",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.projects-grid > article.project > div.project-body > div.tech-tags",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "section#work > div.container > div.projects-grid > article.project",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font size 18px is not on the type scale (10.0, 11.0, 12.0, 13.0, 14.0, 16.0, 20.0)px.",
+      "element": "div.container > div.projects-grid > article.project > div.project-body",
+      "severity": "warning"
+    }
+  ],
+  "capture": {
+    "ok": true,
+    "tab_id": "tab-dev_portfolio-refined-desktop",
+    "url": "http://127.0.0.1:59421/refined.html",
+    "title": null,
+    "snapshot": null,
+    "text": "Captured a real PNG screenshot (1800x1125 px, 107922 bytes) at viewport 1440x900 (DPR 1.25). Saved to C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-dev_portfolio-refined-desktop-07e74c8feb4f47fd8565ce39a5e1743b.png.",
+    "error": null,
+    "ready_state": "complete",
+    "viewport_width": 1440,
+    "viewport_height": 900,
+    "outcome": "acknowledged",
+    "screenshot_path": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-dev_portfolio-refined-desktop-07e74c8feb4f47fd8565ce39a5e1743b.png",
+    "screenshot_width": 1800,
+    "screenshot_height": 1125,
+    "screenshot_bytes": 107922,
+    "capture_timestamp_ms": 1796852725190,
+    "device_pixel_ratio": 1.25,
+    "document_width": 1425,
+    "document_height": 4733
+  },
+  "screenshot": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase31\\capture\\dev_portfolio\\refined\\20261210T031524-43a9850c\\dev_portfolio_refined_desktop.png",
+    "ok": true,
+    "width": 1800,
+    "height": 1125,
+    "byte_length": 107922,
+    "sha256": "85b30b78f3893a5053212ea8eea93a27ca54cb3fc65ff16cbd65dc9219cc314e",
+    "expected_width": 1440,
+    "expected_height": 900,
+    "device_pixel_ratio": 1.25,
+    "problems": [],
+    "image": {
+      "sampled_pixels": 41538,
+      "unique_luminance_levels": 60,
+      "luminance_variance": 1871.5256,
+      "blank": false,
+      "checked": true
+    },
+    "source_capture": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-dev_portfolio-refined-desktop-07e74c8feb4f47fd8565ce39a5e1743b.png",
+    "capture_timestamp_ms": 1796852725190,
+    "reported_width": 1800,
+    "reported_height": 1125,
+    "reported_bytes": 107922,
+    "live_viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_pixel_ratio": 1.25
+    }
+  },
+  "dom_audit_payload": "{\"next_error_overlay\":false,\"has_main\":true,\"main_padding_left\":\"0px\",\"main_padding_right\":\"0px\",\"scroll_width\":1425,\"inner_width\":1440,\"console_errors\":[\"[console.error] JSON error: missing field `cmd` at line 1 column 2141\",\"[console.error] JSON error: missing field `cmd` at line 1 column 2211\",\"[console.error] JSON error: missing field `cmd` at line 1 column 94774\",\"[console.error] JSON error: missing field `cmd` at line 1 column 462\"],\"body_text\":\"ELARAVOSS\\nWork\\nAbout\\nExperience\\nContact\\n\\nPRODUCT ENGINEER · SAN FRANCISCO\\n\\nBuilding digital\\nexperiences that matter.\\n\\nI design and engineer scalable web products, focusing on performance, accessibility, and editorial craft.\\n\\nView selected work\\nAbout\\n\\nI’m a senior product engineer with a background in visual design and systems thinking. Over the past decade I’ve helped startups and established team\"}",
+  "finished_at": "2026-12-10T03:15:26"
+}

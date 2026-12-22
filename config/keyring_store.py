@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 from typing import Any
 
 try:
@@ -262,3 +263,67 @@ def migrate_legacy_credentials() -> dict[str, str]:
         migrated["openrouter"] += ", base_url"
 
     return migrated
+
+
+_MCP_KEYRING_EXACT_RE = re.compile(r"^\$\{KEYRING:([A-Za-z0-9_.:-]+):([A-Za-z0-9_.-]+)\}$")
+_MCP_PLACEHOLDER_RE = re.compile(r"\$\{([A-Za-z0-9_.-]+(?::[A-Za-z0-9_.:-]+)?)\}")
+
+
+def mcp_secret_provider_name(server_name: str) -> str:
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", server_name.strip()) or "default"
+    return f"mcp_{safe}"
+
+
+def store_mcp_secret(server_name: str, env_key: str, value: str) -> str:
+    """Persist an MCP secret in the OS keyring and return a safe placeholder reference."""
+    provider = mcp_secret_provider_name(server_name)
+    save_credential(provider, env_key, value)
+    return f"${{KEYRING:{provider}:{env_key}}}"
+
+
+def delete_mcp_secrets(server_name: str, keys: list[str]) -> None:
+    """Remove stored MCP secrets for `server_name`."""
+    provider = mcp_secret_provider_name(server_name)
+    for key in keys:
+        clear_credential(provider, key)
+
+
+def resolve_mcp_value(
+    server_name: str,
+    raw_value: str,
+    env_map: dict[str, str] | None = None,
+) -> str:
+    """Resolve KEYRING and ${VAR} references at runtime without persisting plaintext."""
+    if not raw_value:
+        return raw_value
+
+    provider = mcp_secret_provider_name(server_name)
+    exact = _MCP_KEYRING_EXACT_RE.match(raw_value.strip())
+    if exact:
+        loaded = load_credential(exact.group(1), exact.group(2))
+        return loaded if loaded is not None else raw_value
+
+    def _replace(match: re.Match[str]) -> str:
+        token = match.group(1)
+        if token.startswith("KEYRING:"):
+            parts = token.split(":", 2)
+            if len(parts) == 3:
+                loaded = load_credential(parts[1], parts[2])
+                if loaded is not None:
+                    return loaded
+            return match.group(0)
+        if env_map and token in env_map:
+            candidate = env_map[token]
+            inner_exact = _MCP_KEYRING_EXACT_RE.match(candidate.strip())
+            if inner_exact:
+                loaded = load_credential(inner_exact.group(1), inner_exact.group(2))
+                if loaded is not None:
+                    return loaded
+            return candidate
+        loaded_key = load_credential(provider, token)
+        if loaded_key is not None:
+            return loaded_key
+        env_val = os.environ.get(token)
+        return env_val if env_val is not None else match.group(0)
+
+    return _MCP_PLACEHOLDER_RE.sub(_replace, raw_value)

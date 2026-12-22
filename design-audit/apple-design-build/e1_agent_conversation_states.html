@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KRYTH Desktop — Agent Conversation States (Apple Light)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="foundation.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'light-page': '#F7F5F2', 'light-on-page': '#1A1816',
+            'light-panel': '#FFFFFF', 'light-on-panel': '#1A1816',
+            'light-elevated': '#F2EFEA', 'light-on-elevated': '#1A1816',
+            'light-hover': '#EDE9E2', 'light-selected': '#E4DFD6',
+            'light-inset': '#F7F5F2',
+            'light-border-default': '#D8D3CB', 'light-border-subtle': '#ECE8E1',
+            'light-border-strong': '#BFB5A8', 'light-border-focus': '#7A6A4E',
+            'light-text-primary': '#1A1816', 'light-text-secondary': '#5A554E',
+            'light-primary': '#1A1816', 'light-on-primary': '#FFFFFF',
+            'light-accent': '#7A6A4E', 'light-on-accent': '#FFFFFF',
+            'light-brand-link': '#5B4A3A', 'light-brand-active-indicator': '#7A6A4E',
+            'light-error': '#A84A4A', 'light-on-error': '#1A1816',
+            'light-error-bg': '#FBECEC', 'light-on-error-bg': '#7A3434',
+            'light-success': '#2E6B4E', 'light-on-success': '#1A1816',
+            'light-success-bg': '#EAF4EF', 'light-on-success-bg': '#1B3A2C',
+            'light-warning': '#8A6414', 'light-on-warning': '#1A1816',
+            'light-warning-bg': '#FBF3E4', 'light-on-warning-bg': '#5A420D',
+            'dark-page': '#141210', 'dark-on-page': '#F5F1EB',
+            'dark-panel': '#1C1917', 'dark-on-panel': '#F5F1EB',
+            'dark-elevated': '#24201E', 'dark-on-elevated': '#F5F1EB',
+            'dark-hover': '#2C2825', 'dark-selected': '#3A342F',
+            'dark-inset': '#24201E',
+            'dark-border-default': '#3A342F', 'dark-border-subtle': '#2C2825',
+            'dark-border-strong': '#5A554E', 'dark-border-focus': '#C9B69A',
+            'dark-text-primary': '#F5F1EB', 'dark-text-secondary': '#C9C2B8',
+            'dark-primary': '#F5F1EB', 'dark-on-primary': '#141210',
+            'dark-accent': '#C9B69A', 'dark-on-accent': '#141210',
+            'dark-brand-link': '#D4C4AE', 'dark-brand-active-indicator': '#C9B69A',
+            'dark-error': '#E16B70', 'dark-on-error': '#141210',
+            'dark-error-bg': '#2E1B1C', 'dark-on-error-bg': '#E16B70',
+            'dark-success': '#4CAF8A', 'dark-on-success': '#141210',
+            'dark-success-bg': '#1B2E25', 'dark-on-success-bg': '#4CAF8A',
+            'dark-warning': '#C9A22E', 'dark-on-warning': '#141210',
+            'dark-warning-bg': '#2E2818', 'dark-on-warning-bg': '#C9A22E',
+          },
+          borderRadius: { 'xs': '4px', 'sm': '6px', 'DEFAULT': '8px', 'md': '8px', 'lg': '12px', 'xl': '16px', 'full': '9999px' },
+          spacing: { 'space-0.5': '2px', 'space-1': '4px', 'space-1.5': '6px', 'space-2': '8px', 'space-2.5': '10px', 'space-3': '12px', 'space-3.5': '14px', 'space-4': '16px', 'space-5': '20px', 'space-6': '24px', 'space-8': '32px' },
+          fontFamily: { 'display': ['"Inter"', 'sans-serif'], 'headline': ['"Inter"', 'sans-serif'], 'title': ['"Inter"', 'sans-serif'], 'body': ['"Inter"', 'sans-serif'], 'label': ['"Inter"', 'sans-serif'], 'mono': ['"JetBrains Mono"', 'monospace'] },
+          fontSize: {
+            'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+            'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-md': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+            'section-label': ['10px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+            'mono-badge': ['10px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+          },
+          transitionDuration: { 'fast': '150ms', 'base': '250ms', 'slow': '400ms' },
+          transitionTimingFunction: { 'fast': 'cubic-bezier(0.4, 0, 0.2, 1)', 'base': 'cubic-bezier(0.4, 0, 0.2, 1)', 'slow': 'cubic-bezier(0.4, 0, 0.2, 1)' },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-light-page text-light-text-primary font-body antialiased kryth-track-body">
+  <div class="min-h-[1024px] w-full flex flex-col bg-light-page text-light-text-primary overflow-x-hidden">
+    <header class="h-10 shrink-0 kryth-glass kryth-glass-edge border-b border-light-border-default px-space-3 flex items-center justify-between">
+      <div class="flex items-center gap-space-2">
+        <div class="w-6 h-6 rounded-xs bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-label-md font-bold">K</div>
+        <span class="font-title text-title-sm text-light-text-primary kryth-track-heading">KRYTH</span>
+      </div>
+    </header>
+    <div class="flex-1 flex min-h-0">
+      <aside aria-label="Primary navigation" class="w-[52px] shrink-0 kryth-glass border-r border-light-border-default py-space-2 flex flex-col items-center gap-space-1.5">
+        <button type="button" aria-label="Explorer" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover kryth-press kryth-focus-ring"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_copy</span></button>
+        <button type="button" aria-label="Search" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover kryth-press kryth-focus-ring"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span></button>
+        <button type="button" aria-label="Source Control" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover kryth-press kryth-focus-ring"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">fork_right</span></button>
+        <button type="button" aria-label="Intelligence" aria-current="page" class="relative w-9 h-9 inline-flex items-center justify-center rounded-sm bg-light-panel text-light-accent border border-light-border-default kryth-focus-ring"><span class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-light-brand-active-indicator" aria-hidden="true"></span><span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span></button>
+      </aside>
+      <!-- Right Agent Conversation Panel -->
+      <aside aria-label="Agent conversation" class="w-[360px] shrink-0 bg-light-elevated border-l border-light-border-default flex flex-col">
+        <div class="h-10 shrink-0 px-space-3 bg-light-elevated border-b border-light-border-default flex items-center justify-between">
+          <span class="font-label text-section-label uppercase text-light-text-secondary kryth-track-caption">Agent</span>
+        </div>
+        <div class="flex-1 p-space-3 overflow-y-auto kryth-scroll flex flex-col gap-space-3">
+          <!-- User message -->
+          <div class="flex flex-col gap-space-1">
+            <span class="font-mono text-mono-xs text-light-text-secondary">You</span>
+            <div class="p-space-3 rounded-md bg-light-panel border border-light-border-default max-w-[90%]">
+              <p class="font-body text-body-sm text-light-text-primary kryth-track-body">Add a terminal panel to the focused mode layout.</p>
+            </div>
+          </div>
+          <!-- Agent thinking state -->
+          <div class="flex items-start gap-space-2">
+            <div class="w-6 h-6 rounded-full bg-light-accent text-light-on-accent flex items-center justify-center shrink-0 font-mono text-mono-xs text-center">A</div>
+            <div class="flex-1">
+              <div class="flex items-center gap-space-2 font-mono text-mono-xs text-light-text-secondary">
+                <span class="w-1.5 h-1.5 rounded-full bg-light-warning animate-pulse"></span>
+                <span>Thinking…</span>
+              </div>
+            </div>
+          </div>
+          <!-- Tool call bubble (approval pending) -->
+          <div class="p-space-3 rounded-md bg-light-warning-bg border border-light-warning/30 flex items-start gap-space-2 font-mono text-mono-xs text-light-on-warning-bg">
+            <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">tool</span>
+            <div class="flex-1">
+              <div class="font-body text-body-sm text-light-on-warning-bg">terminal.exec · $ kryth doctor</div>
+              <div class="font-mono text-mono-xs text-light-on-warning-bg opacity-80 mt-space-1">approval pending</div>
+            </div>
+          </div>
+          <!-- Streaming message state -->
+          <div class="flex items-start gap-space-2">
+            <div class="w-6 h-6 rounded-full bg-light-panel text-light-text-primary flex items-center justify-center shrink-0 font-mono text-mono-xs text-center border border-light-border-default">A</div>
+            <div class="flex-1">
+              <div class="p-space-3 rounded-md bg-light-panel border border-light-border-default">
+                <p class="font-body text-body-sm text-light-text-primary kryth-track-body">Terminal added. The focused mode layout now shows rail · editor · agent · terminal.</p>
+                <span class="font-mono text-mono-xs text-light-text-secondary block mt-space-1">streaming…</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="h-10 shrink-0 px-space-3 bg-light-elevated border-t border-light-border-default flex items-center gap-space-2">
+          <button type="button" class="h-7 w-7 rounded-sm text-light-text-secondary hover:bg-light-hover kryth-press kryth-focus-ring"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span></button>
+          <input type="text" placeholder="Message agent…" class="flex-1 h-7 rounded-md bg-light-panel border border-light-border-default font-body text-body-sm text-light-text-primary px-space-2 focus:border-light-border-focus focus:ring-2 focus:ring-[var(--kryth-border-focus)]/25 outline-none kryth-focus-ring">
+          <button type="button" class="h-7 px-space-3 rounded-sm bg-light-accent text-light-on-accent font-label text-label-md kryth-press kryth-focus-ring">Send</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>

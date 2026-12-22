@@ -162,6 +162,7 @@ def probe_binary_version(binary_path: Path, timeout: float = 10.0) -> str | None
             errors="replace",
             timeout=timeout,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.SubprocessError):
         return None

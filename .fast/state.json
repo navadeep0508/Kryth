@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "command": [
+    "python",
+    "kryth_fast_harness.py"
+  ],
+  "lang": "python",
+  "runtime": "C:\\Users\\navadeep\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+  "base": ".",
+  "wall": 3.7509016999997584,
+  "hotspots": [
+    {
+      "id": "tools.core.apply_patch._parse_update",
+      "file": "tools/core/apply_patch.py",
+      "line": 161,
+      "end_line": 217,
+      "name": "_parse_update",
+      "qualname": "_parse_update",
+      "module": "tools.core.apply_patch",
+      "kind": "function",
+      "ncalls": 60000,
+      "tottime": 0.5881474,
+      "cumtime": 1.8746194,
+      "share": 0.499778333300529,
+      "self_share": 0.15680160319851566,
+      "portability": 1.0,
+      "score": 0.499778333300529,
+      "blockers": [],
+      "warnings": [
+        "calls _is_directive, they get ported together with it"
+      ],
+      "params": [
+        {
+          "name": "lines",
+          "annotation": "list[str]",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "start",
+          "annotation": "int",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "path",
+          "annotation": "Path",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "tuple[PatchOperation | None, int, str | None]",
+      "source": "def _parse_update(\n    lines: list[str],\n    start: int,\n    path: Path,\n) -> tuple[PatchOperation | None, int, str | None]:\n    \"\"\"Parse one or more search/replace blocks belonging to an update.\"\"\"\n    hunks: list[PatchHunk] = []\n    i = start\n    while i < len(lines):\n        stripped = lines[i].strip()\n        if _is_directive(stripped):\n            break\n        if not stripped:\n            i += 1\n            continue\n        if not _SEARCH_START.match(stripped):\n            if hunks:\n                break\n            # Tolerate prose between the header and the first block.\n            i += 1\n            continue\n        i += 1\n        search_lines: list[str] = []\n        while i < len(lines) and not _SEPARATOR.match(lines[i].strip()):\n            if _is_directive(lines[i].strip()):\n                return None, i, f\"Missing ======= separator for {path}\"\n            search_lines.append(lines[i])\n            i += 1\n        if i >= len(lines):\n            return None, i, f\"Missing ======= separator for {path}\"\n        i += 1\n        replace_lines: list[str] = []\n        while i < len(lines) and not _REPLACE_END.match(lines[i].strip()):\n            if _is_directive(lines[i].strip()):\n                return None, i, f\"Missing >>>>>>> REPLACE for {path}\"\n            replace_lines.append(lines[i])\n            i += 1\n        if i >= len(lines):\n            return None, i, f\"Missing >>>>>>> REPLACE for {path}\"\n        i += 1\n        hunks.append(\n            PatchHunk(\n                search=\"\\n\".join(search_lines),\n                replace=\"\\n\".join(replace_lines),\n            )\n        )\n    if not hunks:\n        return None, i, f\"Missing <<<<<<< SEARCH for {path}\"\n    return (\n        PatchOperation(\n            action=PatchAction.UPDATE,\n            path=path,\n            hunks=hunks,\n        ),\n        i,\n        None,\n    )",
+      "calls": [
+        "_is_directive"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {
+        "PatchOperation": [
+          {
+            "name": "action",
+            "annotation": "PatchAction",
+            "default": null,
+            "kwonly": false,
+            "splat": false,
+            "kwsplat": false
+          },
+          {
+            "name": "path",
+            "annotation": "Path",
+            "default": null,
+            "kwonly": false,
+            "splat": false,
+            "kwsplat": false
+          },
+          {
+            "name": "content",
+            "annotation": "str | None",
+            "default": null,
+            "kwonly": false,
+            "splat": false,
+            "kwsplat": false
+          },
+          {
+            "name": "hunks",
+            "annotation": "list[PatchHunk]",
+            "default": null,
+            "kwonly": false,
+            "splat": false,
+            "kwsplat": false
+          },
+          {
+            "name": "move_path",
+            "annotation": "Path | None",
+            "default": null,
+            "kwonly": false,
+            "splat": false,
+            "kwsplat": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "tools.core.apply_patch._resolve",
+      "file": "tools/core/apply_patch.py",
+      "line": 122,
+      "end_line": 131,
+      "name": "_resolve",
+      "qualname": "_resolve",
+      "module": "tools.core.apply_patch",
+      "kind": "function",
+      "ncalls": 60000,
+      "tottime": 0.0312435,
+      "cumtime": 0.4196399,
+      "share": 0.1118770721184261,
+      "self_share": 0.008329597120607563,
+      "portability": 1.0,
+      "score": 0.1118770721184261,
+      "blockers": [],
+      "warnings": [],
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "Path",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "resolver",
+          "annotation": "Callable[[str], Path]",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "tuple[Path | None, str | None]",
+      "source": "def _resolve(\n    cwd: Path,\n    raw: str,\n    resolver: Callable[[str], Path],\n) -> tuple[Path | None, str | None]:\n    text = raw.strip()\n    try:\n        return resolver(text), None\n    except ValueError as e:\n        return None, str(e)",
+      "calls": [],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": "kryth_fast_harness.py:main",
+      "file": "kryth_fast_harness.py",
+      "line": 29,
+      "end_line": 32,
+      "name": "main",
+      "qualname": "main",
+      "module": "__main__",
+      "kind": "function",
+      "ncalls": 1,
+      "tottime": 0.0388427,
+      "cumtime": 2.7928278,
+      "share": 0.7445750444486935,
+      "self_share": 0.0103555633036191,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "does I/O: pathlib.Path"
+      ],
+      "warnings": [],
+      "params": [],
+      "returns": "None",
+      "source": "def main() -> None:\n    resolver = lambda t: Path(BASE) / t  # pure path join, no filesystem I/O\n    for _ in range(60_000):\n        parse_patch(PATCH, BASE, resolver)",
+      "calls": [],
+      "covered_by": null,
+      "owner": null,
+      "records": {}
+    },
+    {
+      "id": "tools.core.apply_patch.parse_patch",
+      "file": "tools/core/apply_patch.py",
+      "line": 220,
+      "end_line": 310,
+      "name": "parse_patch",
+      "qualname": "parse_patch",
+      "module": "tools.core.apply_patch",
+      "kind": "function",
+      "ncalls": 60000,
+      "tottime": 0.2516292,
+      "cumtime": 2.7539851,
+      "share": 0.7342194811450744,
+      "self_share": 0.06708498919073677,
+      "portability": 0.0,
+      "score": 0.0,
+      "blockers": [
+        "does I/O: pathlib.Path"
+      ],
+      "warnings": [
+        "calls _parse_update, _read_until_next_operation, _resolve, they get ported together with it"
+      ],
+      "params": [
+        {
+          "name": "patch_text",
+          "annotation": "str",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Path",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        },
+        {
+          "name": "resolver",
+          "annotation": "Callable[[str], Path]",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "ParsedPatch",
+      "source": "def parse_patch(\n    patch_text: str,\n    cwd: Path,\n    resolver: Callable[[str], Path],\n) -> ParsedPatch:\n    \"\"\"Parse a patch string into operations, without any filesystem I/O.\n\n    Path resolution is delegated to `resolver`, so this function is pure with\n    respect to the filesystem and can be imported from any working directory.\n    \"\"\"\n    operations: list[PatchOperation] = []\n    errors: list[str] = []\n\n    lines = patch_text.splitlines()\n    i = 0\n    while i < len(lines):\n        if _PATCH_START.match(lines[i].strip()):\n            i += 1\n            break\n        i += 1\n    else:\n        i = 0\n\n    while i < len(lines):\n        line = lines[i].strip()\n\n        if _PATCH_END.match(line):\n            break\n\n        if not line:\n            i += 1\n            continue\n\n        if match := _UPDATE_FILE.match(line):\n            path, err = _resolve(cwd, match.group(1), resolver)\n            i += 1\n            op, i, parse_err = _parse_update(lines, i, path or Path(match.group(1)))\n            if err:\n                errors.append(err)\n            elif parse_err:\n                errors.append(parse_err)\n            elif op:\n                operations.append(op)\n\n        elif match := _CREATE_FILE.match(line):\n            path, err = _resolve(cwd, match.group(1), resolver)\n            i += 1\n            content, i = _read_until_next_operation(lines, i)\n            if err:\n                errors.append(err)\n            elif path:\n                operations.append(\n                    PatchOperation(\n                        action=PatchAction.CREATE,\n                        path=path,\n                        content=content,\n                    )\n                )\n\n        elif match := _DELETE_FILE.match(line):\n            path, err = _resolve(cwd, match.group(1), resolver)\n            if err:\n                errors.append(err)\n            elif path:\n                operations.append(\n                    PatchOperation(\n                        action=PatchAction.DELETE,\n                        path=path,\n                    )\n                )\n            i += 1\n\n        elif match := _RENAME_FILE.match(line):\n            old_path, old_err = _resolve(cwd, match.group(1), resolver)\n            new_path, new_err = _resolve(cwd, match.group(2), resolver)\n            if old_err or new_err:\n                errors.append(old_err or new_err or \"\")\n            elif old_path and new_path:\n                operations.append(\n                    PatchOperation(\n                        action=PatchAction.RENAME,\n                        path=new_path,\n                        move_path=old_path,\n                    )\n                )\n            i += 1\n\n        else:\n            i += 1\n\n    return ParsedPatch(operations=operations, errors=errors)",
+      "calls": [
+        "_parse_update",
+        "_read_until_next_operation",
+        "_resolve"
+      ],
+      "covered_by": null,
+      "owner": null,
+      "records": {
+        "ParsedPatch": [
+          {
+            "name": "operations",
+            "annotation": "list[PatchOperation]",
+            "default": null,
+            "kwonly": false,
+            "splat": false,
+            "kwsplat": false
+          },
+          {
+            "name": "errors",
+            "annotation": "list[str]",
+            "default": null,
+            "kwonly": false,
+            "splat": false,
+            "kwsplat": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "tools.core.apply_patch._is_directive",
+      "file": "tools/core/apply_patch.py",
+      "line": 111,
+      "end_line": 119,
+      "name": "_is_directive",
+      "qualname": "_is_directive",
+      "module": "tools.core.apply_patch",
+      "kind": "function",
+      "ncalls": 360000,
+      "tottime": 0.3898306,
+      "cumtime": 0.8925377000000001,
+      "share": 0.23795283678056867,
+      "self_share": 0.10392983639108036,
+      "portability": 1.0,
+      "score": 0.0,
+      "blockers": [],
+      "warnings": [],
+      "params": [
+        {
+          "name": "stripped",
+          "annotation": "str",
+          "default": null,
+          "kwonly": false,
+          "splat": false,
+          "kwsplat": false
+        }
+      ],
+      "returns": "bool",
+      "source": "def _is_directive(stripped: str) -> bool:\n    return bool(\n        _UPDATE_FILE.match(stripped)\n        or _CREATE_FILE.match(stripped)\n        or _DELETE_FILE.match(stripped)\n        or _RENAME_FILE.match(stripped)\n        or _PATCH_END.match(stripped)\n        or _PATCH_START.match(stripped)\n    )",
+      "calls": [],
+      "covered_by": "tools.core.apply_patch._parse_update",
+      "owner": null,
+      "records": {}
+    }
+  ],
+  "ports": {
+    "tools.core.apply_patch._parse_update": {
+      "id": "tools.core.apply_patch._parse_update",
+      "file": "tools/core/apply_patch.py",
+      "module": "tools.core.apply_patch",
+      "func": "_parse_update",
+      "ext": "fa_tools_core_apply_patch__parse_update",
+      "crate_dir": ".fast/ports/tools.core.apply_patch._parse_update",
+      "recorded": 500,
+      "calls_seen": 60000,
+      "verify": {
+        "built": true,
+        "build_log": null,
+        "total": 721,
+        "derived": 221,
+        "edges": 21,
+        "held_out": 100,
+        "passed": 721,
+        "failed": 0,
+        "failures": [],
+        "micro": {
+          "original_ns": 14687.599999888334,
+          "rust_ns": 2154.59999981249,
+          "speedup": 6.816856957749264,
+          "clock_ns": 0.0
+        },
+        "lang": "python",
+        "source_hash": "b34eafa765c860c1",
+        "switched_off": false
+      },
+      "enabled": true,
+      "lang": "python",
+      "owner": null,
+      "line": 161,
+      "sources": [
+        "def _is_directive(stripped: str) -> bool:\n    return bool(\n        _UPDATE_FILE.match(stripped)\n        or _CREATE_FILE.match(stripped)\n        or _DELETE_FILE.match(stripped)\n        or _RENAME_FILE.match(stripped)\n        or _PATCH_END.match(stripped)\n        or _PATCH_START.match(stripped)\n    )"
+      ]
+    }
+  },
+  "bench": null
+}

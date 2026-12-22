@@ -8,11 +8,9 @@ import json
 import os
 from pathlib import Path
 import struct
-import subprocess
 import sys
 from unittest.mock import patch
 
-from click.testing import CliRunner
 import pytest
 
 from client.response import StreamEvent, StreamEventType, TextDelta, TokenUsage, ToolCall
@@ -20,7 +18,6 @@ from config.config import ApprovalPolicy, Config, ExecutionMode
 from kryth.bridge.protocol import BridgeEvent, PROTOCOL_VERSION, parse_command
 from kryth.bridge.server import WebSocketBridgeServer, is_allowed_local_origin
 from kryth.bridge.service import KrythService
-from kryth.tui_launcher import is_opentui_available
 
 
 def _cfg(tmp_path: Path) -> Config:
@@ -298,7 +295,7 @@ async def test_websocket_auth_origin_health_fragmentation_and_shared_session(tmp
         key = base64.b64encode(os.urandom(16)).decode()
         w.write(
             (
-                f"GET /?token=secret-tok-123 HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
                 f"Origin: https://evil.example\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
             ).encode()
@@ -312,7 +309,8 @@ async def test_websocket_auth_origin_health_fragmentation_and_shared_session(tmp
         r, w = await asyncio.open_connection("127.0.0.1", port)
         w.write(
             (
-                f"GET /?token=wrong HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"x-kryth-service-token: wrong\r\n"
                 f"Origin: http://127.0.0.1:5173\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
             ).encode()
@@ -339,7 +337,8 @@ async def test_websocket_auth_origin_health_fragmentation_and_shared_session(tmp
         r1, w1 = await asyncio.open_connection("127.0.0.1", port)
         w1.write(
             (
-                f"GET /?token=secret-tok-123 HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"x-kryth-service-token: secret-tok-123\r\n"
                 f"Origin: http://127.0.0.1:5173\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
             ).encode()
@@ -379,7 +378,8 @@ async def test_websocket_auth_origin_health_fragmentation_and_shared_session(tmp
         r2, w2 = await asyncio.open_connection("127.0.0.1", port)
         w2.write(
             (
-                f"GET /?token=secret-tok-123 HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"x-kryth-service-token: secret-tok-123\r\n"
                 f"Upgrade: websocket\r\nConnection: Upgrade\r\n"
                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
             ).encode()
@@ -394,81 +394,3 @@ async def test_websocket_auth_origin_health_fragmentation_and_shared_session(tmp
         w2.close()
     finally:
         await srv.stop()
-
-
-# ---------------------------------------------------------------------------
-# 9-10: Real Windows stdio process startup/shutdown + Bun missing fallback
-# ---------------------------------------------------------------------------
-
-
-def test_real_stdio_bridge_subprocess_startup_unicode_and_shutdown(tmp_path: Path):
-    repo_root = Path(__file__).resolve().parents[1]
-    env = os.environ.copy()
-    env["PYTHONUTF8"] = "1"
-    env["PYTHONIOENCODING"] = "utf-8"
-    env["PYTHONPATH"] = str(repo_root)
-
-    proc = subprocess.Popen(
-        [sys.executable, "-u", "-m", "kryth.bridge", "--stdio", "--cwd", str(tmp_path)],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=env,
-        text=True,
-        encoding="utf-8",
-    )
-    try:
-        seen = []
-        assert proc.stdout is not None and proc.stdin is not None
-        for _ in range(25):
-            line = proc.stdout.readline()
-            if not line:
-                break
-            ev = json.loads(line)
-            seen.append(ev)
-            if ev["type"] == "session_ready":
-                break
-
-        assert any(e["type"] == "bridge_starting" for e in seen)
-        assert any(e["type"] == "session_ready" for e in seen)
-
-        # Unicode round-trip via checkpoint/save or config
-        proc.stdin.write(json.dumps({"id": "u1", "type": "set_model", "payload": {"model": "test/café-αβγ", "persist": False}}) + "\n")
-        proc.stdin.write(json.dumps({"id": "s1", "type": "shutdown", "payload": {}}) + "\n")
-        proc.stdin.flush()
-
-        tail = []
-        while True:
-            line = proc.stdout.readline()
-            if not line:
-                break
-            tail.append(json.loads(line))
-
-        rc = proc.wait(timeout=10)
-        assert rc == 0
-        assert any(e.get("request_id") == "u1" and e["data"]["data"]["model"] == "test/café-αβγ" for e in tail)
-        assert any(e["type"] == "shutdown_ack" for e in tail)
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-
-
-def test_bun_missing_triggers_legacy_tui_fallback(tmp_path: Path):
-    import main as cli_main
-
-    with patch("kryth.tui_launcher.shutil.which", return_value=None):
-        available, reason = is_opentui_available()
-        assert available is False
-        assert reason is not None and "Bun" in reason
-
-        runner = CliRunner()
-        with patch("main.load_config", return_value=_cfg(tmp_path)), patch(
-            "main.SetupWizard"
-        ) as MockWizard, patch("main.Repl") as MockRepl, patch.object(
-            Config, "validate", return_value=[]
-        ):
-            MockWizard.return_value.is_first_launch.return_value = False
-            MockRepl.return_value.run = lambda: asyncio.sleep(0)
-            res = runner.invoke(cli_main.main, [])
-            assert res.exit_code == 0
-            MockRepl.assert_called_once()

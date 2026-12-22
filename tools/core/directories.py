@@ -1,7 +1,9 @@
+import asyncio
+
 from tools.base import Tool, ToolInvocation, ToolKind, ToolResult
 from pydantic import BaseModel, Field
 
-from utils.paths import resolve_path
+from utils.paths import resolve_path  # noqa: F401  (kept for backwards-compatible exports)
 
 class ListDirectoriesParams(BaseModel):
     path: str = Field(
@@ -23,14 +25,19 @@ class ListDirectoriesTool(Tool):
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = ListDirectoriesParams(**invocation.params)
 
-        dir_path = resolve_path(invocation.cwd, params.path)\
-        
-        if not dir_path.exists() or not dir_path.is_dir():
+        dir_path = invocation.resolve_path(params.path)
+
+        is_valid_dir = await asyncio.to_thread(
+            lambda: dir_path.exists() and dir_path.is_dir()
+        )
+        if not is_valid_dir:
             return ToolResult.error_result(
                 f'Directory does not exist: {dir_path}'
             )
         try:
-            items = sorted(dir_path.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+            items = await asyncio.to_thread(
+                lambda: sorted(dir_path.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+            )
         except Exception as e:
             return ToolResult.error_result(
                 f'Error listing directory: {e}'

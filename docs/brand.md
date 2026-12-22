@@ -4,12 +4,29 @@ KRYTH's terminal opening uses a six-row block wordmark in Acid Gold (`#E8FF3A`).
 
 ## Logo files
 
+The official logo is the blue burst emblem in [`kryth-logo.svg`](../assets/brand/kryth-logo.svg) (raster artwork embedded in SVG). All other logo assets are derived from it.
+
 | File | Use |
 | --- | --- |
-| `kryth-symbol.svg` | Accent-colored symbol on a transparent background |
-| `kryth-horizontal.svg` | Primary symbol, wordmark, and descriptor lockup |
-| `kryth-monochrome.svg` | Single-color wordmark lockup |
-| `kryth-icon.svg` | Compact app icon on obsidian |
+| `kryth-logo.svg` | Canonical logo file — the exact official emblem artwork |
+| `kryth-logo-source.png` | Official emblem artwork raster (generator input) |
+| `kryth-lockup-source.png` | Official horizontal lockup artwork, emblem + wordmark (generator input) |
+| `kryth-banner.png` | README banner lockup |
+| `kryth-symbol.svg` | Emblem on a transparent background |
+| `kryth-horizontal.svg` | Emblem and wordmark lockup |
+| `kryth-stacked.svg` | Emblem, wordmark, and tagline lockup |
+| `kryth-monochrome.svg` | Single-color wordmark lockup (inherits `currentColor`) |
+| `kryth-icon.svg` | App icon: light squircle with the emblem |
+
+### Regenerating logo assets
+
+```powershell
+python assets/brand/generate_png.py                     # raster + embedded-SVG assets (needs Pillow)
+node assets/brand/generate.mjs                          # SVG lockups
+cd apps/desktop; npx tauri icon ..\..\assets\brand\kryth-icon-source.png   # Tauri app icon set
+```
+
+The desktop app's favicons and PWA icons live in `apps/desktop/public/`; the sidebar emblem used by `KrythNavRail` is `apps/desktop/src/assets/kryth-emblem.svg`.
 
 ## Design tokens
 

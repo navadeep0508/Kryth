@@ -1,0 +1,54 @@
+[
+  {
+    "label": "budget-16",
+    "requested_max_output_tokens": 16,
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "provider_base_url": "https://integrate.api.nvidia.com/v1",
+    "finish_reason": "length",
+    "usage": {
+      "prompt_tokens": 51,
+      "completion_tokens": 16,
+      "reasoning_tokens": 16
+    },
+    "error": null,
+    "raw_chars": 0,
+    "raw_head": "",
+    "duration_s": 5.3,
+    "guard": {
+      "status": "empty",
+      "ok": false,
+      "problems": [
+        "empty-output: the model returned 0 characters of HTML."
+      ],
+      "html_chars": 0,
+      "text_chars": 0,
+      "html_sha256": "",
+      "finish_reason": "length"
+    }
+  },
+  {
+    "label": "budget-3000",
+    "requested_max_output_tokens": 3000,
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "provider_base_url": "https://integrate.api.nvidia.com/v1",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 51,
+      "completion_tokens": 830,
+      "reasoning_tokens": 449
+    },
+    "error": null,
+    "raw_chars": 1373,
+    "raw_head": "```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Landing Page</title>\n    <style>\n        body {\n            font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, ",
+    "duration_s": 11.7,
+    "guard": {
+      "status": "ok",
+      "ok": true,
+      "problems": [],
+      "html_chars": 1373,
+      "text_chars": 321,
+      "html_sha256": "76b4d5f04206a7915d632b025e3d46b594c655e60e77c0c990649f9a70400067",
+      "finish_reason": "stop"
+    }
+  }
+]

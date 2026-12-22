@@ -4,8 +4,13 @@ if TYPE_CHECKING:
     from tools.base import Tool
 
 
-def get_tool_guidelines_section(tools: list["Tool"]) -> str:
-    """Generate tool usage guidelines."""
+def get_tool_guidelines_section(tools: list["Tool"], *, lean: bool = False) -> str:
+    """Generate tool usage guidelines.
+
+    `lean=True` is for small-context models: it keeps the tool list and the
+    two rules that matter most, and drops the long browser/MCP playbooks that
+    weaker models drop instead of following.
+    """
 
     regular_tools = [t for t in tools if not t.name.startswith("subagent_")]
     subagent_tools = [t for t in tools if t.name.startswith("subagent_")]
@@ -22,6 +27,18 @@ You have access to the following tools to accomplish your tasks:
             description = description[:100] + "..."
         guidelines += f"- **{tool.name}**: {description}\n"
 
+    if lean:
+        guidelines += """
+## Rules
+
+1. `read_file` before `edit_file`. `edit_file` needs the exact `old_string`.
+2. Use `multi_write` for a small batch of new files, types/data first.
+3. Never overwrite `package.json`, `tsconfig.json`, `next.config.*`, `globals.css` or `tailwind.config.*`; read them and use `edit_file`.
+4. Run the project check (`npx tsc --noEmit`, `ruff check`, `cargo check`) after code changes.
+5. Use `ask_user` for questions instead of plain text.
+"""
+        return guidelines
+
 
     if subagent_tools:
         guidelines += "\n## Sub-Agents\n\n"
@@ -30,6 +47,9 @@ You have access to the following tools to accomplish your tasks:
             if len(description) > 100:
                 description = description[:100] + "..."
             guidelines += f"- **{tool.name}**: {description}\n"
+
+    tool_names = {t.name for t in tools}
+    has_external_browser = (not tools) or ("browser_setup" in tool_names) or ("browser_execute_plan" in tool_names)
 
     guidelines += """
 ## Best Practices
@@ -61,9 +81,14 @@ You have access to the following tools to accomplish your tasks:
    - Retrieve stored preferences and workflows when relevant
 
 6. **Browser Automation & Intent Routing**:
-   - **Routing Rule (Browser vs. Built-in Research)**:
-     - Any request that mentions opening a website, interacting with a live page, or explicitly says "use my browser" / "using the browser" / "open ...", or inspecting a specific site/repository MUST use browser tools (`browser_setup`, `browser_execute_plan`, `browser__*`). Do NOT fall back to `search` / `fetch` when the user asks to use or inspect in the browser — if `browser_setup` fails because the browser or extension is disconnected, stop and report the setup/connection instructions instead of substituting `search` / `fetch`.
-     - Use built-in `search` / `fetch` only for general background web research when browser interaction is not requested.
+   - **Routing Rule (Internal KRYTH Webview FIRST — No Extension Needed)**:
+     - Any request that mentions opening a website, searching on a site (e.g. "open youtube search for ..."), interacting with a live page, or inspecting a live web app MUST use the built-in extension-free `browser` tool (`browser(action="navigate", url="https://...")`, `browser(action="snapshot")`, `browser(action="fill", selector="@e1", text="...", submit=True)`, `browser(action="upload_file", selector="@e1", path="C:\\path\\to\\file.txt")`, `browser(action="click", selector="@e1")`, `browser(action="scroll")`, `browser(action="back"|"forward"|"reload"|"read_state")`). Do NOT fall back to `search` / `fetch` when the user asks to use or inspect in the browser.
+     - Use `browser(action="upload_file", selector=<file-input-selector>, path=<local-file-path>)` when the user asks to upload a file to a page's `<input type="file">` field. Do NOT use `fill` for file inputs — `fill` types text into text inputs, while `upload_file` sets files on file inputs via CDP.
+     - Use built-in `search` / `fetch` only for general background web research when browser interaction is not requested."""
+
+    if has_external_browser:
+        guidelines += """
+     - **Never call or mention `browser_setup`** when `browser` is available — KRYTH Desktop already has the built-in internal WebView2 browser ready with zero setup or extension required. Only use `browser_setup` / `browser_execute_plan` / `browser__*` if `browser` is absent and the user explicitly says "use my browser" / "use Chrome" / "use Edge".
    - **Routing Rule (`browser_execute_plan` vs. Individual `browser__bsk_*` Tools)**:
      - **Use `browser_execute_plan`** (NEVER `browser__bsk_plan`) whenever 2+ predictable dependent browser steps follow (ALWAYS batch search `fill` + `press` `Enter` (`sync_after=true`) into one `browser_execute_plan` turn instead of calling `browser__bsk_interact` twice; also batch `bsk_session(open)` or `bsk_page(navigate)` + `bsk_inspect` when opening a known page to read it). It automatically connects the browser if needed and avoids extra LLM round-trips.
      - **Use individual `browser__bsk_*` tools** ONLY for:
@@ -85,9 +110,24 @@ You have access to the following tools to accomplish your tasks:
      - Inspect the synced VOM / `step_outcomes` already returned by `browser_execute_plan` or `bsk_interact(sync_after=true)`. If the URL and VOM already confirm search submission and show the requested results or repository content, answer immediately — do NOT issue extra clicks, redundant scrolls, or duplicate `bsk_inspect` calls.
      - For list/extraction or repository-README requests, use `open` (Stage A) -> `browser_execute_plan([fill, press Enter sync_after=true])` (Stage B), then extract titles or inspect/summarize visible README content directly from the synced VOM (or `browser__bsk_inspect`) without unnecessary clicks on Raw links or page reloads; note any missing fields explicitly without fabricating."""
 
+    guidelines += """
+
+7. **MCP Servers (Model Context Protocol)**:
+   - MCP tools are **NOT** in your tool list up front. They live on external MCP servers and are loaded on demand. The flow is always two steps:
+     1. `mcp_search(query="...")` — list/search configured MCP servers and their cached tools. This never starts a server process.
+     2. `mcp_activate(server="<name>")` — connect that server and promote its tools into your callable tool set. They become usable on your **next** turn.
+   - **Search with the user's own words.** `mcp_search` matches loosely, so `mcp_search(query="Figma design ui")` finds a server named `figma`. Do NOT guess exact server names.
+   - **A configured server may show `tool: null` with status `disconnected`** — that means it is configured but never started (idle servers stay unspawned to save memory). It still exists: call `mcp_activate(server=...)` for it. Do NOT conclude that no MCP server is configured from an empty or disconnected search result.
+   - **NEVER substitute a hand-built implementation for an available MCP server.** If the user asks for a Figma/design/Notion/GitHub/linear/database/etc. capability and an MCP server for it is configured, use it via `mcp_activate` instead of writing your own client or re-implementing the integration from scratch.
+   - After activating, the server's tools appear as `<server>__<tool>` and can be called directly. If a needed tool is still missing, call `mcp_activate` again with an explicit `tools=[...]` list.
+   - If a search returns nothing at all, call `mcp_search()` with no query to list every configured server before concluding that MCP support is unavailable.
+
+8. **Asking Questions (`ask_user`)**:
+   - Whenever you want to ask the user a question or present options, you MUST invoke `ask_user(question=..., options=[...])` instead of plain markdown text, and wait for the returned result before continuing."""
+
     if subagent_tools:
         guidelines += """
-6. **Sub-Agents**:
+8. **Sub-Agents**:
    - Use sub-agents for complex codebase exploration, code review, or specialized multi-step tasks
    - Sub-agents run with isolated context and have limited tool access
    - Provide clear, specific goals when invoking sub-agents

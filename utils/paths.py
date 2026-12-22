@@ -1,18 +1,119 @@
 from pathlib import Path
 import codecs
+import tempfile
 
 
 class PathOutsideWorkspaceError(ValueError):
     """Raised when a resolved path escapes the workspace working directory."""
 
 
-def resolve_path(base: str | Path, path: str | Path) -> Path:
+# ---------------------------------------------------------------------------
+# KRYTH-managed global locations
+# ---------------------------------------------------------------------------
+# KRYTH owns a few places outside the active workspace: the user's global
+# Agent Skills tree, its own per-user config directory, and a dedicated
+# scratch directory. Writing there is normal operation (installing a skill,
+# persisting config, staging a temporary artifact), so those paths are
+# allowed without an interactive approval prompt. Every other path outside
+# the workspace is routed through the backend ApprovalManager instead.
+
+def _kryth_config_dir() -> Path:
+    """KRYTH's per-user config directory (e.g. %LOCALAPPDATA%\\kryth)."""
+    from config.loader import get_config_dir
+
+    return get_config_dir()
+
+
+def get_scratch_dir() -> Path:
+    """Dedicated temp scratch directory for short-lived agent artifacts."""
+    return Path(tempfile.gettempdir()) / "kryth-scratch"
+
+
+def get_managed_global_roots() -> list[Path]:
+    """Directories KRYTH manages globally and may always write to."""
+    try:
+        home = Path.home()
+    except (RuntimeError, OSError):
+        home = Path()
+
+    return [
+        home / ".agents" / "skills",
+        _kryth_config_dir() / "skills",
+        get_scratch_dir(),
+    ]
+
+
+def get_managed_global_files() -> list[Path]:
+    """Individual global files KRYTH manages (currently the shared config)."""
+    return [_kryth_config_dir() / "config.toml"]
+
+
+def _safe_resolve(path: str | Path) -> Path:
+    try:
+        return Path(path).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return Path(path)
+
+
+def is_managed_global_path(path: str | Path) -> bool:
+    """True when `path` lives in a KRYTH-managed global location."""
+    resolved = _safe_resolve(path)
+
+    for root in get_managed_global_roots():
+        try:
+            if resolved.is_relative_to(_safe_resolve(root)):
+                return True
+        except (OSError, ValueError):
+            continue
+
+    for managed_file in get_managed_global_files():
+        try:
+            if resolved == _safe_resolve(managed_file):
+                return True
+        except (OSError, ValueError):
+            continue
+
+    return False
+
+
+def is_within(path: str | Path, root: str | Path) -> bool:
+    """True when `path` resolves inside `root`."""
+    try:
+        return _safe_resolve(path).is_relative_to(_safe_resolve(root))
+    except (OSError, ValueError):
+        return False
+
+
+def resolve_unrestricted_path(base: str | Path, path: str | Path) -> Path:
+    """Resolve `path` against `base` WITHOUT enforcing the workspace boundary.
+
+    Used to build approval contexts and to re-resolve a path that the backend
+    has already authorized. It is not a sandbox gate on its own.
+    """
+    base_path = Path(base).resolve()
+    candidate = Path(path)
+    return candidate.resolve() if candidate.is_absolute() else (base_path / candidate).resolve()
+
+
+def resolve_path(
+    base: str | Path,
+    path: str | Path,
+    *,
+    allow_global: bool = False,
+) -> Path:
+    """Resolve `path` against `base`, keeping it inside the workspace.
+
+    With ``allow_global=True`` the KRYTH-managed global locations (user
+    skills, KRYTH config, scratch) are also permitted.
+    """
     base_path = Path(base).resolve()
     candidate = Path(path)
     resolved = candidate.resolve() if candidate.is_absolute() else (base_path / candidate).resolve()
     try:
         resolved.relative_to(base_path)
     except ValueError as exc:
+        if allow_global and is_managed_global_path(resolved):
+            return resolved
         raise PathOutsideWorkspaceError(f"Path is outside the working directory: {path}") from exc
     return resolved
 
@@ -175,6 +276,96 @@ def read_text_safe(path: str | Path) -> str:
 
     # Safe fallback: latin-1 decodes any byte sequence without error.
     return data.decode("latin-1", errors="replace")
+
+
+# ---------------------------------------------------------------------------
+# Document text extraction (DOCX) — keeps raw binary out of LLM prompts
+# ---------------------------------------------------------------------------
+
+try:  # python-docx for DOCX extraction
+    from docx import Document as _DocxDocument
+except Exception:  # pragma: no cover
+    _DocxDocument = None
+
+
+def extract_docx_text(path: str | Path) -> str:
+    """Extract readable text from a DOCX file using python-docx.
+
+    Falls back to :func:`read_text_safe` if python-docx is unavailable or
+    extraction fails.
+    """
+    path = Path(path)
+    if _DocxDocument is None:
+        return read_text_safe(path)
+    try:
+        doc = _DocxDocument(str(path))
+        parts: list[str] = []
+        for para in doc.paragraphs:
+            if para.text:
+                parts.append(para.text)
+        for table in doc.tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    if cell.text:
+                        parts.append(cell.text)
+        text = "\n".join(parts).strip()
+        return text or read_text_safe(path)
+    except Exception:
+        return read_text_safe(path)
+
+
+def extract_document_text(path: str | Path) -> str:
+    """Extract text from a document, using the right parser by extension.
+
+    DOCX → python-docx, known text extensions → read_text_safe,
+    unknown binary types → binary indicator (no garbled bytes in the prompt).
+    """
+    path = Path(path)
+    suffix = path.suffix.lower()
+    if suffix == ".docx":
+        return extract_docx_text(path)
+    # Known text extensions: safe to read as text
+    if suffix in _TEXT_EXTENSIONS:
+        return read_text_safe(path)
+    # Unknown or binary type: don't dump raw bytes into the prompt
+    if is_binary_file(path):
+        return f"[binary file: {path.name}]"
+    # Fallback: try safe text read
+    return read_text_safe(path)
+
+
+def extract_document_from_base64(base64_data: str, extension: str) -> str:
+    """Decode base64 document bytes and extract readable text.
+
+    Used when the frontend sends file contents (e.g. from a native file picker
+    outside the workspace) as base64-encoded data. Returns extracted text or an
+    empty string on failure.
+    """
+    import base64
+    import os
+    import tempfile
+
+    try:
+        raw = base64.b64decode(base64_data)
+    except Exception:
+        return ""
+    if not raw:
+        return ""
+
+    suffix = extension.lower() if extension.startswith(".") else f".{extension.lower()}"
+    try:
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp.write(raw)
+            tmp_path = tmp.name
+        try:
+            return extract_document_text(tmp_path)
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+    except Exception:
+        return ""
 
 
 def ensure_parent_dir(path: str | Path) -> Path:

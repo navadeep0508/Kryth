@@ -40,6 +40,7 @@ class FakeLLMClient:
         *,
         tools: list[dict[str, Any]] | None = None,
         stream: bool = True,
+        model: str | None = None,
     ):
         self.calls.append(messages)
         if self.fail:

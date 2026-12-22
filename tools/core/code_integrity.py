@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from utils.paths import resolve_path
+from utils.paths import resolve_unrestricted_path
 
 
 @dataclass
@@ -74,9 +74,13 @@ class CodeIntegrityValidator:
         - File already exists (overwrite warning/error)
         - Python syntax (if .py file)
         - Import resolution (if .py file)
+
+        The path is resolved without the workspace boundary: this validator
+        checks content, not authorization. The sandbox boundary is enforced by
+        the tool that resolves the path, before the validator is reached.
         """
         report = IntegrityReport()
-        resolved = resolve_path(self.cwd, path)
+        resolved = resolve_unrestricted_path(self.cwd, path)
 
         # Check if file already exists.
         if resolved.exists():
@@ -115,18 +119,20 @@ class CodeIntegrityValidator:
         - Resulting imports are resolvable
         """
         report = IntegrityReport()
-        resolved = resolve_path(self.cwd, path)
+        resolved = resolve_unrestricted_path(self.cwd, path)
 
-        if not resolved.exists():
+        # Avoid a separate exists() check: it performs an extra stat() on the
+        # path, which would race with the edit tool's optimistic-concurrency
+        # before/after stat comparison.
+        try:
+            old_content = resolved.read_text(encoding="utf-8")
+        except FileNotFoundError:
             report.issues.append(IntegrityIssue(
                 severity="error",
                 message=f"File does not exist: {resolved}",
                 code="FILE_NOT_FOUND",
             ))
             return report
-
-        try:
-            old_content = resolved.read_text(encoding="utf-8")
         except OSError as e:
             report.issues.append(IntegrityIssue(
                 severity="error",
@@ -163,7 +169,7 @@ class CodeIntegrityValidator:
     ) -> IntegrityReport:
         """Read back a file after writing and verify content matches."""
         report = IntegrityReport()
-        resolved = resolve_path(self.cwd, path)
+        resolved = resolve_unrestricted_path(self.cwd, path)
 
         try:
             actual = resolved.read_text(encoding="utf-8")

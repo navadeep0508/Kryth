@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head><title>Upload Acceptance</title></head>
+<body>
+<h1>Upload Test</h1>
+<input type="file" id="fileInput" />
+<button id="submitBtn" type="submit">Submit</button>
+<form id="form" action="/upload" method="post" enctype="multipart/form-data">
+</form>
+<script>
+const input = document.getElementById('fileInput');
+input.addEventListener('change', () => {
+  console.log('changed', input.files[0]?.name);
+});
+</script>
+</body>
+</html>

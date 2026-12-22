@@ -1,6 +1,6 @@
-"""Run the existing KRYTH CLI with ``python -m kryth``."""
+"""Run the KRYTH desktop WebSocket bridge with ``python -m kryth``."""
 
-from main import main
+from kryth.bridge.__main__ import main
 
 
 def run() -> None:

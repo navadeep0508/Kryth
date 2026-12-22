@@ -9,9 +9,6 @@ from config.config import Config, MCPServerConfig
 from config.providers import ProviderConfig
 from context.manager import ContextManager
 from context.project_context import build_project_context
-from ui.components.usage import usage_line
-from ui.tui import TUI
-from rich.console import Console
 from utils.text import estimate_serialized_request
 
 
@@ -55,60 +52,6 @@ def test_usage_event_keeps_request_and_turn_counters_separate():
     event = AgentEvent.usage(request, turn)
     assert event.data["usage"]["prompt_tokens"] == 120
     assert event.data["turn_usage"]["prompt_tokens"] == 900
-
-
-def test_263101_provider_tokens_report_overflow_without_invalid_percentage():
-    line = usage_line(
-        {"prompt_tokens": 263_101, "completion_tokens": 675},
-        256_000,
-        {"prompt_tokens": 263_101, "total_tokens": 263_776},
-    )
-    assert "overflow" in line.plain.casefold()
-    assert "263,101" in line.plain
-    assert "263,776" in line.plain
-    assert "102.8%" not in line.plain
-
-
-def test_unavailable_or_invalid_provider_usage_is_not_reused_as_current_request():
-    config = Config()
-    tui = TUI(config, Console(record=True))
-    tui.update_turn_usage({"prompt_tokens": 120}, {"total_tokens": 140})
-    tui.update_turn_usage({"prompt_tokens": "stale"}, {"total_tokens": 160})
-
-    assert tui.context_state == "unavailable"
-    assert tui.context_tokens is None
-    assert tui.turn_tokens == 160
-
-
-def test_status_line_reports_effective_window_and_separate_turn_usage():
-    config = Config()
-    config.model.context_window = 256_000
-    tui = TUI(config, Console(record=True))
-    tui.update_turn_usage(
-        {"prompt_tokens": 263_101},
-        {"prompt_tokens": 263_776, "total_tokens": 263_776},
-    )
-    repl = __import__("ui.repl.app", fromlist=["Repl"])
-    app = repl.Repl.__new__(repl.Repl)
-    app.tui = tui
-    app.config = config
-    app.console = Console(width=180)
-    app._bottom_fragments = repl.Repl._bottom_fragments.__get__(app)
-    rendered = "".join(part[1] for part in app._bottom_fragments())
-
-    assert "overflow" in rendered.casefold()
-    assert "256,000" in rendered
-    assert "263,776" in rendered
-    assert "102.8%" not in rendered
-
-
-def test_usage_resets_clear_request_and_turn_measurements():
-    tui = TUI(Config(), Console(record=True))
-    tui.update_turn_usage({"prompt_tokens": 120}, {"total_tokens": 140})
-    tui.reset_turn_summary()
-    tui.reset_usage()
-    assert tui.context_state == "unavailable"
-    assert tui.turn_tokens is None
 
 
 def test_oversized_request_is_rejected_before_client_creation(monkeypatch):
@@ -232,4 +175,149 @@ def test_workspace_lists_external_integrations_from_config_only(tmp_path):
     config.providers.add(ProviderConfig(name="hosted", base_url="https://api.example/v1"))
     context = build_project_context(config, tmp_path)
     assert context.external_integrations == ["mcp:docs", "provider:hosted"]
+
+
+def test_multimodal_base64_image_does_not_inflate_token_budget(monkeypatch):
+    config = Config()
+    config.model.name = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    config.model.context_window = 256_000
+    config.model.max_output_tokens = 8_192
+    client = LLMClient(config)
+
+    async def fake_stream(_client, _kwargs):
+        yield StreamEvent(type=StreamEventType.MESSAGE_COMPLETE)
+
+    monkeypatch.setattr(client, "get_client", lambda: object())
+    monkeypatch.setattr(client, "_stream_response", fake_stream)
+
+    huge_b64 = "A" * 300_000
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Inspect this screenshot"},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/png;base64,{huge_b64}"},
+                },
+            ],
+        }
+    ]
+
+    async def collect():
+        return [event async for event in client.chat_completion(messages)]
+
+    events = asyncio.run(collect())
+    assert events[0].type is StreamEventType.CONTEXT_BUDGET
+    assert events[0].context_budget["status"] == "admitted"
+    assert events[0].context_budget["estimated_input_tokens"] < 10_000
+
+
+def test_fresh_hi_in_dataset_workspace_with_bloated_checkpoint_stays_under_budget(monkeypatch, tmp_path):
+    from agent.session import Session
+    from config.providers import ProviderConfig, ProviderType
+    from utils.development_supervisor import DevelopmentSupervisor
+
+    for d in ("coco_converted", "images", "runs", "models"):
+        sub = tmp_path / d
+        sub.mkdir()
+        for i in range(25):
+            (sub / f"sample_{i}.jpg").write_bytes(b"0" * 64)
+    (tmp_path / "best.pt").write_bytes(b"weights" * 32)
+    (tmp_path / "yolov8n.pt").write_bytes(b"weights" * 32)
+
+    config = Config(cwd=tmp_path)
+    config.model.name = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    config.model.context_window = 256_000
+    config.model.max_output_tokens = 8_192
+    config.providers.add(
+        ProviderConfig(
+            name="nvidia",
+            type=ProviderType.OPENAI,
+            base_url="https://integrate.api.nvidia.com/v1",
+            model="nvidia/nemotron-3.5-super-vl-120b-a12b",
+            is_default=True,
+        )
+    )
+
+    async def fake_stream(_client, _kwargs):
+        yield StreamEvent(type=StreamEventType.MESSAGE_COMPLETE)
+
+    def measure() -> dict:
+        """Build a session, send "hi", and return its context budget."""
+
+        session = Session(config)
+
+        async def run() -> dict:
+            await session.initialize()
+            try:
+                session.context_manager.add_user_message("hi")
+                monkeypatch.setattr(session.client, "get_client", lambda: object())
+                monkeypatch.setattr(session.client, "_stream_response", fake_stream)
+                events = [
+                    event
+                    async for event in session.client.chat_completion(
+                        session.context_manager.get_messages(),
+                        tools=session.tool_registry.get_schemas(),
+                    )
+                ]
+                assert events[0].type is StreamEventType.CONTEXT_BUDGET
+                return events[0].context_budget
+            finally:
+                await session.mcp_manager.shutdown()
+
+        return asyncio.run(run())
+
+    # Control: the same dataset workspace with no checkpoint at all. The system
+    # prompt and the tool schemas dominate the request, so the absolute size is
+    # only meaningful relative to this floor.
+    baseline = measure()
+
+    # Treatment: a 400 KB base64 blob parked in the task checkpoint.
+    ds = DevelopmentSupervisor(tmp_path)
+    huge_b64_task = '<file name="aiml_resume.pdf" encoding="base64">' + ("A" * 400_000) + "</file>"
+    ds.begin_task(huge_b64_task)
+
+    budget = measure()
+
+    assert budget["status"] == "admitted"
+    assert budget["estimator"] == "tiktoken:cl100k_base"
+    assert budget["estimated_input_tokens"] < budget["input_budget"]
+
+    # The bloated checkpoint is truncated before it reaches the prompt, so it
+    # must not inflate the estimate. A leaked blob would add ~100k tokens.
+    inflation = budget["estimated_input_tokens"] - baseline["estimated_input_tokens"]
+    assert inflation < 500, (
+        f"bloated checkpoint inflated the estimate by {inflation} tokens "
+        f"(baseline {baseline['estimated_input_tokens']} -> "
+        f"{budget['estimated_input_tokens']})"
+    )
+
+
+def test_preflight_rejection_includes_component_breakdown(monkeypatch):
+    config = Config()
+    config.model.context_window = 1024
+    config.model.max_output_tokens = 128
+    client = LLMClient(config)
+    monkeypatch.setattr(
+        client,
+        "get_client",
+        lambda: (_ for _ in ()).throw(AssertionError("network client created")),
+    )
+
+    messages = [
+        {"role": "system", "content": "sys " * 100},
+        {"role": "user", "content": "x" * 2000},
+    ]
+
+    async def collect():
+        return [event async for event in client.chat_completion(messages)]
+
+    events = asyncio.run(collect())
+    assert events[0].type is StreamEventType.ERROR
+    assert "breakdown:" in events[0].error
+    bd = events[0].context_budget["breakdown"]
+    assert set(bd.keys()) == {"system", "tools", "history", "user"}
+    assert bd["system"] > 0 and bd["user"] > 0
+
 

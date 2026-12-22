@@ -48,12 +48,18 @@ _LONG_RUNNING_PATTERNS = [
     r"\bvite\b",
     r"\bnext\s+dev\b",
     r"\bnuxt\s+dev\b",
+    # Python module entry points that start a server.
+    r"\bpython3?\s+-m\s+(uvicorn|gunicorn|waitress|flask)\b",
+    r"\bpython3?\s+-m\s+http\.server\b",
     # Generic / infrastructure
-    r"\bnode\s+.+\.js\b",
-    r"\bpython\s+.+\.py\b",
     r"\bdocker-compose\s+up\b",
     r"\bdocker\s+compose\s+up\b",
 ]
+
+# NOTE: `python script.py` and `node app.js` are deliberately NOT long-running.
+# A one-shot script must run inline so the agent receives its stdout and exit
+# code; running it as a detached session silently discards both. Long-running
+# processes are started explicitly with the `terminal_start` tool.
 
 
 def _is_long_running_command(command: str) -> bool:
@@ -90,10 +96,6 @@ def _command_type(command: str) -> str | None:
         return "yarn-dev"
     if re.search(r"\bdocker-compose\s+up\b|\bdocker\s+compose\s+up\b", lowered):
         return "docker-compose"
-    if re.search(r"\bnode\s+.+\.js\b", lowered):
-        return "node-script"
-    if re.search(r"\bpython\s+.+\.py\b", lowered):
-        return "python-script"
     return "generic"
 
 

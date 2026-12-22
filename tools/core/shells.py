@@ -72,6 +72,14 @@ class ExecutionResult:
     stdout: str = ""
     stderr: str = ""
     duration_seconds: float = 0.0
+    truncated: bool = False
+
+
+# Combined output kept in a tool result. Beyond this the model receives a
+# marker and the metadata is capped too, so a runaway command cannot pin
+# hundreds of megabytes in the context or the event log.
+MAX_OUTPUT_CHARS = 100 * 1024
+_PIPE_DRAIN_GRACE_SECONDS = 0.5
 
 
 class ShellMismatchError(ValueError):
@@ -90,7 +98,41 @@ def validate_command_shell(command: str, shell_type: ShellType | str) -> None:
         )
 
 
-def detect_command_shell_conflict(command: str, shell_type: ShellType | str) -> str | None:
+def _has_unquoted_logical_operator(command: str) -> str | None:
+    """Return '&&' or '||' if present outside single/double quotes."""
+    in_single = False
+    in_double = False
+    i = 0
+    n = len(command)
+    while i < n:
+        ch = command[i]
+        if ch == "`" and not in_single and i + 1 < n:
+            i += 2
+            continue
+        if ch == "'" and not in_double:
+            in_single = not in_single
+        elif ch == '"' and not in_single:
+            in_double = not in_double
+        elif not in_single and not in_double and i + 1 < n:
+            pair = command[i:i + 2]
+            if pair in ("&&", "||"):
+                return pair
+        i += 1
+    return None
+
+
+def _is_powershell_7_or_newer(version: str | None) -> bool:
+    if not version:
+        return False
+    match = re.search(r"(\d+)", str(version))
+    return bool(match and int(match.group(1)) >= 7)
+
+
+def detect_command_shell_conflict(
+    command: str,
+    shell_type: ShellType | str,
+    shell_version: str | None = None,
+) -> str | None:
     """Detect shell-specific syntax that may be incompatible with the target shell.
 
     Uses command-specific compatibility checks rather than broad rejection rules.
@@ -105,6 +147,15 @@ def detect_command_shell_conflict(command: str, shell_type: ShellType | str) -> 
     first_word = words[0] if words else ""
 
     if selected == ShellType.POWERSHELL:
+        # Windows PowerShell 5.x does not support Bash/CMD '&&' or '||' separators.
+        if not _is_powershell_7_or_newer(shell_version):
+            op = _has_unquoted_logical_operator(command)
+            if op is not None:
+                return (
+                    f"SHELL_MISMATCH: The token '{op}' is not a valid statement separator "
+                    "in this version of PowerShell. Use ';' (or 'if ($?) { ... }' for "
+                    "conditional chaining), or pass 'cwd' instead of 'cd <dir> && ...'."
+                )
         # CMD-only commands with no PowerShell equivalent.
         cmd_only = {"ver", "vol"}
         if first_word in cmd_only:
@@ -204,6 +255,20 @@ class ShellAdapter(abc.ABC):
                 except Exception:
                     pass
 
+    async def _terminate_process_async(self, process: asyncio.subprocess.Process) -> None:
+        """Terminate *process* and its child tree off the asyncio event loop."""
+        await asyncio.to_thread(self.terminate_process, process)
+
+    @staticmethod
+    def _close_stream_transport(stream: asyncio.StreamReader | None) -> None:
+        transport = getattr(stream, "_transport", None)
+        close_fn = getattr(transport, "close", None)
+        if callable(close_fn):
+            try:
+                close_fn()
+            except Exception:
+                pass
+
     async def execute(
         self,
         command: str,
@@ -224,10 +289,17 @@ class ShellAdapter(abc.ABC):
             "env": shell_env,
         }
         if sys.platform == "win32":
+            import subprocess
+
             process_options["stdin"] = asyncio.subprocess.DEVNULL
-            process_options["creationflags"] = getattr(
-                __import__("subprocess"), "CREATE_NEW_PROCESS_GROUP", 0
-            )
+            # CREATE_NO_WINDOW keeps the child headless: without it every
+            # shell call in an agent loop flashes a console window open and
+            # closed again. Do NOT add CREATE_NEW_PROCESS_GROUP: under that
+            # flag PowerShell waits for descendants that inherited stdout/stderr
+            # to release the pipe before exiting, which stalls shell.execute()
+            # on detached grandchild processes. Process-tree teardown still
+            # works via taskkill /T.
+            process_options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         else:
             process_options["start_new_session"] = True
         try:
@@ -246,20 +318,42 @@ class ShellAdapter(abc.ABC):
         stdout_chunks: list[str] = []
         stderr_chunks: list[str] = []
 
-        pumps = asyncio.gather(
-            self._pump(process.stdout, stdout_chunks, progress_callback),
-            self._pump(process.stderr, stderr_chunks, None),
+        stdout_task = asyncio.create_task(
+            self._pump(process.stdout, stdout_chunks, progress_callback)
         )
+        stderr_task = asyncio.create_task(
+            self._pump(process.stderr, stderr_chunks, progress_callback)
+        )
+        pumps = asyncio.gather(stdout_task, stderr_task, return_exceptions=True)
 
+        async def _cancel_pumps() -> None:
+            if not pumps.done():
+                pumps.cancel()
+            # A cancelled pump may not unwind promptly on Windows when a
+            # detached grandchild inherited stdout/stderr and keeps the pipe
+            # open, so bound the wait instead of blocking until that child exits.
+            try:
+                await asyncio.wait_for(pumps, timeout=_PIPE_DRAIN_GRACE_SECONDS)
+            except (asyncio.TimeoutError, asyncio.CancelledError, Exception):
+                pass
+            self._close_stream_transport(process.stdout)
+            self._close_stream_transport(process.stderr)
+
+        # Poll the process exit code instead of awaiting process.wait():
+        # asyncio's wait() only resolves once every inherited pipe has closed,
+        # so a detached grandchild that inherited stdout/stderr would stall
+        # shell.execute() until that grandchild exits. Polling returncode
+        # resolves as soon as the main process terminates.
         try:
-            await asyncio.wait_for(
-                asyncio.gather(pumps, process.wait()),
-                timeout=timeout,
-            )
+            deadline = started + timeout
+            while process.returncode is None:
+                if time.monotonic() >= deadline:
+                    raise asyncio.TimeoutError
+                await asyncio.sleep(0.05)
         except asyncio.TimeoutError:
-            pumps.cancel()
-            self.terminate_process(process)
-            await process.wait()
+            await _cancel_pumps()
+            await self._terminate_process_async(process)
+            await self._reap(process)
             return ExecutionResult(
                 success=False,
                 output="".join(stdout_chunks),
@@ -270,6 +364,25 @@ class ShellAdapter(abc.ABC):
                 stderr="".join(stderr_chunks),
                 duration_seconds=time.monotonic() - started,
             )
+        except asyncio.CancelledError:
+            # The tool deadline cancelled us. Kill the child tree before
+            # unwinding so no process outlives the turn.
+            await _cancel_pumps()
+            await self._terminate_process_async(process)
+            await self._reap(process)
+            raise
+
+        # Once the process itself has exited, allow a brief grace period to drain
+        # buffered kernel pipe data. If a detached grandchild (such as npm update
+        # notifier or a background daemon on Windows) inherited stdout/stderr and
+        # keeps them open past exit, stop waiting instead of stalling until timeout.
+        if not pumps.done():
+            try:
+                await asyncio.wait_for(
+                    asyncio.shield(pumps), timeout=_PIPE_DRAIN_GRACE_SECONDS
+                )
+            except asyncio.TimeoutError:
+                await _cancel_pumps()
 
         exit_code = process.returncode
         stdout = "".join(stdout_chunks)
@@ -283,8 +396,9 @@ class ShellAdapter(abc.ABC):
         if exit_code != 0:
             output += f"\nExit code: {exit_code}"
 
-        if len(output) > 100 * 1024:
-            output = output[: 100 * 1024] + "\n.. [output truncated]"
+        truncated = len(output) > MAX_OUTPUT_CHARS
+        if truncated:
+            output = output[:MAX_OUTPUT_CHARS] + "\n.. [output truncated]"
 
         return ExecutionResult(
             success=exit_code == 0,
@@ -292,10 +406,22 @@ class ShellAdapter(abc.ABC):
             error=stderr if exit_code != 0 else None,
             exit_code=exit_code,
             timed_out=False,
-            stdout=stdout,
-            stderr=stderr,
+            stdout=stdout[:MAX_OUTPUT_CHARS],
+            stderr=stderr[:MAX_OUTPUT_CHARS],
             duration_seconds=time.monotonic() - started,
+            truncated=truncated,
         )
+
+    @staticmethod
+    async def _reap(process: asyncio.subprocess.Process) -> None:
+        """Wait briefly for a killed child without propagating cancellation."""
+
+        try:
+            await asyncio.shield(
+                asyncio.wait_for(process.wait(), timeout=5.0)
+            )
+        except (asyncio.TimeoutError, asyncio.CancelledError, Exception):
+            pass
 
     def _execute_windows_fallback(
         self, args: list[str], command: str, cwd: Path | None,
@@ -303,13 +429,40 @@ class ShellAdapter(abc.ABC):
         started: float,
     ) -> ExecutionResult:
         import subprocess
+        import threading
+
         process = subprocess.Popen(
             args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd,
             env=shell_env, text=True, encoding="utf-8", errors="replace",
-            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
+        stdout_chunks: list[str] = []
+        stderr_chunks: list[str] = []
+
+        def _drain(pipe: Any, sink: list[str]) -> None:
+            if pipe is None:
+                return
+            try:
+                while True:
+                    chunk = pipe.read(4096)
+                    if not chunk:
+                        break
+                    sink.append(chunk)
+                    if progress_callback and sink is stdout_chunks:
+                        try:
+                            progress_callback(chunk)
+                        except Exception:
+                            pass
+            except (OSError, ValueError):
+                pass
+
+        t_out = threading.Thread(target=_drain, args=(process.stdout, stdout_chunks), daemon=True)
+        t_err = threading.Thread(target=_drain, args=(process.stderr, stderr_chunks), daemon=True)
+        t_out.start()
+        t_err.start()
+
         try:
-            stdout, stderr = process.communicate(timeout=timeout)
+            process.wait(timeout=timeout)
             timed_out = False
         except subprocess.TimeoutExpired:
             try:
@@ -320,23 +473,38 @@ class ShellAdapter(abc.ABC):
                 )
             except (OSError, subprocess.SubprocessError):
                 process.kill()
-            stdout, stderr = process.communicate()
-            timed_out = True
-        exit_code = process.returncode
-        if progress_callback and stdout:
             try:
-                progress_callback(stdout)
-            except Exception:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
                 pass
+            timed_out = True
+
+        t_out.join(timeout=_PIPE_DRAIN_GRACE_SECONDS)
+        t_err.join(timeout=_PIPE_DRAIN_GRACE_SECONDS)
+        for pipe in (process.stdout, process.stderr):
+            if pipe is not None:
+                try:
+                    pipe.close()
+                except Exception:
+                    pass
+
+        stdout = "".join(stdout_chunks)
+        stderr = "".join(stderr_chunks)
+        exit_code = process.returncode
+        output = stdout + (("\n--- stderr ---\n" + stderr) if stderr.strip() else "")
+        truncated = len(output) > MAX_OUTPUT_CHARS
+        if truncated:
+            output = output[:MAX_OUTPUT_CHARS] + "\n.. [output truncated]"
         return ExecutionResult(
             success=not timed_out and exit_code == 0,
-            output=stdout + (("\n--- stderr ---\n" + stderr) if stderr.strip() else ""),
+            output=output,
             error=stderr or None,
             exit_code=exit_code,
             timed_out=timed_out,
-            stdout=stdout,
-            stderr=stderr,
+            stdout=stdout[:MAX_OUTPUT_CHARS],
+            stderr=stderr[:MAX_OUTPUT_CHARS],
             duration_seconds=time.monotonic() - started,
+            truncated=truncated,
         )
 
     async def _pump(
@@ -364,6 +532,11 @@ class ShellAdapter(abc.ABC):
         tail = decoder.decode(b"", final=True)
         if tail:
             chunks.append(tail)
+            if callback:
+                try:
+                    callback(tail)
+                except Exception:
+                    pass
 
 
 # ---------------------------------------------------------------------------
@@ -397,8 +570,41 @@ class CmdAdapter(ShellAdapter):
 class PowerShellAdapter(ShellAdapter):
     """Windows PowerShell adapter."""
 
+    @staticmethod
+    def _with_exit_code(command: str) -> str:
+        """Wrap a command so the process exit code reflects what it did.
+
+        `powershell.exe -Command <cmd>` loses a native command's exit code
+        (every failure surfaces as 1). This wrapper propagates
+        `$LASTEXITCODE`, turns an uncaught error into exit 1, and exits 0 only
+        when the payload actually succeeded.
+        """
+
+        return (
+            # Emit UTF-8 regardless of the console code page, otherwise a
+            # piped child mangles non-ASCII output into replacement chars.
+            "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; "
+            "$OutputEncoding = [Console]::OutputEncoding; "
+            "$__kryth_ok = $true; "
+            "try { " + command + " } "
+            "catch { Write-Error $_; $__kryth_ok = $false }; "
+            "if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; "
+            "if (-not $__kryth_ok) { exit 1 }; "
+            "if (-not $?) { exit 1 }; "
+            "exit 0"
+        )
+
     def build_command(self, command: str, cwd: Path | None = None) -> list[str]:
-        return [self.info.executable or "powershell.exe", "-NoProfile", "-Command", command]
+        # -NoProfile skips the user profile (slow, and can print banners that
+        # corrupt captured output); -NonInteractive stops PowerShell from
+        # blocking on a prompt when a command needs input it will never get.
+        return [
+            self.info.executable or "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            self._with_exit_code(command),
+        ]
 
     def escape_argument(self, argument: str) -> str:
         # PowerShell single-quote strings: escape internal single quotes by doubling.
@@ -577,7 +783,7 @@ def _shell_version(shell_type: ShellType, executable: str | None) -> str | None:
 
     probes = {
         ShellType.CMD: [executable, "/d", "/c", "ver"],
-        ShellType.POWERSHELL: [executable, "-NoProfile", "-Command", "$PSVersionTable.PSVersion.ToString()"],
+        ShellType.POWERSHELL: [executable, "-NoProfile", "-NonInteractive", "-Command", "$PSVersionTable.PSVersion.ToString()"],
         ShellType.GIT_BASH: [executable, "--version"],
         ShellType.LINUX_BASH: [executable, "--version"],
         ShellType.MACOS_ZSH: [executable, "--version"],

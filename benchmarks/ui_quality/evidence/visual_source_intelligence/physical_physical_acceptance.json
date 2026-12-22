@@ -1,0 +1,1487 @@
+{
+  "name": "physical",
+  "fixture_url": "http://127.0.0.1:5199/",
+  "app_hwnd": 132590,
+  "input_method": "Win32 SendInput (physical mouse) + Win32 clipboard read",
+  "steps": [],
+  "problems": [],
+  "tauri_ready": true,
+  "ui_ready": true,
+  "windows_ready": true,
+  "focus": {
+    "foreground_before": 132590,
+    "set_foreground_returned": true,
+    "foreground_is_app": true,
+    "set_focus_target": 132590,
+    "get_focus_matches": false
+  },
+  "topmost": true,
+  "foreground_is_app": true,
+  "window_state": {
+    "visible": true,
+    "iconic": false,
+    "rect": [
+      128,
+      62,
+      1422,
+      870
+    ]
+  },
+  "workspace": {
+    "cwd": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop",
+    "head": ":root {\n  --brand: #5b5b",
+    "error": null
+  },
+  "panel_mounted": true,
+  "page_ready": true,
+  "page_url": "http://127.0.0.1:5199/",
+  "page_pane_hwnd": 132748,
+  "render_hwnds": [
+    {
+      "hwnd": 132748,
+      "rect": [
+        419,
+        186,
+        1047,
+        578
+      ],
+      "visible": true
+    },
+    {
+      "hwnd": 198142,
+      "rect": [
+        135,
+        62,
+        1415,
+        862
+      ],
+      "visible": true
+    }
+  ],
+  "page_activation_click": {
+    "sent": 3,
+    "cursor_restored": [
+      714,
+      829
+    ]
+  },
+  "shell_hwnd": 198142,
+  "shell_mapping": {
+    "hwnd": 198142,
+    "origin": {
+      "x": 135.0,
+      "y": 62.0
+    },
+    "scale": 1.0
+  },
+  "page_mapping": {
+    "hwnd": 132748,
+    "origin": {
+      "x": 419.0,
+      "y": 186.0
+    },
+    "scale": 1.0
+  },
+  "calibration_log": [],
+  "selecting_toggle": {
+    "label": "Toggle Visual Design Mode",
+    "found": true,
+    "rect": {
+      "x": 568.2999877929688,
+      "y": 83.5999984741211,
+      "w": 54.70000076293945,
+      "h": 24,
+      "text": "Select",
+      "hit": "Toggle Visual Design Mode",
+      "inView": true
+    },
+    "text_before": "Select",
+    "click": {
+      "screen": {
+        "x": 731,
+        "y": 158
+      },
+      "client": {
+        "x": 595.6,
+        "y": 95.6
+      },
+      "sent": {
+        "sent": 3,
+        "cursor_restored": [
+          731,
+          158
+        ]
+      },
+      "hit_hwnd": 198142
+    },
+    "text_after": "Selecting"
+  },
+  "select_mode": {
+    "visual_mode_before": false,
+    "visual_mode_after": true,
+    "installed": true,
+    "has_overlay": true,
+    "listener_count": 5
+  },
+  "elements": [
+    {
+      "selector": "#hero-title",
+      "hover": {
+        "screen": {
+          "x": 585,
+          "y": 266
+        },
+        "client": {
+          "x": 166.0,
+          "y": 79.8
+        },
+        "state": {
+          "hoverTag": "h1",
+          "hoverVisible": true
+        }
+      },
+      "hover_screenshot": {
+        "ok": true,
+        "path": "physical_hover_0.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "58d87326fbc436beaf3450585a4c5f9c1c619b579d037d1b6ef8f77cb069e4a3"
+      },
+      "click": {
+        "screen": {
+          "x": 585,
+          "y": 266
+        },
+        "client": {
+          "x": 166.0,
+          "y": 79.8
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            585,
+            266
+          ]
+        },
+        "hit_hwnd": 132748
+      },
+      "selected": {
+        "id": "hero-title",
+        "tag": "h1",
+        "classes": [
+          "kryth_Hero-module__title",
+          "responsive-title"
+        ],
+        "selector": "#hero-title",
+        "rect": {
+          "bottom": 118.8,
+          "height": 78,
+          "left": 40.8,
+          "right": 291.2,
+          "top": 40.8,
+          "width": 250.4,
+          "x": 40.8,
+          "y": 40.8
+        },
+        "source": {
+          "annotated_tag": "h1",
+          "column": 7,
+          "distance": 0,
+          "exact": true,
+          "file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx",
+          "kind": "jsx-annotation",
+          "line": 6,
+          "raw": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7"
+        },
+        "rawCssCount": 7
+      },
+      "resolutions": [
+        {
+          "selector": ".responsive-title",
+          "status": "verified",
+          "sourceType": "authored",
+          "media": null,
+          "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolvedLine": 18,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1. '.responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".external-card h3, .responsive-title",
+          "status": "verified",
+          "sourceType": "authored",
+          "media": "(max-width: 600px)",
+          "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolvedLine": 28,
+          "resolvedColumn": 3,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3. '.external-card h3, .responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".kryth_Hero-module__title",
+          "status": "verified",
+          "sourceType": "authored",
+          "media": null,
+          "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "resolvedLine": 10,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:10:1. '.title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 6,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "h1, h2, h3, h4, h5, h6",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 76,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'h1, h2, h3, h4, h5, h6' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:76:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 280,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:280:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "physical_selected_0.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "69e167be423e1a91d755734ce1a868c79cb5538c7fa488b52e116a7b4a85d869"
+      },
+      "overlay": {
+        "left": "40.8px",
+        "top": "40.8px",
+        "width": "250.4px",
+        "height": "78px"
+      },
+      "jsx_text": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7",
+      "copies": [
+        {
+          "kind": "jsx",
+          "control": {
+            "label": "Copy source location",
+            "found": true,
+            "rect": {
+              "x": 835.4750366210938,
+              "y": 226.0500030517578,
+              "w": 22.262500762939453,
+              "h": 13.5,
+              "text": "Copy",
+              "hit": "Copy source location",
+              "inView": true
+            },
+            "text_before": "Copy",
+            "click": {
+              "screen": {
+                "x": 982,
+                "y": 295
+              },
+              "client": {
+                "x": 846.6,
+                "y": 232.8
+              },
+              "sent": {
+                "sent": 3,
+                "cursor_restored": [
+                  982,
+                  295
+                ]
+              },
+              "hit_hwnd": 198142
+            },
+            "text_after": "Copied"
+          },
+          "label_screenshot": {
+            "ok": true,
+            "path": "physical_copy_label_0_jsx.png",
+            "clip": {
+              "x": 821.4750366210938,
+              "y": 212.0500030517578,
+              "width": 50.26250076293945,
+              "height": 41.5,
+              "scale": 4
+            },
+            "sha256": "e4be9b788d9025ec5ef11f306c898a73c8969a90b31c9f5e370c9891fb10577d",
+            "label_text": "Copied"
+          },
+          "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7",
+          "actual": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7",
+          "label_copied": true,
+          "match": true,
+          "clipboard_before": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9",
+          "notepad": {
+            "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7",
+            "ok": true,
+            "pasted": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7",
+            "notepad_pid": 16816,
+            "file": "C:\\Users\\navadeep\\AppData\\Local\\Temp\\kryth_paste_jsx_0.txt"
+          }
+        }
+      ],
+      "copy_feedback_screenshot": {
+        "ok": true,
+        "path": "physical_copy_feedback_0.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "fb2476c0afb20484b28097910c9886f35a22e9bb486dcaa6636bcd4c24498326"
+      }
+    },
+    {
+      "selector": "#hero-badge",
+      "hover": {
+        "screen": {
+          "x": 585,
+          "y": 324
+        },
+        "client": {
+          "x": 166.0,
+          "y": 137.8
+        },
+        "state": {
+          "hoverTag": "span",
+          "hoverVisible": true
+        }
+      },
+      "hover_screenshot": {
+        "ok": true,
+        "path": "physical_hover_1.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "51677aac2118808a90d7fa4b17b6007726658d7e25c34d0c9222e7bae434a2fd"
+      },
+      "click": {
+        "screen": {
+          "x": 585,
+          "y": 324
+        },
+        "client": {
+          "x": 166.0,
+          "y": 137.8
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            585,
+            324
+          ]
+        },
+        "hit_hwnd": 132748
+      },
+      "selected": {
+        "id": "hero-badge",
+        "tag": "span",
+        "classes": [
+          "kryth_Hero-module__badge"
+        ],
+        "selector": "#hero-badge",
+        "rect": {
+          "bottom": 148.8,
+          "height": 22,
+          "left": 40.8,
+          "right": 291.2,
+          "top": 126.8,
+          "width": 250.4,
+          "x": 40.8,
+          "y": 126.8
+        },
+        "source": {
+          "annotated_tag": "span",
+          "column": 7,
+          "distance": 0,
+          "exact": true,
+          "file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx",
+          "kind": "jsx-annotation",
+          "line": 9,
+          "raw": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7"
+        },
+        "rawCssCount": 3
+      },
+      "resolutions": [
+        {
+          "selector": ".kryth_Hero-module__badge",
+          "status": "verified",
+          "sourceType": "authored",
+          "media": null,
+          "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "resolvedLine": 16,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1. '.badge' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 6,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "physical_selected_1.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "a1982253022fbf5c0d912fe1644c4619ef0ad0c51d674e87b604a1d0af1308f2"
+      },
+      "overlay": {
+        "left": "40.8px",
+        "top": "126.8px",
+        "width": "250.4px",
+        "height": "22px"
+      },
+      "jsx_text": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7",
+      "css_row": {
+        "selector": ".kryth_Hero-module__badge",
+        "status": "verified",
+        "sourceType": "authored",
+        "media": null,
+        "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+        "resolvedLine": 16,
+        "resolvedColumn": 1,
+        "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1. '.badge' is a real rule in the workspace file, so no source map is needed."
+      },
+      "copies": [
+        {
+          "kind": "jsx",
+          "control": {
+            "label": "Copy source location",
+            "found": true,
+            "rect": {
+              "x": 835.4750366210938,
+              "y": 226.0500030517578,
+              "w": 22.262500762939453,
+              "h": 13.5,
+              "text": "Copy",
+              "hit": "Copy source location",
+              "inView": true
+            },
+            "text_before": "Copy",
+            "click": {
+              "screen": {
+                "x": 982,
+                "y": 295
+              },
+              "client": {
+                "x": 846.6,
+                "y": 232.8
+              },
+              "sent": {
+                "sent": 3,
+                "cursor_restored": [
+                  982,
+                  295
+                ]
+              },
+              "hit_hwnd": 198142
+            },
+            "text_after": "Copied"
+          },
+          "label_screenshot": {
+            "ok": true,
+            "path": "physical_copy_label_1_jsx.png",
+            "clip": {
+              "x": 821.4750366210938,
+              "y": 212.0500030517578,
+              "width": 50.26250076293945,
+              "height": 41.5,
+              "scale": 4
+            },
+            "sha256": "e4be9b788d9025ec5ef11f306c898a73c8969a90b31c9f5e370c9891fb10577d",
+            "label_text": "Copied"
+          },
+          "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7",
+          "actual": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7",
+          "label_copied": true,
+          "match": true,
+          "clipboard_before": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7",
+          "notepad": {
+            "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7",
+            "ok": true,
+            "pasted": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7",
+            "notepad_pid": 19472,
+            "file": "C:\\Users\\navadeep\\AppData\\Local\\Temp\\kryth_paste_jsx_1.txt"
+          }
+        },
+        {
+          "kind": "css",
+          "label": "Copy CSS source .kryth_Hero-module__badge",
+          "label_screenshot": {
+            "ok": true,
+            "path": "physical_copy_label_1_css1.png",
+            "clip": {
+              "x": 859.8125,
+              "y": 327.32501220703125,
+              "width": 47.78750038146973,
+              "height": 40,
+              "scale": 4
+            },
+            "sha256": "486f0c6a7311eaa7b1e09faff15b9179a3cfbcf832e3aacf893768ec02712d19",
+            "label_text": "Copied"
+          },
+          "control": {
+            "label": "Copy CSS source .kryth_Hero-module__badge",
+            "found": true,
+            "rect": {
+              "x": 873.8125,
+              "y": 341.32501220703125,
+              "w": 19.787500381469727,
+              "h": 12,
+              "text": "Copy",
+              "hit": "Copy CSS source .kryth_Hero-module__badge",
+              "inView": true
+            },
+            "text_before": "Copy",
+            "click": {
+              "screen": {
+                "x": 1019,
+                "y": 409
+              },
+              "client": {
+                "x": 883.7,
+                "y": 347.3
+              },
+              "sent": {
+                "sent": 3,
+                "cursor_restored": [
+                  1019,
+                  409
+                ]
+              },
+              "hit_hwnd": 198142
+            },
+            "text_after": "Copied"
+          },
+          "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1",
+          "actual": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1",
+          "label_copied": true,
+          "expected_suffix": "Hero.module.css:16:1",
+          "match": true,
+          "suffix_match": true,
+          "clipboard_before": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7",
+          "notepad": {
+            "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1",
+            "ok": true,
+            "pasted": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1",
+            "notepad_pid": 12244,
+            "file": "C:\\Users\\navadeep\\AppData\\Local\\Temp\\kryth_paste_css_1.txt"
+          }
+        }
+      ],
+      "copy_feedback_screenshot": {
+        "ok": true,
+        "path": "physical_copy_feedback_1.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "1a88893e8f24cd80d6b58f741529902199dcc3d5c31ed83e98ae8e9f9f022741"
+      }
+    },
+    {
+      "selector": "#external-title",
+      "hover": {
+        "screen": {
+          "x": 585,
+          "y": 466
+        },
+        "client": {
+          "x": 166.0,
+          "y": 279.6
+        },
+        "state": {
+          "hoverTag": "h3",
+          "hoverVisible": true
+        }
+      },
+      "hover_screenshot": {
+        "ok": true,
+        "path": "physical_hover_2.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "bd061bd9c9ac205f83ae5731a05be7a1c66f24d416a9447dc955bc3827af8f75"
+      },
+      "click": {
+        "screen": {
+          "x": 585,
+          "y": 466
+        },
+        "client": {
+          "x": 166.0,
+          "y": 279.6
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            585,
+            466
+          ]
+        },
+        "hit_hwnd": 132748
+      },
+      "selected": {
+        "id": "external-title",
+        "tag": "h3",
+        "classes": [
+          "responsive-title"
+        ],
+        "selector": "#external-title",
+        "rect": {
+          "bottom": 290.9,
+          "height": 22.5,
+          "left": 30.8,
+          "right": 301.2,
+          "top": 268.4,
+          "width": 270.4,
+          "x": 30.8,
+          "y": 268.4
+        },
+        "source": {
+          "annotated_tag": "h3",
+          "column": 9,
+          "distance": 0,
+          "exact": true,
+          "file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx",
+          "kind": "jsx-annotation",
+          "line": 32,
+          "raw": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:32:9"
+        },
+        "rawCssCount": 7
+      },
+      "resolutions": [
+        {
+          "selector": ".external-card h3",
+          "status": "verified",
+          "sourceType": "authored",
+          "media": null,
+          "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolvedLine": 13,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:13:1. '.external-card h3' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".responsive-title",
+          "status": "verified",
+          "sourceType": "authored",
+          "media": null,
+          "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolvedLine": 18,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1. '.responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".external-card h3, .responsive-title",
+          "status": "verified",
+          "sourceType": "authored",
+          "media": "(max-width: 600px)",
+          "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolvedLine": 28,
+          "resolvedColumn": 3,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3. '.external-card h3, .responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 6,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "h1, h2, h3, h4, h5, h6",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 76,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'h1, h2, h3, h4, h5, h6' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:76:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 280,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:280:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "physical_selected_2.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "4408e7d7d6143dafb9b2123a35cfd01128f536bcaac7e87d68955cd3238adfa6"
+      },
+      "overlay": {
+        "left": "30.8px",
+        "top": "268.4px",
+        "width": "270.4px",
+        "height": "22.5px"
+      },
+      "jsx_text": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:32:9",
+      "css_row": {
+        "selector": ".responsive-title",
+        "status": "verified",
+        "sourceType": "authored",
+        "media": null,
+        "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+        "resolvedLine": 18,
+        "resolvedColumn": 1,
+        "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1. '.responsive-title' is a real rule in the workspace file, so no source map is needed."
+      },
+      "copies": [
+        {
+          "kind": "css",
+          "label": "Copy CSS source .responsive-title",
+          "label_screenshot": {
+            "ok": true,
+            "path": "physical_copy_label_2_css0.png",
+            "clip": {
+              "x": 859.8125,
+              "y": 327.7250061035156,
+              "width": 47.78750038146973,
+              "height": 40,
+              "scale": 4
+            },
+            "sha256": "22a5cf818495d159280e9d0f256f907a5be5656e506619c47b263dc8a27103fe",
+            "label_text": "Copied"
+          },
+          "control": {
+            "label": "Copy CSS source .responsive-title",
+            "found": true,
+            "rect": {
+              "x": 873.8125,
+              "y": 341.7250061035156,
+              "w": 19.787500381469727,
+              "h": 12,
+              "text": "Copy",
+              "hit": "Copy CSS source .responsive-title",
+              "inView": true
+            },
+            "text_before": "Copy",
+            "click": {
+              "screen": {
+                "x": 1019,
+                "y": 410
+              },
+              "client": {
+                "x": 883.7,
+                "y": 347.7
+              },
+              "sent": {
+                "sent": 3,
+                "cursor_restored": [
+                  1019,
+                  410
+                ]
+              },
+              "hit_hwnd": 198142
+            },
+            "text_after": "Copied"
+          },
+          "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1",
+          "actual": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1",
+          "label_copied": true,
+          "expected_suffix": "theme.css:18:1",
+          "match": true,
+          "suffix_match": true,
+          "clipboard_before": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1",
+          "notepad": {
+            "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1",
+            "ok": true,
+            "pasted": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1",
+            "notepad_pid": 10840,
+            "file": "C:\\Users\\navadeep\\AppData\\Local\\Temp\\kryth_paste_css_2.txt"
+          }
+        }
+      ],
+      "copy_feedback_screenshot": {
+        "ok": true,
+        "path": "physical_copy_feedback_2.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "88163e5ddf040bc988e252c97bcb4eeb423b83f41fe56124e3357addad9bf9de"
+      }
+    },
+    {
+      "selector": "#tailwind-button",
+      "hover": {
+        "screen": {
+          "x": 510,
+          "y": 413
+        },
+        "client": {
+          "x": 91.2,
+          "y": 227.4
+        },
+        "state": {
+          "hoverTag": "button",
+          "hoverVisible": true
+        }
+      },
+      "hover_screenshot": {
+        "ok": true,
+        "path": "physical_hover_3.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "1df84626e4622835f9a8a58a0c6fcb4ae5132fce1e659698ffe7992d557dd17d"
+      },
+      "click": {
+        "screen": {
+          "x": 510,
+          "y": 413
+        },
+        "client": {
+          "x": 91.2,
+          "y": 227.4
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            510,
+            413
+          ]
+        },
+        "hit_hwnd": 132748
+      },
+      "selected": {
+        "id": "tailwind-button",
+        "tag": "button",
+        "classes": [
+          "rounded-lg",
+          "bg-indigo-600",
+          "px-4",
+          "py-2",
+          "text-sm",
+          "font-semibold",
+          "text-white",
+          "hover:bg-indigo-500"
+        ],
+        "selector": "#tailwind-button",
+        "rect": {
+          "bottom": 245.35,
+          "height": 36,
+          "left": 24,
+          "right": 158.39,
+          "top": 209.35,
+          "width": 134.39,
+          "x": 24,
+          "y": 209.35
+        },
+        "source": {
+          "annotated_tag": "button",
+          "column": 9,
+          "distance": 0,
+          "exact": true,
+          "file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx",
+          "kind": "jsx-annotation",
+          "line": 15,
+          "raw": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9"
+        },
+        "rawCssCount": 14
+      },
+      "resolutions": [
+        {
+          "selector": "*, ::before, ::after",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 6,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "button, input, optgroup, select, textarea",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 167,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'button, input, optgroup, select, textarea' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:167:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "button, select",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 188,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'button, select' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:188:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule 'button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:308:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": "button, [role=\"button\"]",
+          "status": "verified",
+          "sourceType": "tailwind-preflight",
+          "media": null,
+          "resolvedFile": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolvedLine": 343,
+          "resolvedColumn": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'button, [role=\"button\"]' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:343:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": ".rounded-lg",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.rounded-lg' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:520:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".bg-indigo-600",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.bg-indigo-600' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:530:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".px-4",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.px-4' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:534:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".py-2",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.py-2' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:538:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".text-sm",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.text-sm' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:545:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".font-semibold",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.font-semibold' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:553:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".text-white",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.text-white' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:564:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".hover\\:bg-indigo-500:hover",
+          "status": "unavailable",
+          "sourceType": "tailwind-generated",
+          "media": null,
+          "resolvedFile": null,
+          "resolvedLine": null,
+          "resolvedColumn": null,
+          "reason": "Tailwind-generated rule '.hover\\:bg-indigo-500:hover' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:568:1 (generated output, not the authored file)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "physical_selected_3.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "fc6157ef17ac75e551f9a0437bd39cad82dea3075fd5d40fc47707ad17bdb2e4"
+      },
+      "overlay": {
+        "left": "24px",
+        "top": "209.35px",
+        "width": "134.387px",
+        "height": "36px"
+      },
+      "jsx_text": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9",
+      "copies": [
+        {
+          "kind": "jsx",
+          "control": {
+            "label": "Copy source location",
+            "found": true,
+            "rect": {
+              "x": 835.4750366210938,
+              "y": 226.0500030517578,
+              "w": 22.262500762939453,
+              "h": 13.5,
+              "text": "Copy",
+              "hit": "Copy source location",
+              "inView": true
+            },
+            "text_before": "Copy",
+            "click": {
+              "screen": {
+                "x": 982,
+                "y": 295
+              },
+              "client": {
+                "x": 846.6,
+                "y": 232.8
+              },
+              "sent": {
+                "sent": 3,
+                "cursor_restored": [
+                  982,
+                  295
+                ]
+              },
+              "hit_hwnd": 198142
+            },
+            "text_after": "Copied"
+          },
+          "label_screenshot": {
+            "ok": true,
+            "path": "physical_copy_label_3_jsx.png",
+            "clip": {
+              "x": 821.4750366210938,
+              "y": 212.0500030517578,
+              "width": 50.26250076293945,
+              "height": 41.5,
+              "scale": 4
+            },
+            "sha256": "740416d3412259e694bfb7f7906f0bfc9f8fc35c6dc15a4b8326ed7f6fff3c09",
+            "label_text": "Copied"
+          },
+          "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9",
+          "actual": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9",
+          "label_copied": true,
+          "match": true,
+          "clipboard_before": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1",
+          "notepad": {
+            "expected": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9",
+            "ok": true,
+            "pasted": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9",
+            "notepad_pid": 20156,
+            "file": "C:\\Users\\navadeep\\AppData\\Local\\Temp\\kryth_paste_jsx_3.txt"
+          }
+        }
+      ],
+      "copy_feedback_screenshot": {
+        "ok": true,
+        "path": "physical_copy_feedback_3.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "73b3b2acfe630efae3bfdc5659c0f17afb214ead7d394134cbdd5ab6b34d178a"
+      }
+    }
+  ],
+  "media": {
+    "page_mapping": {
+      "hwnd": 132748,
+      "origin": {
+        "x": 419.0,
+        "y": 186.0
+      },
+      "scale": 1.0
+    },
+    "click": {
+      "screen": {
+        "x": 614,
+        "y": 427
+      },
+      "client": {
+        "x": 195.2,
+        "y": 240.7
+      },
+      "sent": {
+        "sent": 3,
+        "cursor_restored": [
+          614,
+          427
+        ]
+      },
+      "hit_hwnd": 132748
+    },
+    "font_size": "15px",
+    "selection": "external-title",
+    "media_rows": [
+      {
+        "selector": ".external-card h3, .responsive-title",
+        "status": "verified",
+        "sourceType": "authored",
+        "media": "(max-width: 600px)",
+        "resolvedFile": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+        "resolvedLine": 28,
+        "resolvedColumn": 3,
+        "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3. '.external-card h3, .responsive-title' is a real rule in the workspace file, so no source map is needed."
+      }
+    ],
+    "screenshot": {
+      "ok": true,
+      "path": "physical_media_390.png",
+      "width": 1294,
+      "height": 808,
+      "sha256": "0b0d0c6b3ed3a594c57ccf52a5fd08fb019245681725da702303dea9293d1d67"
+    }
+  },
+  "controls": {
+    "open_click": {
+      "label": "Open CSS source .responsive-title",
+      "found": true,
+      "rect": {
+        "x": 840.4249877929688,
+        "y": 339.32501220703125,
+        "w": 29.387500762939453,
+        "h": 16,
+        "text": "Open",
+        "hit": "Open CSS source .responsive-title",
+        "inView": true
+      },
+      "text_before": "Open",
+      "click": {
+        "screen": {
+          "x": 990,
+          "y": 409
+        },
+        "client": {
+          "x": 855.1,
+          "y": 347.3
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            990,
+            409
+          ]
+        },
+        "hit_hwnd": 198142
+      },
+      "text_after": "Open"
+    },
+    "open": {
+      "active_tab": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+      "line_text": ".responsive-title {",
+      "graph_ok": true
+    },
+    "reselect_after_open": {
+      "screen": {
+        "x": 585,
+        "y": 266
+      },
+      "client": {
+        "x": 166.0,
+        "y": 79.8
+      },
+      "sent": {
+        "sent": 3,
+        "cursor_restored": [
+          585,
+          266
+        ]
+      },
+      "hit_hwnd": 132748
+    },
+    "after_open_selected": "hero-title",
+    "refresh": {
+      "label": "Refresh inspector",
+      "found": true,
+      "rect": {
+        "x": 805.2250366210938,
+        "y": 130.40000915527344,
+        "w": 52.54999923706055,
+        "h": 20,
+        "text": "Refresh",
+        "hit": "Refresh inspector",
+        "inView": true
+      },
+      "text_before": "Refresh",
+      "click": {
+        "screen": {
+          "x": 967,
+          "y": 202
+        },
+        "client": {
+          "x": 831.5,
+          "y": 140.4
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            967,
+            202
+          ]
+        },
+        "hit_hwnd": 198142
+      },
+      "text_after": "Refresh"
+    },
+    "after_refresh": {
+      "id": "hero-title",
+      "tag": "h1",
+      "classes": [
+        "kryth_Hero-module__title",
+        "responsive-title"
+      ],
+      "selector": "#hero-title",
+      "rect": {
+        "bottom": 118.8,
+        "height": 78,
+        "left": 40.8,
+        "right": 291.2,
+        "top": 40.8,
+        "width": 250.4,
+        "x": 40.8,
+        "y": 40.8
+      },
+      "source": {
+        "annotated_tag": "h1",
+        "column": 7,
+        "distance": 0,
+        "exact": true,
+        "file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx",
+        "kind": "jsx-annotation",
+        "line": 6,
+        "raw": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:6:7"
+      },
+      "rawCssCount": 7
+    },
+    "clear": {
+      "label": "Clear selection",
+      "found": true,
+      "rect": {
+        "x": 861.7750244140625,
+        "y": 130.40000915527344,
+        "w": 41.42499923706055,
+        "h": 20,
+        "text": "Clear",
+        "hit": "Clear selection",
+        "inView": true
+      },
+      "text_before": "Clear",
+      "click": {
+        "screen": {
+          "x": 1017,
+          "y": 202
+        },
+        "client": {
+          "x": 882.5,
+          "y": 140.4
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            1018,
+            202
+          ]
+        },
+        "hit_hwnd": 198142
+      },
+      "text_after": "Clear"
+    },
+    "after_clear": null,
+    "overlay_after_clear": {
+      "selectedVisible": false,
+      "selectedTag": null
+    },
+    "pause": {
+      "label": "Toggle agent browser control",
+      "found": true,
+      "rect": {
+        "x": 775.2999877929688,
+        "y": 45.60000228881836,
+        "w": 134.6999969482422,
+        "h": 24,
+        "text": "Agent Controlling",
+        "hit": "Toggle agent browser control",
+        "inView": true
+      },
+      "text_before": "Agent Controlling",
+      "click": {
+        "screen": {
+          "x": 978,
+          "y": 120
+        },
+        "client": {
+          "x": 842.6,
+          "y": 57.6
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            978,
+            120
+          ]
+        },
+        "hit_hwnd": 198142
+      },
+      "text_after": "Take Control"
+    },
+    "paused": {
+      "before": false,
+      "after": true
+    },
+    "resume": {
+      "label": "Toggle agent browser control",
+      "found": true,
+      "rect": {
+        "x": 806.2125244140625,
+        "y": 45.60000228881836,
+        "w": 103.7874984741211,
+        "h": 24,
+        "text": "Take Control",
+        "hit": "Toggle agent browser control",
+        "inView": true
+      },
+      "text_before": "Take Control",
+      "click": {
+        "screen": {
+          "x": 993,
+          "y": 120
+        },
+        "client": {
+          "x": 858.1,
+          "y": 57.6
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            994,
+            120
+          ]
+        },
+        "hit_hwnd": 198142
+      },
+      "text_after": "Agent Controlling"
+    },
+    "paused_after_resume": false,
+    "toggle_off": {
+      "label": "Toggle Visual Design Mode",
+      "found": true,
+      "rect": {
+        "x": 549.7625122070312,
+        "y": 83.5999984741211,
+        "w": 73.23750305175781,
+        "h": 24,
+        "text": "Selecting",
+        "hit": "Toggle Visual Design Mode",
+        "inView": true
+      },
+      "text_before": "Selecting",
+      "click": {
+        "screen": {
+          "x": 721,
+          "y": 158
+        },
+        "client": {
+          "x": 586.4,
+          "y": 95.6
+        },
+        "sent": {
+          "sent": 3,
+          "cursor_restored": [
+            721,
+            158
+          ]
+        },
+        "hit_hwnd": 198142
+      },
+      "text_after": "Select"
+    },
+    "visual_mode_after_off": false,
+    "normal_click": {
+      "screen": {
+        "x": 510,
+        "y": 374
+      },
+      "client": {
+        "x": 91.2,
+        "y": 188.4
+      },
+      "sent": {
+        "sent": 3,
+        "cursor_restored": [
+          510,
+          374
+        ]
+      },
+      "hit_hwnd": 132748
+    },
+    "counter": {
+      "before": "Clicks: 0",
+      "after": "Clicks: 1"
+    },
+    "reselect_click": {
+      "screen": {
+        "x": 585,
+        "y": 324
+      },
+      "client": {
+        "x": 166.0,
+        "y": 137.8
+      },
+      "sent": {
+        "sent": 3,
+        "cursor_restored": [
+          585,
+          324
+        ]
+      },
+      "hit_hwnd": 132748
+    },
+    "reselected_id": "hero-badge"
+  },
+  "final_state": {
+    "visualMode": false,
+    "selected": null
+  },
+  "final_screenshot": {
+    "ok": true,
+    "path": "physical_final.png",
+    "width": 1294,
+    "height": 808,
+    "sha256": "fcedd811d3c25215c0dc5c3c545784891e4040b4bbabffe7301c7758f751143f"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "feature": "Ask KRYTH browser element selection and contextual agent integration",
+  "status": "IMPLEMENTED_AND_VERIFIED_AT_BRIDGE_AND_PACKAGED_SIDECAR",
+  "implemented": [
+    "Ask KRYTH toolbar control reuses the existing visual selection mode",
+    "Selected DOM element context is serialized into a structured block",
+    "PromptInput shows a removable selected-element attachment chip",
+    "Submitted prompts include the structured element context",
+    "Stale context is detected by page URL and tab id",
+    "Existing clipboard and source intelligence paths are reused"
+  ],
+  "tests": {
+    "frontend": "291 passed (27 files)",
+    "typecheck": "tsc -b exit 0",
+    "python_bridge_service": "24 passed"
+  },
+  "runtime_verification": {
+    "packaged_sidecar_sha256": "b7cbc918518f438472dc281da784ec0a235a49803d4ee5365bc31b4dae7518a6",
+    "packaged_sidecar_sha_note": "Rebuilt from kryth/bridge/service.py on 2026-12-14 with PyInstaller 6.22.3; src-tauri/binaries, target/debug/binaries and target/release/binaries hold the same file",
+    "scenarios": [
+      {
+        "name": "single",
+        "launcher": "python-source",
+        "visible_message_clean": true,
+        "assistant_response": "Build faster with KRYTH",
+        "evidence": "benchmarks/ui_quality/evidence/ask_kryth/context_flow_single.json"
+      },
+      {
+        "name": "multi",
+        "launcher": "python-source",
+        "visible_message_clean": true,
+        "assistant_response": "The selected element ids are hero-title and primary.",
+        "evidence": "benchmarks/ui_quality/evidence/ask_kryth/context_flow_multi.json"
+      },
+      {
+        "name": "second",
+        "launcher": "packaged-sidecar",
+        "visible_message_clean": true,
+        "assistant_response": "The selected element's selector is `#primary` and its text is \"Get started\".",
+        "evidence": "benchmarks/ui_quality/evidence/ask_kryth/context_flow_second.json"
+      }
+    ],
+    "model_boundary_trace": "benchmarks/ui_quality/evidence/ask_kryth/runtime_context_flow.jsonl",
+    "raw_events": [
+      "benchmarks/ui_quality/evidence/ask_kryth/runtime_events_single.jsonl",
+      "benchmarks/ui_quality/evidence/ask_kryth/runtime_events_multi.jsonl",
+      "benchmarks/ui_quality/evidence/ask_kryth/runtime_events_second.jsonl"
+    ],
+    "desktop_app_launch": "Release desktop app launched and its sidecar reached a ready port; that run used the older release-folder sidecar copy, which has since been replaced with the rebuilt binary."
+  },
+  "evidence_dir": "benchmarks/ui_quality/evidence/ask_kryth/",
+  "limitations": [
+    "Physical mouse selection in the running desktop app was not performed in this pass.",
+    "Selection was exercised through the bridge with the same internal_context payload the composer sends."
+  ]
+}

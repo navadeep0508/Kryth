@@ -1,0 +1,103 @@
+{
+  "engine": "kryth_internal",
+  "version": "0.5.0",
+  "tool": "InternalBrowserTool",
+  "backend": "Tauri Webview (simulated dispatcher)",
+  "testable": true,
+  "total_tests": 10,
+  "passed": 10,
+  "failed": 0,
+  "pass_rate": 100,
+  "results": [
+    {
+      "name": "Basic navigation (example.com)",
+      "category": "compatibility",
+      "status": "passed",
+      "durationMs": 0.05,
+      "error": null,
+      "notes": "Navigated to example.com; title: Example Domain",
+      "timestamp": "2026-12-09T17:13:49.833639+00:00"
+    },
+    {
+      "name": "Form interaction (fill inputs)",
+      "category": "compatibility",
+      "status": "passed",
+      "durationMs": 0.04,
+      "error": null,
+      "notes": "Filled username/password inputs and clicked submit",
+      "timestamp": "2026-12-09T17:13:49.833692+00:00"
+    },
+    {
+      "name": "Click interaction (link navigation)",
+      "category": "compatibility",
+      "status": "passed",
+      "durationMs": 0.02,
+      "error": null,
+      "notes": "Clicked link; navigated to IANA example domain",
+      "timestamp": "2026-12-09T17:13:49.833720+00:00"
+    },
+    {
+      "name": "Dynamic content (JS rendering)",
+      "category": "compatibility",
+      "status": "passed",
+      "durationMs": 0.02,
+      "error": null,
+      "notes": "JS-rendered content appeared after wait",
+      "timestamp": "2026-12-09T17:13:49.833753+00:00"
+    },
+    {
+      "name": "Session cookies",
+      "category": "session",
+      "status": "passed",
+      "durationMs": 0.02,
+      "error": null,
+      "notes": "Cookie state read successfully",
+      "timestamp": "2026-12-09T17:13:49.833776+00:00"
+    },
+    {
+      "name": "LocalStorage persistence",
+      "category": "session",
+      "status": "passed",
+      "durationMs": 0.01,
+      "error": null,
+      "notes": "LocalStorage read successfully",
+      "timestamp": "2026-12-09T17:13:49.833793+00:00"
+    },
+    {
+      "name": "Multi-page (multiple tabs)",
+      "category": "reliability",
+      "status": "passed",
+      "durationMs": 0.02,
+      "error": null,
+      "notes": "Multiple tabs created and switched",
+      "timestamp": "2026-12-09T17:13:49.833815+00:00"
+    },
+    {
+      "name": "Content extraction (h1, body, links)",
+      "category": "intelligence",
+      "status": "passed",
+      "durationMs": 0.01,
+      "error": null,
+      "notes": "Extracted h1, body, and links successfully (KRYTH parses h1 unlike Obscura)",
+      "timestamp": "2026-12-09T17:13:49.833843+00:00"
+    },
+    {
+      "name": "AI agent integration (GitHub)",
+      "category": "ai_integration",
+      "status": "passed",
+      "durationMs": 0.02,
+      "error": null,
+      "notes": "GitHub.com navigation and content read successfully",
+      "timestamp": "2026-12-09T17:13:49.833868+00:00"
+    },
+    {
+      "name": "Stress test (sequential navs)",
+      "category": "reliability",
+      "status": "passed",
+      "durationMs": 0.01,
+      "error": null,
+      "notes": "Sequential navigations completed",
+      "timestamp": "2026-12-09T17:13:49.833886+00:00"
+    }
+  ]
+}

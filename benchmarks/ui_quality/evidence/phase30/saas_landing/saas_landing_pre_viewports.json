@@ -1,0 +1,167 @@
+{
+  "case": "saas_landing",
+  "pass": "pre",
+  "html": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\refined\\saas_landing.html",
+  "viewports": {
+    "desktop": {
+      "png": {
+        "ok": true,
+        "width": 1800,
+        "height": 1125,
+        "bytes": 83499,
+        "sha256": "147713e6c69755cfef8e9f05bb063c49e4eb26e2d1ec048e01190b4664a7471a",
+        "blank": false,
+        "problems": []
+      },
+      "live_viewport_before_capture": {
+        "width": 1440,
+        "height": 900
+      },
+      "capture_viewport": {
+        "width": 1440,
+        "height": 900,
+        "device_pixel_ratio": 1.25
+      },
+      "device_pixel_ratio": 1.25,
+      "document": {
+        "scroll_width": 1440,
+        "scroll_height": 900,
+        "client_width": 1440,
+        "client_height": 900
+      },
+      "elements": 28,
+      "style_issues": [],
+      "typography": {
+        "token_matches": 27,
+        "heading_exceptions": 1,
+        "icon_glyphs_excluded": 0,
+        "violations": 0,
+        "weight_deviations": 0
+      },
+      "counts_by_code": {},
+      "findings": {},
+      "sizes": {
+        "14.0": 7,
+        "16.0": 15,
+        "20.0": 5,
+        "40.0": 1
+      },
+      "dom_audit_ok": true,
+      "requested_css_viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "requested_pane_bounds": {
+        "width": 1440,
+        "height": 900
+      }
+    },
+    "tablet": {
+      "png": {
+        "ok": true,
+        "width": 960,
+        "height": 1280,
+        "bytes": 79990,
+        "sha256": "68e181f5ae3b1f799171ddabc8a47ad1ad040adef71958b5bbaa02295b7e255f",
+        "blank": false,
+        "problems": []
+      },
+      "live_viewport_before_capture": {
+        "width": 768,
+        "height": 1024
+      },
+      "capture_viewport": {
+        "width": 768,
+        "height": 1024,
+        "device_pixel_ratio": 1.25
+      },
+      "device_pixel_ratio": 1.25,
+      "document": {
+        "scroll_width": 753,
+        "scroll_height": 1142,
+        "client_width": 753,
+        "client_height": 1024
+      },
+      "elements": 28,
+      "style_issues": [],
+      "typography": {
+        "token_matches": 27,
+        "heading_exceptions": 1,
+        "icon_glyphs_excluded": 0,
+        "violations": 0,
+        "weight_deviations": 0
+      },
+      "counts_by_code": {},
+      "findings": {},
+      "sizes": {
+        "14.0": 7,
+        "16.0": 15,
+        "20.0": 5,
+        "32.0": 1
+      },
+      "dom_audit_ok": true,
+      "requested_css_viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "requested_pane_bounds": {
+        "width": 768,
+        "height": 1024
+      }
+    },
+    "mobile": {
+      "png": {
+        "ok": true,
+        "width": 487,
+        "height": 1055,
+        "bytes": 59737,
+        "sha256": "b34c33959bde8b2e57ab9381ed46b1e65d1493c14a21266e0c3cc199d86161fa",
+        "blank": false,
+        "problems": []
+      },
+      "live_viewport_before_capture": {
+        "width": 390,
+        "height": 844
+      },
+      "capture_viewport": {
+        "width": 390,
+        "height": 844,
+        "device_pixel_ratio": 1.25
+      },
+      "device_pixel_ratio": 1.25,
+      "document": {
+        "scroll_width": 374,
+        "scroll_height": 1255,
+        "client_width": 374,
+        "client_height": 844
+      },
+      "elements": 28,
+      "style_issues": [],
+      "typography": {
+        "token_matches": 27,
+        "heading_exceptions": 1,
+        "icon_glyphs_excluded": 0,
+        "violations": 0,
+        "weight_deviations": 0
+      },
+      "counts_by_code": {},
+      "findings": {},
+      "sizes": {
+        "14.0": 7,
+        "16.0": 15,
+        "20.0": 5,
+        "32.0": 1
+      },
+      "dom_audit_ok": true,
+      "requested_css_viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "requested_pane_bounds": {
+        "width": 389,
+        "height": 844
+      }
+    }
+  },
+  "failures": []
+}

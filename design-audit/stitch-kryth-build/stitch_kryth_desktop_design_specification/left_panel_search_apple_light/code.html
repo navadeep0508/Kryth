@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KRYTH Desktop — Search Panel (Apple Light)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'text-muted': '#86868B',
+        'info': '#5AC8FA',
+        'light-page': '#F5F5F7',
+        'light-on-page': '#1D1D1F',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1D1D1F',
+        'light-elevated': '#F5F5F7',
+        'light-on-elevated': '#1D1D1F',
+        'light-hover': '#EBEBF0',
+        'light-selected': '#E5E5EA',
+        'light-inset': '#F5F5F7',
+        'light-border-default': '#D2D2D7',
+        'light-border-subtle': '#E5E5EA',
+        'light-border-strong': '#AEAEB2',
+        'light-border-focus': '#0071E3',
+        'light-text-primary': '#1D1D1F',
+        'light-text-secondary': '#6E6E73',
+        'light-primary': '#000000',
+        'light-on-primary': '#FFFFFF',
+        'light-accent': '#0071E3',
+        'light-on-accent': '#FFFFFF',
+        'light-brand-link': '#0071E3',
+        'light-brand-active-indicator': '#0071E3',
+        'light-error': '#FF3B30',
+        'light-on-error': '#1D1D1F',
+        'light-error-bg': '#FFEBEA',
+        'light-on-error-bg': '#B81D13',
+        'light-success': '#34C759',
+        'light-on-success': '#1D1D1F',
+        'light-success-bg': '#EAF9EE',
+        'light-on-success-bg': '#166E2D',
+        'light-warning': '#FF9F0A',
+        'light-on-warning': '#1D1D1F',
+        'light-warning-bg': '#FFF4E0',
+        'light-on-warning-bg': '#8A4F00',
+        'dark-page': '#1C1C1E',
+        'dark-on-page': '#F5F5F7',
+        'dark-panel': '#2C2C2E',
+        'dark-on-panel': '#F5F5F7',
+        'dark-elevated': '#242426',
+        'dark-on-elevated': '#F5F5F7',
+        'dark-hover': '#3A3A3C',
+        'dark-selected': '#48484A',
+        'dark-inset': '#141416',
+        'dark-border-default': '#3A3A3C',
+        'dark-border-subtle': '#2C2C2E',
+        'dark-border-strong': '#636366',
+        'dark-border-focus': '#0A84FF',
+        'dark-text-primary': '#F5F5F7',
+        'dark-text-secondary': '#AEAEB2',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#1D1D1F',
+        'dark-accent': '#0071E3',
+        'dark-on-accent': '#FFFFFF',
+        'dark-brand-link': '#0A84FF',
+        'dark-brand-active-indicator': '#0A84FF',
+        'dark-error': '#FF453A',
+        'dark-on-error': '#1D1D1F',
+        'dark-error-bg': '#3B1816',
+        'dark-on-error-bg': '#FF8A82',
+        'dark-success': '#30D158',
+        'dark-on-success': '#1D1D1F',
+        'dark-success-bg': '#13331C',
+        'dark-on-success-bg': '#6BE688',
+        'dark-warning': '#FF9F0A',
+        'dark-on-warning': '#1D1D1F',
+        'dark-warning-bg': '#382609',
+        'dark-on-warning-bg': '#FFC15E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-0.5': '2px',
+        'space-1': '4px',
+        'space-1.5': '6px',
+        'space-2': '8px',
+        'space-2.5': '10px',
+        'space-3': '12px',
+        'space-3.5': '14px',
+        'space-4': '16px',
+        'space-5': '20px',
+        'space-6': '24px',
+        'space-8': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'section-label': ['10px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-badge': ['10px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'base': '250ms',
+        'slow': '400ms',
+      },
+      transitionDelay: {
+        'fast': '0ms',
+        'base': '0ms',
+        'slow': '0ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'base': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'slow': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-page text-light-text-primary font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col bg-light-page text-light-text-primary overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TopBar (40px) -->
+    <header class="h-10 shrink-0 bg-light-elevated border-b border-light-border-default px-space-2.5 flex items-center justify-between gap-space-2">
+      <div class="flex items-center gap-space-2">
+        <div class="w-6 h-6 rounded-xs bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-label-md font-bold">K</div>
+        <span class="font-title text-title-sm text-light-text-primary">KRYTH</span>
+        <span class="font-mono text-mono-xs text-light-text-secondary ml-space-2">kryth-desktop / main</span>
+      </div>
+      <div class="flex items-center gap-space-2">
+        <span class="inline-flex items-center gap-space-1 h-6 px-space-2 rounded-xs bg-light-success-bg font-mono text-mono-badge text-light-on-success-bg">Python Ready</span>
+        <span class="font-mono text-mono-badge text-light-text-secondary tabular-nums">32,068 tok</span>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <!-- IconRail (52px) -->
+      <aside aria-label="Primary navigation" class="w-[52px] shrink-0 bg-light-elevated border-r border-light-border-default py-space-2 flex flex-col items-center gap-space-1.5">
+        <button type="button" aria-label="Explorer" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_copy</span>
+        </button>
+        <button type="button" aria-label="Search" aria-current="page" class="relative w-9 h-9 inline-flex items-center justify-center rounded-sm bg-light-panel text-light-accent border border-light-border-default">
+          <span class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-light-brand-active-indicator" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+        </button>
+        <button type="button" aria-label="Source Control" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fork_right</span>
+        </button>
+        <button type="button" aria-label="Intelligence" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+        </button>
+      </aside>
+
+      <!-- Left Contextual Panel: SearchPanel (~250px) -->
+      <aside aria-label="Search panel" class="w-[252px] shrink-0 bg-light-elevated border-r border-light-border-default flex flex-col">
+        <div class="h-9 shrink-0 px-space-3 bg-light-elevated border-b border-light-border-default flex items-center justify-between">
+          <span data-design-text-token="section-label" class="font-label text-section-label uppercase text-light-text-secondary">Search</span>
+          <span class="px-space-1.5 py-space-0.5 rounded-xs bg-light-panel border border-light-border-default font-mono text-mono-badge text-light-text-primary tabular-nums">14 matches</span>
+        </div>
+
+        <div class="p-space-2.5 border-b border-light-border-default flex flex-col gap-space-2 bg-light-panel">
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[15px] text-light-text-secondary absolute left-2.5 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" value="useMotionValue" placeholder="Search files, symbols, regex..." aria-label="Search workspace" class="w-full h-8 pl-8 pr-space-2 rounded-sm bg-light-elevated border border-light-border-default font-mono text-mono-xs text-light-text-primary focus:border-light-border-focus focus:ring-2 focus:ring-light-border-focus/25 focus:outline-none">
+          </div>
+          <button type="button" class="h-7 w-full rounded-sm bg-light-primary text-light-on-primary active:scale-[0.97] font-label text-label-md">Find Matches</button>
+        </div>
+
+        <!-- Results List -->
+        <div class="flex-1 p-space-2 flex flex-col gap-space-1.5 overflow-y-auto">
+          <div class="p-space-2 rounded-sm bg-light-panel border border-light-border-default flex flex-col gap-space-1">
+            <div class="flex items-center justify-between gap-space-1">
+              <span class="font-mono text-mono-xs text-light-text-primary font-semibold truncate">App.tsx</span>
+              <span class="px-space-1 py-space-0.5 rounded-xs bg-light-accent text-light-on-accent font-mono text-mono-badge tabular-nums">L5</span>
+            </div>
+            <div class="font-mono text-mono-xs text-light-text-primary truncate">const width = useMotionValue(250);</div>
+            <div class="font-mono text-mono-badge text-light-text-secondary truncate">apps/desktop/src/App.tsx</div>
+          </div>
+
+          <div class="p-space-2 rounded-sm bg-light-panel border border-light-border-default flex flex-col gap-space-1">
+            <div class="flex items-center justify-between gap-space-1">
+              <span class="font-mono text-mono-xs text-light-text-primary font-semibold truncate">ResizablePanel.tsx</span>
+              <span class="px-space-1 py-space-0.5 rounded-xs bg-light-elevated border border-light-border-default font-mono text-mono-badge text-light-text-primary tabular-nums">L18</span>
+            </div>
+            <div class="font-mono text-mono-xs text-light-text-primary truncate">const dragX = useMotionValue(0);</div>
+            <div class="font-mono text-mono-badge text-light-text-secondary truncate">apps/desktop/src/components/ResizablePanel.tsx</div>
+          </div>
+
+          <div class="p-space-2 rounded-sm bg-light-panel border border-light-border-default flex flex-col gap-space-1">
+            <div class="flex items-center justify-between gap-space-1">
+              <span class="font-mono text-mono-xs text-light-text-primary font-semibold truncate">ConversationPanel.tsx</span>
+              <span class="px-space-1 py-space-0.5 rounded-xs bg-light-elevated border border-light-border-default font-mono text-mono-badge text-light-text-primary tabular-nums">L42</span>
+            </div>
+            <div class="font-mono text-mono-xs text-light-text-primary truncate">const panelWidth = useMotionValue(380);</div>
+            <div class="font-mono text-mono-badge text-light-text-secondary truncate">apps/desktop/src/components/ConversationPanel.tsx</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Workspace: Async States Reference (Empty + Error + Loading) -->
+      <main class="flex-1 min-w-0 bg-light-panel p-space-6 flex flex-col gap-space-5">
+        <div class="flex items-center justify-between border-b border-light-border-subtle pb-space-3">
+          <div>
+            <h1 class="font-title text-title-md text-light-text-primary">SearchPanel Async States</h1>
+            <p class="font-body text-body-sm text-light-text-secondary">Explicit Empty, Error, and Loading states per Category 3 &amp; Category 8.</p>
+          </div>
+        </div>
+
+        <!-- ErrorBanner -->
+        <div role="alert" class="p-space-3 rounded-sm bg-light-error-bg border border-light-error/30 flex items-center justify-between gap-space-3">
+          <div class="flex items-center gap-space-2 font-mono text-mono-xs text-light-on-error-bg">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+            <span>Regex parse error at index 14: unclosed character class &#34;[&#34;</span>
+          </div>
+          <button type="button" class="font-label text-label-md text-light-on-error-bg underline">Dismiss</button>
+        </div>
+
+        <!-- Loading State -->
+        <div class="p-space-4 rounded-md bg-light-elevated border border-light-border-default flex items-center gap-space-2.5">
+          <span class="material-symbols-outlined text-[16px] text-light-accent" aria-hidden="true">progress_activity</span>
+          <span class="font-body text-body-sm text-light-text-secondary">Scanning 1,284 workspace files...</span>
+        </div>
+
+        <!-- EmptyState -->
+        <div class="py-space-8 px-space-4 rounded-md bg-light-elevated border border-light-border-default flex flex-col items-center text-center gap-space-2">
+          <span class="material-symbols-outlined text-[24px] text-light-text-secondary" aria-hidden="true">search_off</span>
+          <h2 class="font-title text-title-sm text-light-text-primary">No matches found</h2>
+          <p class="font-body text-body-sm text-light-text-secondary max-w-sm">Try broadening your query or disabling regex mode to search plain text across the repository.</p>
+        </div>
+      </main>
+    </div>
+
+    <footer class="h-6 shrink-0 px-space-3 bg-light-elevated border-t border-light-border-default flex items-center justify-between font-mono text-mono-badge text-light-text-secondary">
+      <span class="text-light-on-success-bg">Bridge: Connected</span>
+      <span>Ctrl+Shift+F Search</span>
+    </footer>
+  </div>
+
+
+</body></html>

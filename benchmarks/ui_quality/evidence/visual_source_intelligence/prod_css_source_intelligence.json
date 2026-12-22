@@ -1,0 +1,1012 @@
+{
+  "probe": "css-source-intelligence",
+  "fixture_url": "http://127.0.0.1:5200/",
+  "workspace": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop",
+  "input_method": "pointer events dispatched into the real child page + real app inspector",
+  "problems": [],
+  "targets": [
+    {
+      "id": "#tailwind-button",
+      "note": "Tailwind utilities + global resets",
+      "selection": {
+        "found": true,
+        "x": 91.1937484741211,
+        "y": 227.35000610351562,
+        "hit": "tailwind-button"
+      },
+      "selected_id": "tailwind-button",
+      "raw_css_count": 13,
+      "raw_css_selectors": [
+        "*, ::before, ::after, ::backdrop",
+        "*, ::before, ::after",
+        "button, input, optgroup, select, textarea",
+        "button, select",
+        "button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])",
+        "button, [role=\"button\"]",
+        ".rounded-lg",
+        ".bg-indigo-600",
+        ".px-4",
+        ".py-2",
+        ".text-sm",
+        ".font-semibold",
+        ".text-white"
+      ],
+      "live": {
+        "classes": [
+          "rounded-lg",
+          "bg-indigo-600",
+          "px-4",
+          "py-2",
+          "text-sm",
+          "font-semibold",
+          "text-white",
+          "hover:bg-indigo-500"
+        ],
+        "background_color": "rgb(79, 70, 229)",
+        "border_radius": "8px",
+        "padding_left": "16px",
+        "padding_right": "16px",
+        "font_size": "14px",
+        "font_weight": "600",
+        "color": "rgb(255, 255, 255)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgb(79, 70, 229)",
+        "border_radius": "8px",
+        "padding": {
+          "bottom": "8px",
+          "left": "16px",
+          "right": "16px",
+          "top": "8px"
+        },
+        "font_size": "14px",
+        "font_weight": "600",
+        "color": "rgb(255, 255, 255)",
+        "classes": [
+          "rounded-lg",
+          "bg-indigo-600",
+          "px-4",
+          "py-2",
+          "text-sm",
+          "font-semibold",
+          "text-white",
+          "hover:bg-indigo-500"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": "*, ::before, ::after, ::backdrop",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 647,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:647 (CDP rule range)."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 1765,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:1765 (CDP rule range)."
+        },
+        {
+          "selector": "button, input, optgroup, select, textarea",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 2858,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:2858 (CDP rule range)."
+        },
+        {
+          "selector": "button, select",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 3089,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:3089 (CDP rule range)."
+        },
+        {
+          "selector": "button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 3123,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:3123 (CDP rule range)."
+        },
+        {
+          "selector": "button, [role=\"button\"]",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4022,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4022 (CDP rule range)."
+        },
+        {
+          "selector": ".rounded-lg",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4406,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4406 (CDP rule range)."
+        },
+        {
+          "selector": ".bg-indigo-600",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4560,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4560 (CDP rule range)."
+        },
+        {
+          "selector": ".px-4",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4648,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4648 (CDP rule range)."
+        },
+        {
+          "selector": ".py-2",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4691,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4691 (CDP rule range)."
+        },
+        {
+          "selector": ".text-sm",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4766,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4766 (CDP rule range)."
+        },
+        {
+          "selector": ".font-semibold",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4856,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4856 (CDP rule range)."
+        },
+        {
+          "selector": ".text-white",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 5056,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:5056 (CDP rule range)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "prod_tailwind_button.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "848c6ac5b1a162112816868fa2af384748496223d30c71e75c39d7270cdd7aa9"
+      }
+    },
+    {
+      "id": "#external-title",
+      "note": "authored CSS + media query",
+      "selection": {
+        "found": true,
+        "x": 165.99999809265137,
+        "y": 279.6499938964844,
+        "hit": "external-title"
+      },
+      "selected_id": "external-title",
+      "raw_css_count": 7,
+      "raw_css_selectors": [
+        ".external-card h3",
+        ".responsive-title",
+        ".external-card h3, .responsive-title",
+        "*, ::before, ::after, ::backdrop",
+        "*, ::before, ::after",
+        "h1, h2, h3, h4, h5, h6",
+        "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre"
+      ],
+      "live": {
+        "classes": [
+          "responsive-title"
+        ],
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding_left": "0px",
+        "padding_right": "0px",
+        "font_size": "15px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding": {
+          "bottom": "0px",
+          "left": "0px",
+          "right": "0px",
+          "top": "0px"
+        },
+        "font_size": "15px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "classes": [
+          "responsive-title"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": ".external-card h3",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 132,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 13,
+          "resolved_column": 1,
+          "reason": "VERIFIED: source map mapped 1:132 to C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:13:1 and the real file confirms '.external-card h3'."
+        },
+        {
+          "selector": ".responsive-title",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 179,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 18,
+          "resolved_column": 1,
+          "reason": "VERIFIED: source map mapped 1:179 to C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1 and the real file confirms '.responsive-title'."
+        },
+        {
+          "selector": ".external-card h3, .responsive-title",
+          "media": "(width <= 600px)",
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 275,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:275 (stylesheet text)."
+        },
+        {
+          "selector": "*, ::before, ::after, ::backdrop",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 647,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:647 (CDP rule range)."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 1765,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:1765 (CDP rule range)."
+        },
+        {
+          "selector": "h1, h2, h3, h4, h5, h6",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 2314,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:2314 (CDP rule range)."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 3665,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:3665 (CDP rule range)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "prod_external_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "b3f62438af818601b937603da0526bf64600d431e10a7712367c33f5ad455e9d"
+      }
+    },
+    {
+      "id": "#hero-badge",
+      "note": "CSS module",
+      "selection": {
+        "found": true,
+        "x": 166.00000381469727,
+        "y": 137.8000030517578,
+        "hit": "hero-badge"
+      },
+      "selected_id": "hero-badge",
+      "raw_css_count": 3,
+      "raw_css_selectors": [
+        ".kryth_Hero-module__badge",
+        "*, ::before, ::after, ::backdrop",
+        "*, ::before, ::after"
+      ],
+      "live": {
+        "classes": [
+          "kryth_Hero-module__badge"
+        ],
+        "background_color": "rgb(238, 242, 255)",
+        "border_radius": "999px",
+        "padding_left": "8px",
+        "padding_right": "8px",
+        "font_size": "12px",
+        "font_weight": "400",
+        "color": "rgb(67, 56, 202)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgb(238, 242, 255)",
+        "border_radius": "999px",
+        "padding": {
+          "bottom": "2px",
+          "left": "8px",
+          "right": "8px",
+          "top": "2px"
+        },
+        "font_size": "12px",
+        "font_weight": "400",
+        "color": "rgb(67, 56, 202)",
+        "classes": [
+          "kryth_Hero-module__badge"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": ".kryth_Hero-module__badge",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 516,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "resolved_line": 16,
+          "resolved_column": 1,
+          "reason": "VERIFIED: source map mapped 1:516 to C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1 and the real file confirms '.badge'."
+        },
+        {
+          "selector": "*, ::before, ::after, ::backdrop",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 647,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:647 (CDP rule range)."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 1765,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:1765 (CDP rule range)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "prod_hero_badge.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "98273fc6e92784252a44f834d9f44d6f9af9379cbed926b4c4ca0f91382e0497"
+      }
+    },
+    {
+      "id": "#hero-title",
+      "note": "CSS module + authored + JSX",
+      "selection": {
+        "found": true,
+        "x": 166.00000381469727,
+        "y": 79.79999923706055,
+        "hit": "hero-title"
+      },
+      "selected_id": "hero-title",
+      "raw_css_count": 7,
+      "raw_css_selectors": [
+        ".responsive-title",
+        ".external-card h3, .responsive-title",
+        ".kryth_Hero-module__title",
+        "*, ::before, ::after, ::backdrop",
+        "*, ::before, ::after",
+        "h1, h2, h3, h4, h5, h6",
+        "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre"
+      ],
+      "live": {
+        "classes": [
+          "kryth_Hero-module__title",
+          "responsive-title"
+        ],
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding_left": "0px",
+        "padding_right": "0px",
+        "font_size": "26px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding": {
+          "bottom": "0px",
+          "left": "0px",
+          "right": "0px",
+          "top": "0px"
+        },
+        "font_size": "26px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "classes": [
+          "kryth_Hero-module__title",
+          "responsive-title"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": ".responsive-title",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 179,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 18,
+          "resolved_column": 1,
+          "reason": "VERIFIED: source map mapped 1:179 to C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1 and the real file confirms '.responsive-title'."
+        },
+        {
+          "selector": ".external-card h3, .responsive-title",
+          "media": "(width <= 600px)",
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 275,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:275 (stylesheet text)."
+        },
+        {
+          "selector": ".kryth_Hero-module__title",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 452,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "resolved_line": 10,
+          "resolved_column": 1,
+          "reason": "VERIFIED: source map mapped 1:452 to C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:10:1 and the real file confirms '.title'."
+        },
+        {
+          "selector": "*, ::before, ::after, ::backdrop",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 647,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:647 (CDP rule range)."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 1765,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:1765 (CDP rule range)."
+        },
+        {
+          "selector": "h1, h2, h3, h4, h5, h6",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 2314,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:2314 (CDP rule range)."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 3665,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:3665 (CDP rule range)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "prod_hero_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "a709acc4ae1a1499c23b759d603017325fee4bdb09ec038104635033afd0ef0d"
+      }
+    },
+    {
+      "id": "#nested-copy",
+      "note": "arbitrary-value utility",
+      "selection": {
+        "found": true,
+        "x": 166.00000381469727,
+        "y": 166.5500030517578,
+        "hit": "nested-copy"
+      },
+      "selected_id": "nested-copy",
+      "raw_css_count": 5,
+      "raw_css_selectors": [
+        "*, ::before, ::after, ::backdrop",
+        "*, ::before, ::after",
+        "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+        ".text-\\[13px\\]",
+        ".text-\\[\\#475467\\]"
+      ],
+      "live": {
+        "classes": [
+          "text-[13px]",
+          "text-[#475467]"
+        ],
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding_left": "0px",
+        "padding_right": "0px",
+        "font_size": "13px",
+        "font_weight": "400",
+        "color": "rgb(71, 84, 103)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding": {
+          "bottom": "0px",
+          "left": "0px",
+          "right": "0px",
+          "top": "0px"
+        },
+        "font_size": "13px",
+        "font_weight": "400",
+        "color": "rgb(71, 84, 103)",
+        "classes": [
+          "text-[13px]",
+          "text-[#475467]"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": "*, ::before, ::after, ::backdrop",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 647,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:647 (CDP rule range)."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 1765,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:1765 (CDP rule range)."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 3665,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:3665 (CDP rule range)."
+        },
+        {
+          "selector": ".text-\\[13px\\]",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4736,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4736 (CDP rule range)."
+        },
+        {
+          "selector": ".text-\\[\\#475467\\]",
+          "media": null,
+          "status": "unavailable",
+          "origin": "authored",
+          "source_type": "source-map",
+          "generated_file": "http://127.0.0.1:5200/assets/index-cFMObJFu.css",
+          "generated_line": 1,
+          "generated_column": 4887,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "No mapping covers generated 1:4887 (CDP rule range)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "prod_nested_copy.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "298e86904b286f6d52d944360a16433c700f9b8a6e97b5a2aa83da087b34f330"
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "prod_tailwind_button.png",
+      "result": {
+        "ok": true,
+        "path": "prod_tailwind_button.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "848c6ac5b1a162112816868fa2af384748496223d30c71e75c39d7270cdd7aa9"
+      }
+    },
+    {
+      "name": "prod_external_title.png",
+      "result": {
+        "ok": true,
+        "path": "prod_external_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "b3f62438af818601b937603da0526bf64600d431e10a7712367c33f5ad455e9d"
+      }
+    },
+    {
+      "name": "prod_hero_badge.png",
+      "result": {
+        "ok": true,
+        "path": "prod_hero_badge.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "98273fc6e92784252a44f834d9f44d6f9af9379cbed926b4c4ca0f91382e0497"
+      }
+    },
+    {
+      "name": "prod_hero_title.png",
+      "result": {
+        "ok": true,
+        "path": "prod_hero_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "a709acc4ae1a1499c23b759d603017325fee4bdb09ec038104635033afd0ef0d"
+      }
+    },
+    {
+      "name": "prod_nested_copy.png",
+      "result": {
+        "ok": true,
+        "path": "prod_nested_copy.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "298e86904b286f6d52d944360a16433c700f9b8a6e97b5a2aa83da087b34f330"
+      }
+    },
+    {
+      "name": "prod_after_open_copy.png",
+      "result": {
+        "ok": true,
+        "path": "prod_after_open_copy.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "23d4e9a2095c01ad34eb146a2907ef1a3ec12ae16e3926cfdc532c9d34a8f6ef"
+      }
+    },
+    {
+      "name": "prod_media_390.png",
+      "result": {
+        "ok": true,
+        "path": "prod_media_390.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "c2dbe483da0770770a9999d22f0dc6d5cf0d5415fcf2e6d356c32b3c0897f0dc"
+      }
+    }
+  ],
+  "tauri_bridge_ready": true,
+  "workspace_root": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop",
+  "ui_ready": true,
+  "browser_tile_clicked": true,
+  "page_ready": true,
+  "pane": {
+    "hwnd": 2491892,
+    "rect": [
+      419,
+      181,
+      1047,
+      573
+    ]
+  },
+  "focus": {
+    "foreground_before": 1116002,
+    "set_foreground_returned": true,
+    "foreground_is_app": true,
+    "set_focus_target": 2491892,
+    "get_focus_matches": false
+  },
+  "mode_toggle": {
+    "found": true,
+    "pressed": "true",
+    "text": "Selecting"
+  },
+  "mode_enabled": true,
+  "cdp_matched_rule_count": 17,
+  "copy_focus": {
+    "foreground_before": 1116002,
+    "set_foreground_returned": true,
+    "foreground_is_app": true,
+    "set_focus_target": 2491892,
+    "get_focus_matches": false
+  },
+  "copy_test": {
+    "button_found": true,
+    "button_rect": {
+      "x": 874.8500366210938,
+      "y": 741.5250244140625,
+      "w": 18.75,
+      "h": 12
+    },
+    "clicked": true,
+    "hit_element_label": null,
+    "document_has_focus": true,
+    "button_text_after_click": "Copy",
+    "copied": false
+  },
+  "open_test": {
+    "open_clicked": true,
+    "active_tab": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+    "expected_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+    "expected_line": 18,
+    "line_text": ".responsive-title {",
+    "graph_ok": true
+  },
+  "media_query": {
+    "selection": {
+      "found": true,
+      "x": 195.20001029968262,
+      "y": 240.65000915527344,
+      "hit": "external-title"
+    },
+    "font_size": "15px",
+    "resolutions": [
+      {
+        "selector": ".external-card h3, .responsive-title",
+        "status": "unavailable",
+        "media": "(width <= 600px)",
+        "source_type": "source-map",
+        "resolved_file": null,
+        "resolved_line": null,
+        "reason": "No mapping covers generated 1:275 (stylesheet text)."
+      }
+    ],
+    "screenshot": {
+      "ok": true,
+      "path": "prod_media_390.png",
+      "width": 1294,
+      "height": 808,
+      "sha256": "c2dbe483da0770770a9999d22f0dc6d5cf0d5415fcf2e6d356c32b3c0897f0dc"
+    }
+  },
+  "limitations": [
+    "Copy: the row control rendered and was clicked, and the document had focus, but the button text did not change to Copied. The click point reported no hit element, so the overlay may cover it in this run. clipboard write itself is covered by the copyText unit test."
+  ],
+  "failures": []
+}

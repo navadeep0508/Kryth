@@ -175,11 +175,14 @@ class LLMClient:
             self,
             messages: list[dict[str, Any]],
             tools: list[dict[str, Any]] | None = None,
-            stream: bool = True
+            stream: bool = True,
+            model: str | None = None,
     ) -> AsyncGenerator[StreamEvent, None]:
 
+        model_name = model or self.config.model_name
+
         kwargs = {
-            "model": self.config.model_name,
+            "model": model_name,
             "messages": messages,
             "stream": stream,
         }
@@ -196,6 +199,9 @@ class LLMClient:
         context_limit = self.config.effective_context_window
         output_reserve = min(self.config.model.max_output_tokens, max(1, context_limit // 4))
         kwargs["max_tokens"] = output_reserve
+        # Sampling follows the harness tier unless the user set a temperature.
+        if getattr(self.config.model, "send_temperature", True):
+            kwargs["temperature"] = self.config.effective_temperature
         reasoning = self.config.reasoning.to_request_payload()
         if reasoning:
             kwargs['extra_body'] = {'reasoning': reasoning}
@@ -207,7 +213,7 @@ class LLMClient:
         )
         estimated_input = request_size.estimated_tokens
         input_budget = context_limit - output_reserve
-        telemetry = {
+        telemetry: dict[str, Any] = {
             "estimated_input_tokens": estimated_input,
             "serialized_bytes": request_size.serialized_bytes,
             "estimator": request_size.estimator,
@@ -216,16 +222,46 @@ class LLMClient:
             "reserved_output_tokens": output_reserve,
             "status": "rejected" if estimated_input > input_budget else "admitted",
         }
+        if estimated_input > input_budget:
+            sys_msgs = [m for m in messages if m.get("role") == "system"]
+            hist_msgs = [m for m in messages[:-1] if m.get("role") != "system"] if messages else []
+            last_msg = [messages[-1]] if messages and messages[-1].get("role") != "system" else []
+            breakdown = {
+                "system": estimate_serialized_request(
+                    {"messages": sys_msgs},
+                    model=self.config.model_name,
+                    tokenizer_encoding=self.config.effective_tokenizer_encoding,
+                ).estimated_tokens if sys_msgs else 0,
+                "tools": estimate_serialized_request(
+                    {"messages": [], "tools": kwargs.get("tools", [])},
+                    model=self.config.model_name,
+                    tokenizer_encoding=self.config.effective_tokenizer_encoding,
+                ).estimated_tokens if kwargs.get("tools") else 0,
+                "history": estimate_serialized_request(
+                    {"messages": hist_msgs},
+                    model=self.config.model_name,
+                    tokenizer_encoding=self.config.effective_tokenizer_encoding,
+                ).estimated_tokens if hist_msgs else 0,
+                "user": estimate_serialized_request(
+                    {"messages": last_msg},
+                    model=self.config.model_name,
+                    tokenizer_encoding=self.config.effective_tokenizer_encoding,
+                ).estimated_tokens if last_msg else 0,
+            }
+            telemetry["breakdown"] = breakdown
         self.context_budget_history.append(telemetry)
         logger.debug("LLM request context budget: %s", telemetry)
         if estimated_input > input_budget:
             unit = "tokens" if request_size.estimator.startswith("tiktoken:") else "bytes"
+            bd = telemetry["breakdown"]
             yield StreamEvent(
                 type=StreamEventType.ERROR,
                 error=(f"Request blocked before sending: conservative prompt estimate is "
                        f"{estimated_input:,} {unit}, above the {input_budget:,}-token "
-                       f"input budget after reserving {output_reserve:,} output tokens. Reduce or "
-                       "summarize conversation history and retry."),
+                       f"input budget after reserving {output_reserve:,} output tokens "
+                       f"(breakdown: system={bd['system']:,}, tools={bd['tools']:,}, "
+                       f"history={bd['history']:,}, user={bd['user']:,}). "
+                       "Reduce or summarize conversation history and retry."),
                 context_budget=telemetry,
             )
             return

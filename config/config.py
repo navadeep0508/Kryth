@@ -7,12 +7,17 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
 from config.credentials import load_credentials
 from config.keyring_store import load_credential, save_credential, clear_credential
-from config.providers import ProviderConfig, ProviderRegistry
+from config.providers import ProviderConfig, ProviderRegistry, ProviderType
 
 class ModelConfig(BaseModel):
 
     name: str = ''
-    
+
+    # Optional tiered routing: cheap/fast model for compaction, ranking, and
+    # filtering; primary model stays the default when unset.
+    fast_model: str | None = Field(default=None)
+    reasoning_model: str | None = Field(default=None)
+
     temperature: float = Field(
         default=0.4,
         ge=0.0,
@@ -21,6 +26,27 @@ class ModelConfig(BaseModel):
 
     context_window: int = Field(default=256_000, gt=0)
     max_output_tokens: int = Field(default=8_192, gt=0)
+
+    # Capability metadata for the harness. Leave unset to classify from
+    # `parameter_billions` / `context_window`; set it to pin a tier. No code
+    # matches on model names.
+    tier: Literal["compact", "standard", "frontier"] | None = Field(
+        default=None,
+        description="Explicit harness tier. Unset = classify from metadata.",
+    )
+    parameter_billions: float | None = Field(
+        default=None,
+        gt=0,
+        description="Model size in billions of parameters, when known (e.g. 7, 32, 120).",
+    )
+    supports_vision: bool | None = Field(
+        default=None,
+        description="Whether screenshots may be sent to the model. Unset = tier default.",
+    )
+    send_temperature: bool = Field(
+        default=True,
+        description="Send the harness temperature in the request payload.",
+    )
 
 class ReasoningConfig(BaseModel):
     """How much the model thinks, and whether that thinking is shown."""
@@ -59,14 +85,6 @@ class SessionConfig(BaseModel):
     max_sessions: int = Field(default=50, ge=1)
 
 
-class UIConfig(BaseModel):
-    """Terminal presentation preferences."""
-
-    animations: bool = True
-    show_startup_tips: bool = True
-    startup_tip_interval: float = Field(default=3.0, gt=0)
-
-
 class BashEnvironmentConfig(BaseModel):
     ignore_default_excludes: bool = False # for filtering keys, secrets
     exclude_patterns: list[str] = Field(
@@ -88,11 +106,21 @@ class BrowserConfig(BaseModel):
         "https://github.com/navadeep0508/KRYTH-Browser/releases/latest/download/version.json"
     )
     min_version: str = "0.5.0"
+    execution_target: Literal["internal", "external", "auto"] = "internal"
+    edge_extension_id: str = "pdingipfcgbejbhdkobcfmdmdfblehan"
+    edge_store_url: str = (
+        "https://microsoftedge.microsoft.com/addons/detail/kryth-browser/pdingipfcgbejbhdkobcfmdmdfblehan"
+    )
+    chrome_extension_id: str = ""
+    chrome_store_url: str = ""
 
 class MCPServerConfig(BaseModel):
 
     enabled: bool = True
     startup_timeout: float = 10
+    transport: Literal["auto", "stdio", "streamable_http", "sse"] = "auto"
+    eager: bool = False
+    idle_timeout_sec: int = Field(default=300, ge=0)
 
     # standard input transport
     command: str | None = None
@@ -107,8 +135,11 @@ class MCPServerConfig(BaseModel):
 
     cwd: Path | None = None
 
-    # Http/ sse transports
+    # Streamable HTTP / SSE transports
     url: str | None = None
+    headers: dict[str, str] = Field(
+        default_factory=dict
+    )
 
     @model_validator(
         mode='after'
@@ -128,6 +159,16 @@ class MCPServerConfig(BaseModel):
             )
 
         return self
+
+class SkillsConfig(BaseModel):
+    """Configuration for Open Agent Skills (`SKILL.md`) discovery and lazy loading."""
+
+    enabled: bool = True
+    lazy: bool = True
+    disabled: list[str] = Field(default_factory=list)
+    max_loaded_chars: int = Field(default=24_000, gt=0)
+    search_paths: list[Path] = Field(default_factory=list)
+
 
 class ApprovalPolicy(str, Enum):
 
@@ -159,10 +200,10 @@ class ApprovalPolicy(str, Enum):
 _APPROVAL_LABELS: dict[ApprovalPolicy, tuple[str, str]] = {
     ApprovalPolicy.ON_REQUEST: ("ask", "confirm every mutating tool"),
     ApprovalPolicy.ON_FAIL: ("on fail", "run freely, ask only after a failure"),
-    ApprovalPolicy.AUTO: ("auto", "run everything except dangerous commands"),
+    ApprovalPolicy.AUTO: ("auto", "run low/medium risk, confirm high risk, deny critical"),
     ApprovalPolicy.AUTO_EDIT: ("auto-edit", "edit freely, confirm bash commands"),
     ApprovalPolicy.NEVER: ("read-only", "reject anything that is not known safe"),
-    ApprovalPolicy.YOLO: ("yolo", "approve everything, including dangerous commands"),
+    ApprovalPolicy.YOLO: ("yolo", "approve low/medium risk; high risk still asks; critical denied"),
 }
 
 
@@ -242,7 +283,6 @@ class Config(BaseModel):
     reasoning: ReasoningConfig = Field(default_factory=ReasoningConfig)
 
     session: SessionConfig = Field(default_factory=SessionConfig)
-    ui: UIConfig = Field(default_factory=UIConfig)
     approval: ApprovalPolicy = ApprovalPolicy.ON_REQUEST
     default_execution_mode: ExecutionMode = ExecutionMode.AUTO
     execution_mode: ExecutionMode = ExecutionMode.AUTO
@@ -256,10 +296,45 @@ class Config(BaseModel):
     hooks: list[HookConfig] = Field(default_factory=list)
 
     max_turns: int = 30
+    # Global caps applied across the whole continuation loop, so a task cannot
+    # run forever by chaining continuation turns.
+    max_total_turns: int = Field(default=200, gt=0)
+    max_total_tokens: int = Field(default=5_000_000, gt=0)
+    # Maximum time an interactive prompt (user input / MCP auth) may suspend the
+    # agent before the turn unwinds cleanly.
+    interaction_timeout: float = Field(default=300.0, gt=0)
+    # Maximum time an approval prompt may stay unanswered. A timeout denies the
+    # operation; it never silently authorizes one.
+    approval_timeout: float = Field(default=600.0, gt=0)
+    # Lifetime of a durable "allow for this workspace" grant.
+    permission_ttl_seconds: float = Field(default=8 * 60 * 60, gt=0)
+
+    # Per-tool execution deadlines. A tool that exceeds its deadline is
+    # cancelled, its process tree is terminated, and the agent receives a
+    # structured timeout result instead of hanging the turn.
+    tool_timeout_read: float = Field(default=5.0, gt=0)
+    tool_timeout_default: float = Field(default=120.0, gt=0)
+    tool_timeout_bash: float = Field(default=120.0, gt=0)
+    tool_timeout_terminal: float = Field(default=900.0, gt=0)
+    # The internal browser tool is read-only for approval purposes, but its
+    # round trips (viewport resize -> layout -> screenshot, waits, DOM snapshots)
+    # can legitimately exceed the 5s file-read deadline. This configurable
+    # deadline matches the 30s CDP transport timeout instead of masking slow
+    # captures by silently killing them at 5s.
+    tool_timeout_browser: float = Field(default=30.0, gt=0)
     mcp_servers: dict[str, MCPServerConfig] = Field(
         default_factory=dict
     )
+    max_active_mcp_servers: int = Field(default=3, ge=1)
+    skills: SkillsConfig = Field(default_factory=SkillsConfig)
     max_tool_output_tokens: int = Field(default=50_000, gt=0)
+
+    # Post-write harness checks. Each one can be turned off per workspace.
+    verify_imports: bool = Field(default=True)
+    verify_stubs: bool = Field(default=True)
+    verify_orphans: bool = Field(default=True)
+    verify_targeted_tests: bool = Field(default=True)
+    verify_timeout_seconds: float = Field(default=180.0, gt=0)
 
     # Context compaction settings.
     auto_compact_enabled: bool = Field(default=True)
@@ -309,6 +384,20 @@ class Config(BaseModel):
         return self.model.name
 
     @property
+    def model_capabilities(self):
+        """Harness capabilities for the configured model (metadata only)."""
+        from agent.harness.capabilities import ModelCapabilities
+
+        return ModelCapabilities.from_config(self)
+
+    @property
+    def effective_temperature(self) -> float:
+        """Capability temperature unless the user set one explicitly."""
+        if "temperature" in getattr(self.model, "model_fields_set", set()):
+            return self.model.temperature
+        return self.model_capabilities.temperature
+
+    @property
     def effective_context_window(self) -> int:
         """Use the active provider's declared limit when it is known."""
         provider = self.providers.get(self.providers.active_name) if self.providers.active_name else None
@@ -317,11 +406,27 @@ class Config(BaseModel):
     @property
     def effective_tokenizer_encoding(self) -> str | None:
         provider = self.providers.get(self.providers.active_name) if self.providers.active_name else None
-        return provider.tokenizer_encoding if provider else None
+        if not provider:
+            return None
+        if provider.tokenizer_encoding:
+            return provider.tokenizer_encoding
+        # Hosted OpenAI-compatible/Anthropic/Google endpoints use subword tokenization;
+        # avoid falling back to 1-byte-per-token upper bounds for unknown model slugs.
+        if provider.type in {ProviderType.OPENAI, ProviderType.ANTHROPIC, ProviderType.GOOGLE}:
+            return "cl100k_base"
+        return None
     
     @model_name.setter
     def model_name(self, value: str) -> None:
         self.model.name = value
+
+    @property
+    def fast_model_name(self) -> str:
+        return self.model.fast_model or self.model.name
+
+    @property
+    def reasoning_model_name(self) -> str:
+        return self.model.reasoning_model or self.model.name
 
     @property
     def temperature(self) -> float:

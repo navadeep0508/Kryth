@@ -1,0 +1,106 @@
+name: Desktop Windows Release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-desktop:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Run Python full test suite
+        run: |
+          uv venv .ci-venv --python 3.13
+          uv pip install --python .ci-venv/Scripts/python.exe -e ".[test]"
+          .ci-venv/Scripts/python.exe -m pytest -q --tb=short
+
+      - name: Build standalone Python bridge sidecar
+        shell: pwsh
+        run: ./scripts/build_desktop_bridge.ps1
+
+      - name: Run Rust formatting, tests, and Clippy
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cargo fmt -- --check
+          cargo test --lib
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Install, check, test, and build desktop frontend
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run type-check
+          npm test
+          npm run build
+
+      - name: Build Tauri Windows NSIS installer
+        working-directory: apps/desktop
+        run: npm run tauri:build
+
+      - name: Optional Authenticode signing (protected CI secrets)
+        if: ${{ env.HAS_SIGNING_CERT == 'true' }}
+        env:
+          HAS_SIGNING_CERT: ${{ secrets.WINDOWS_SIGNING_CERT_PFX_BASE64 != '' }}
+          CERT_B64: ${{ secrets.WINDOWS_SIGNING_CERT_PFX_BASE64 }}
+          CERT_PASS: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+        shell: pwsh
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CERT_B64))
+          try {
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw "signtool.exe not found" }
+            $targets = @(
+              "apps/desktop/src-tauri/binaries/kryth-bridge-x86_64-pc-windows-msvc.exe",
+              "apps/desktop/src-tauri/target/release/kryth-desktop.exe",
+              (Get-Item "apps/desktop/src-tauri/target/release/bundle/nsis/KRYTH_*_x64-setup.exe").FullName
+            )
+            foreach ($t in $targets) {
+              & $signtool.FullName sign /f $pfxPath /p $env:CERT_PASS /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $t
+              if ($LASTEXITCODE -ne 0) { throw "signtool failed for $t" }
+            }
+          } finally {
+            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Verify installer artifact and record SHA-256 checksums
+        shell: pwsh
+        run: |
+          $installer = Get-Item "apps/desktop/src-tauri/target/release/bundle/nsis/KRYTH_*_x64-setup.exe"
+          if (-not $installer) { throw "NSIS installer not found" }
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash
+          "$hash  $($installer.Name)" | Out-File "$($installer.FullName).sha256" -Encoding ascii
+          Write-Host "Built installer: $($installer.FullName) ($([math]::Round($installer.Length / 1MB, 2)) MB) SHA256=$hash"
+
+      - name: Upload NSIS installer and SHA-256 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kryth-desktop-windows-nsis
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/nsis/KRYTH_*_x64-setup.exe
+            apps/desktop/src-tauri/target/release/bundle/nsis/KRYTH_*_x64-setup.exe.sha256

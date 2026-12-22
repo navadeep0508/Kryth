@@ -45,11 +45,23 @@ PROVIDER_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "google": {
         "type": ProviderType.GOOGLE,
-        "base_url": "https://generativelanguage.googleapis.com/v1",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta",
     },
     "groq": {
         "type": ProviderType.OPENAI,
         "base_url": "https://api.groq.com/openai/v1",
+    },
+    "github-copilot": {
+        "type": ProviderType.OPENAI,
+        "base_url": "https://api.githubcopilot.com",
+    },
+    "copilot": {
+        "type": ProviderType.OPENAI,
+        "base_url": "https://api.githubcopilot.com",
+    },
+    "custom": {
+        "type": ProviderType.CUSTOM,
+        "base_url": "",
     },
     "nvidia": {
         "type": ProviderType.OPENAI,
@@ -82,6 +94,10 @@ PROVIDER_DEFAULTS: dict[str, dict[str, Any]] = {
     "lmstudio": {
         "type": ProviderType.OPENAI,
         "base_url": "http://localhost:1234/v1",
+    },
+    "xai": {
+        "type": ProviderType.OPENAI,
+        "base_url": "https://api.x.ai/v1",
     },
 }
 

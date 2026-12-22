@@ -1,4 +1,7 @@
-from ddgs import DDGS
+try:
+    from ddgs import DDGS
+except Exception:  # pragma: no cover - ddgs may be absent in some builds
+    DDGS = None
 
 from tools.base import Tool, ToolInvocation, ToolKind, ToolResult
 from pydantic import BaseModel, Field
@@ -24,6 +27,10 @@ class WebSearchTool(Tool):
     schema = WebSearchParams
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
+        if DDGS is None:
+            return ToolResult.error_result(
+                "Web search is unavailable: the 'ddgs' package is not installed in this build."
+            )
         params = WebSearchParams(**invocation.params)
 
         try:

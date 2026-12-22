@@ -96,10 +96,7 @@ pub struct DiscoveryFile {
 }
 
 pub fn discovery_path(data_root: &str) -> PathBuf {
-    PathBuf::from(data_root)
-        .join("kryth")
-        .join("desktop")
-        .join("bridge.discovery.json")
+    PathBuf::from(data_root).join("bridge.discovery.json")
 }
 
 pub fn read_discovery(data_root: &str) -> Result<DiscoveryFile, String> {
@@ -141,9 +138,11 @@ const pid = await invoke<number>('start_bridge', { cwd, dataRoot });
 const discovery = await invoke<DiscoveryFile>('get_discovery', { dataRoot });
 ```
 
-## Important Notes
+## Current repository contract and security gaps
 
-- **Never** pass the token from Python to the renderer via Tauri events.
-- Read the token in Rust via `get_discovery`, then pass it inline to the WebSocket URL.
+- Do not return the service token in a Tauri invoke result or event. `start_bridge` and `get_bridge_status` must return only the sanitized `BridgeInfo` DTO.
+- Keep authentication in Rust. The desktop uses the Rust WebSocket transport and a Tauri `Channel` for events; commands cross typed `bridge_send` IPC. Never pass the token to renderer JavaScript or place it in a WebSocket URL.
 - Use `tauri-plugin-shell` — do NOT use `std::process::Command` directly for the sidecar.
-- The sidecar binary must be pre-built and placed in `src-tauri/binaries/kryth-bridge-x86_64-pc-windows-msvc.exe`.
+- `--data-root` is the exact directory containing `bridge.discovery.json` and `bridge.lock`; do not append a `kryth/desktop` suffix.
+- Validate health against discovery PID, service epoch and protocol. HTTP 200 alone does not identify the intended sidecar.
+- The sidecar binary packaging path is not configured. Add and verify Tauri `externalBin` for the target triple before claiming packaged startup works.

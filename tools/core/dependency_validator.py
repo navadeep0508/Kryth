@@ -237,6 +237,146 @@ class DependencyValidator:
 
         return report
 
+    # -- workspace resolution -----------------------------------------------
+
+    @staticmethod
+    def resolve_workspace_package(
+        target_path: str | Path,
+        workspace_root: str | Path | None = None,
+    ) -> Path | None:
+        """Return the nearest package.json that owns *target_path*.
+
+        Walks from the target (or its parent directory) up to the selected
+        workspace root, so dependencies are checked against the member package
+        instead of demanding a duplicate declaration in a root package.json.
+        """
+        target = Path(target_path)
+        if not target.is_absolute():
+            target = Path.cwd() / target
+        if target.is_file() or target.suffix:
+            current = target.parent
+        else:
+            current = target
+        root = Path(workspace_root).resolve() if workspace_root is not None else None
+        try:
+            current = current.resolve()
+        except OSError:
+            pass
+        while True:
+            candidate = current / "package.json"
+            if candidate.is_file():
+                return candidate
+            if root is not None:
+                try:
+                    current.relative_to(root)
+                except ValueError:
+                    return None
+                if current == root:
+                    return None
+            if current.parent == current:
+                return None
+            current = current.parent
+
+    @staticmethod
+    def list_workspace_packages(workspace_root: str | Path) -> list[Path]:
+        """List package.json manifests for root and declared workspace members."""
+        root = Path(workspace_root).resolve()
+        manifests: list[Path] = []
+        root_manifest = root / "package.json"
+        if root_manifest.is_file():
+            manifests.append(root_manifest)
+        import json
+
+        if root_manifest.is_file():
+            try:
+                data = json.loads(root_manifest.read_text(encoding="utf-8"))
+            except Exception:
+                data = {}
+            workspaces = data.get("workspaces", []) if isinstance(data, dict) else []
+            if isinstance(workspaces, dict):
+                workspaces = workspaces.get("packages", [])
+            for pattern in workspaces if isinstance(workspaces, list) else []:
+                for match in sorted(root.glob(str(pattern))):
+                    manifest = match / "package.json"
+                    if manifest.is_file() and manifest not in manifests:
+                        manifests.append(manifest)
+        return manifests
+
+    def check_workspace_dependency(
+        self,
+        package_name: str,
+        *,
+        target_path: str | Path | None = None,
+        workspace_root: str | Path | None = None,
+    ) -> DependencyReport:
+        """Check a dependency against the nearest applicable workspace package.
+
+        Resolution order: nearest owning package.json (from target_path or the
+        workspace root) and its node_modules chain. A root package.json is never
+        required when a workspace member already declares the dependency.
+        """
+        report = DependencyReport()
+        start = Path(target_path) if target_path is not None else Path(workspace_root or Path.cwd())
+        manifest = self.resolve_workspace_package(start, workspace_root)
+        if manifest is None:
+            report.issues.append(DependencyIssue(
+                severity="error",
+                message=f"No package.json found for workspace dependency check: {package_name}",
+                code="WORKSPACE_PACKAGE_NOT_FOUND",
+            ))
+            return report
+
+        import json
+
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except Exception as exc:
+            report.issues.append(DependencyIssue(
+                severity="error",
+                message=f"Could not read {manifest}: {exc}",
+                code="INVALID_PACKAGE_MANIFEST",
+            ))
+            return report
+        declared = False
+        for key in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies"):
+            deps = data.get(key)
+            if isinstance(deps, dict) and package_name in deps:
+                declared = True
+                break
+        if not declared:
+            report.issues.append(DependencyIssue(
+                severity="error",
+                message=(
+                    f"Dependency '{package_name}' is not declared in nearest workspace "
+                    f"package manifest {manifest}"
+                ),
+                code="PACKAGE_NOT_DECLARED",
+            ))
+            return report
+
+        # Verify local installation by walking node_modules upward from the
+        # owning package to the workspace root.
+        current = manifest.parent
+        root = Path(workspace_root).resolve() if workspace_root is not None else None
+        installed = False
+        while True:
+            pkg_dir = current / "node_modules" / package_name
+            if pkg_dir.is_dir():
+                installed = True
+                break
+            if root is not None and current == root:
+                break
+            if current.parent == current:
+                break
+            current = current.parent
+        if not installed:
+            report.issues.append(DependencyIssue(
+                severity="error",
+                message=f"Package not installed in workspace node_modules: {package_name}",
+                code="PACKAGE_MISSING",
+            ))
+        return report
+
     # -- internal helpers ---------------------------------------------------
 
     @staticmethod

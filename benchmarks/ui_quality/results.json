@@ -1,0 +1,69 @@
+{
+  "generated_at": "2026-12-10T00:36:40",
+  "case_id": "saas_landing",
+  "pass": "baseline",
+  "html_path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\baseline\\saas_landing.html",
+  "html_bytes": 2339,
+  "html_complete": true,
+  "browser_navigation_verified": true,
+  "real_screenshots_captured": false,
+  "screenshot_blocker": "InternalBrowserTool snapshot action returns DOM text via JS evaluation, not PNG images. No real browser screenshot capability in current dispatcher implementation.",
+  "dom_audit": {
+    "findings": [],
+    "evaluated_at": "2026-12-10T00:36:40",
+    "html_complete": true,
+    "html_bytes": 2339,
+    "note": "DOM audit requires real browser computed styles; audit_dom_payload ran on HTML source only."
+  },
+  "visual_findings": [],
+  "manual_findings": [
+    {
+      "code": "contrast-pass",
+      "message": "All contrast ratios pass WCAG AAA: fg(#fff) on bg(#050505) ≈ 20.9:1, muted(#888) on bg ≈ 5.3:1, accent(#00d4ff) on bg ≈ 11.8:1",
+      "severity": "info"
+    },
+    {
+      "code": "typography-off-scale",
+      "message": "Font sizes not on project type scale (10,11,12,13,14,16,20px): 2.5rem=40px, 1.1rem=17.6px, 1.5rem=24px, 0.9rem=14.4px, 1.75rem=28px",
+      "element": "h1,.sub,.btn,.item h3,footer",
+      "severity": "warning"
+    },
+    {
+      "code": "typography-on-scale",
+      "message": "1.25rem=20px is on the project type scale",
+      "element": ".logo",
+      "severity": "info"
+    },
+    {
+      "code": "spacing-grid-pass",
+      "message": "All spacing values use 4px base grid tokens (--s:4px): --s*2=8px, --s*3=12px, --s*4=16px, --s*6=24px, --s*12=48px",
+      "severity": "info"
+    },
+    {
+      "code": "responsive-pass",
+      "message": "Media query @media (max-width:768px) adjusts features grid to 1 column and H1 to 1.75rem",
+      "severity": "info"
+    }
+  ],
+  "browser_navigation_evidence": {
+    "bridge_port": 54067,
+    "bridge_status": "ready",
+    "browser_target": "internal",
+    "event": "browser_action_request",
+    "action": "navigate",
+    "params": {"url": "file:///C:/Users/navadeep/Documents/projects/kryth/benchmarks/ui_quality/baseline/saas_landing.html"},
+    "verified_in": "Phase 2.6 and Phase 2.7"
+  },
+  "blockers": [
+    {
+      "code": "no-real-screenshots",
+      "message": "Cannot capture real PNG screenshots. InternalBrowserTool snapshot action runs JS evaluation and returns DOM text, not image data.",
+      "severity": "blocker"
+    },
+    {
+      "code": "no-real-browser-computed-styles",
+      "message": "DOM audit and visual_quality.py checks require real browser computed styles (window.getComputedStyle). Without a live WebView2 rendering the page, these checks return 0 findings.",
+      "severity": "blocker"
+    }
+  ]
+}

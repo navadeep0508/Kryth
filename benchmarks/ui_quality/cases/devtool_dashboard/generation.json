@@ -1,0 +1,23 @@
+{
+  "case": "devtool_dashboard",
+  "log": [
+    {
+      "strategy": "client",
+      "event": "context_budget",
+      "text_len": 0,
+      "error": null
+    },
+    {
+      "strategy": "client",
+      "event": "message_complete",
+      "text_len": 28154,
+      "error": null
+    },
+    {
+      "strategy": "client",
+      "done": 28154,
+      "duration_s": 233.3
+    }
+  ],
+  "html_chars": 28142
+}

@@ -91,6 +91,68 @@ def save_model_name(model_name: str, cwd: Path | None = None) -> None:
         raise ConfigError(f"Failed to save config file: {path}: {e}", config_file=str(path)) from e
 
 
+def _update_toml_section(
+    section_key: str,
+    section_value: dict[str, Any],
+    cwd: Path | None = None,
+) -> Path:
+    """Atomically update a top-level table in config.toml using tomllib + tomli_w."""
+    import tomli_w
+
+    project_path = _get_project_config(cwd.resolve()) if cwd else None
+    path = project_path or get_system_config_path()
+    try:
+        raw: dict[str, Any] = _parse_toml(path) if path.is_file() else {}
+        if section_value:
+            raw[section_key] = section_value
+        else:
+            raw.pop(section_key, None)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + '.tmp')
+        tmp.write_text(tomli_w.dumps(raw), encoding='utf-8')
+        tmp.replace(path)
+        return path
+    except OSError as e:
+        raise ConfigError(f"Failed to save config file: {path}: {e}", config_file=str(path)) from e
+
+
+def save_mcp_servers(mcp_servers: dict[str, Any], cwd: Path | None = None) -> Path:
+    """Persist configured MCP servers into the active config.toml."""
+    serialized: dict[str, Any] = {}
+    for name, cfg in mcp_servers.items():
+        data = cfg.model_dump(mode='json', exclude_none=True) if hasattr(cfg, 'model_dump') else dict(cfg)
+        if data.get('cwd') is not None:
+            data['cwd'] = str(data['cwd'])
+        serialized[str(name)] = data
+    return _update_toml_section('mcp_servers', serialized, cwd=cwd)
+
+
+def save_skills_config(skills_cfg: Any, cwd: Path | None = None) -> Path:
+    """Persist skills configuration (e.g., disabled skills list) into config.toml."""
+    data = skills_cfg.model_dump(mode='json', exclude_none=True) if hasattr(skills_cfg, 'model_dump') else dict(skills_cfg)
+    if 'search_paths' in data:
+        data['search_paths'] = [str(p) for p in data['search_paths']]
+    return _update_toml_section('skills', data, cwd=cwd)
+
+
+def save_mcp_pool_config(max_active_mcp_servers: int, cwd: Path | None = None) -> Path:
+    """Persist top-level `max_active_mcp_servers` cap atomically in config.toml."""
+    import tomli_w
+
+    project_path = _get_project_config(cwd.resolve()) if cwd else None
+    path = project_path or get_system_config_path()
+    try:
+        raw: dict[str, Any] = _parse_toml(path) if path.is_file() else {}
+        raw['max_active_mcp_servers'] = max(1, int(max_active_mcp_servers))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + '.tmp')
+        tmp.write_text(tomli_w.dumps(raw), encoding='utf-8')
+        tmp.replace(path)
+        return path
+    except OSError as e:
+        raise ConfigError(f"Failed to save config file: {path}: {e}", config_file=str(path)) from e
+
+
 def _get_project_config(cwd: Path) -> Path:
 
     current = cwd.resolve()

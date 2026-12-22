@@ -1,0 +1,499 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KRYTH Desktop — Apple Light</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'text-muted': '#86868B',
+        'info': '#5AC8FA',
+        'light-page': '#F5F5F7',
+        'light-on-page': '#1D1D1F',
+        'light-panel': '#FFFFFF',
+        'light-on-panel': '#1D1D1F',
+        'light-elevated': '#F5F5F7',
+        'light-on-elevated': '#1D1D1F',
+        'light-hover': '#EBEBF0',
+        'light-selected': '#E5E5EA',
+        'light-inset': '#F5F5F7',
+        'light-border-default': '#D2D2D7',
+        'light-border-subtle': '#E5E5EA',
+        'light-border-strong': '#AEAEB2',
+        'light-border-focus': '#0071E3',
+        'light-text-primary': '#1D1D1F',
+        'light-text-secondary': '#6E6E73',
+        'light-primary': '#000000',
+        'light-on-primary': '#FFFFFF',
+        'light-accent': '#0071E3',
+        'light-on-accent': '#FFFFFF',
+        'light-brand-link': '#0071E3',
+        'light-brand-active-indicator': '#0071E3',
+        'light-error': '#FF3B30',
+        'light-on-error': '#1D1D1F',
+        'light-error-bg': '#FFEBEA',
+        'light-on-error-bg': '#B81D13',
+        'light-success': '#34C759',
+        'light-on-success': '#1D1D1F',
+        'light-success-bg': '#EAF9EE',
+        'light-on-success-bg': '#166E2D',
+        'light-warning': '#FF9F0A',
+        'light-on-warning': '#1D1D1F',
+        'light-warning-bg': '#FFF4E0',
+        'light-on-warning-bg': '#8A4F00',
+        'dark-page': '#1C1C1E',
+        'dark-on-page': '#F5F5F7',
+        'dark-panel': '#2C2C2E',
+        'dark-on-panel': '#F5F5F7',
+        'dark-elevated': '#242426',
+        'dark-on-elevated': '#F5F5F7',
+        'dark-hover': '#3A3A3C',
+        'dark-selected': '#48484A',
+        'dark-inset': '#141416',
+        'dark-border-default': '#3A3A3C',
+        'dark-border-subtle': '#2C2C2E',
+        'dark-border-strong': '#636366',
+        'dark-border-focus': '#0A84FF',
+        'dark-text-primary': '#F5F5F7',
+        'dark-text-secondary': '#AEAEB2',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#1D1D1F',
+        'dark-accent': '#0071E3',
+        'dark-on-accent': '#FFFFFF',
+        'dark-brand-link': '#0A84FF',
+        'dark-brand-active-indicator': '#0A84FF',
+        'dark-error': '#FF453A',
+        'dark-on-error': '#1D1D1F',
+        'dark-error-bg': '#3B1816',
+        'dark-on-error-bg': '#FF8A82',
+        'dark-success': '#30D158',
+        'dark-on-success': '#1D1D1F',
+        'dark-success-bg': '#13331C',
+        'dark-on-success-bg': '#6BE688',
+        'dark-warning': '#FF9F0A',
+        'dark-on-warning': '#1D1D1F',
+        'dark-warning-bg': '#382609',
+        'dark-on-warning-bg': '#FFC15E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'space-0.5': '2px',
+        'space-1': '4px',
+        'space-1.5': '6px',
+        'space-2': '8px',
+        'space-2.5': '10px',
+        'space-3': '12px',
+        'space-3.5': '14px',
+        'space-4': '16px',
+        'space-5': '20px',
+        'space-6': '24px',
+        'space-8': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'section-label': ['10px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-badge': ['10px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'fast': '150ms',
+        'base': '250ms',
+        'slow': '400ms',
+      },
+      transitionDelay: {
+        'fast': '0ms',
+        'base': '0ms',
+        'slow': '0ms',
+      },
+      transitionTimingFunction: {
+        'fast': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'base': 'cubic-bezier(0.4, 0, 0.2, 1)',
+        'slow': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-page text-light-text-primary font-body antialiased selection:bg-light-selected">
+  <div class="min-h-[1024px] w-full flex flex-col bg-light-page text-light-text-primary overflow-x-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TopBar (40px) -->
+    <header class="h-10 shrink-0 bg-light-elevated border-b border-light-border-default px-space-2.5 flex items-center justify-between gap-space-2">
+      <div class="flex items-center gap-space-2 min-w-0">
+        <div class="flex items-center gap-space-1.5 pr-space-1 shrink-0">
+          <div class="w-6 h-6 rounded-xs bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-label-md font-bold">K</div>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-text-primary tracking-tight">KRYTH</span>
+        </div>
+
+        <nav aria-label="Application menu" class="flex items-center gap-space-0.5 shrink-0">
+          <button type="button" class="px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span data-design-text-token="label-md" class="font-label text-label-md">File</span>
+          </button>
+          <button type="button" class="px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Edit</span>
+          </button>
+          <button type="button" class="px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span data-design-text-token="label-md" class="font-label text-label-md">View</span>
+          </button>
+          <button type="button" class="px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Help</span>
+          </button>
+        </nav>
+
+        <div class="h-4 w-px bg-light-border-default shrink-0" aria-hidden="true"></div>
+
+        <div class="flex items-center gap-space-0.5 shrink-0">
+          <button type="button" aria-label="Toggle left sidebar" class="w-6 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <button type="button" aria-label="Navigate back" class="w-6 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_left</span>
+          </button>
+          <button type="button" aria-label="Navigate forward" class="w-6 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+
+        <button type="button" class="inline-flex items-center gap-space-1.5 h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default hover:bg-light-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus shrink-0">
+          <span class="material-symbols-outlined text-[13px] text-light-accent" aria-hidden="true">folder</span>
+          <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-text-primary">kryth-desktop</span>
+          <span class="text-light-text-secondary" aria-hidden="true">/</span>
+          <span class="material-symbols-outlined text-[12px] text-light-text-secondary" aria-hidden="true">fork_right</span>
+          <span data-design-text-token="mono-badge" class="font-mono text-mono-badge text-light-text-secondary">main</span>
+        </button>
+      </div>
+
+      <button type="button" class="h-7 w-64 px-space-2.5 rounded-sm bg-light-panel border border-light-border-default hover:border-light-border-strong active:scale-[0.99] flex items-center justify-between gap-space-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus shrink-0">
+        <span class="flex items-center gap-space-1.5">
+          <span class="material-symbols-outlined text-[14px] text-light-text-secondary" aria-hidden="true">search</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-text-secondary">Search files or commands...</span>
+        </span>
+        <kbd class="px-space-1.5 py-space-0.5 rounded-xs bg-light-inset border border-light-border-default font-mono text-mono-badge text-light-text-secondary">Ctrl+K</kbd>
+      </button>
+
+      <div class="flex items-center gap-space-1.5 shrink-0">
+        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-space-1 h-6 px-space-2 rounded-xs bg-light-success-bg border border-light-success/30 text-light-on-success-bg font-mono text-mono-badge">
+          <span class="w-1.5 h-1.5 rounded-full bg-light-success" aria-hidden="true"></span>
+          <span data-design-text-token="mono-badge">Python Ready</span>
+        </span>
+
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default text-light-text-secondary font-mono text-mono-badge tabular-nums">
+          <span data-design-text-token="mono-badge">32,068 tok</span>
+        </span>
+
+        <button type="button" class="inline-flex items-center gap-space-1 h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default hover:bg-light-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+          <span class="material-symbols-outlined text-[13px] text-light-accent" aria-hidden="true">memory</span>
+          <span data-design-text-token="mono-badge" class="font-mono text-mono-badge text-light-text-primary">nemotron-3.5</span>
+        </button>
+
+        <button type="button" aria-label="Extensions and MCP" class="w-6 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">extension</span>
+        </button>
+
+        <button type="button" aria-label="Toggle agent panel" class="w-6 h-6 inline-flex items-center justify-center rounded-xs bg-light-accent text-light-on-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">side_navigation</span>
+        </button>
+
+        <button type="button" class="inline-flex items-center gap-space-1 h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default hover:bg-light-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+          <span class="material-symbols-outlined text-[13px] text-light-accent" aria-hidden="true">light_mode</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-text-primary">Light</span>
+        </button>
+
+        <div class="h-4 w-px bg-light-border-default mx-space-0.5" aria-hidden="true"></div>
+
+        <div class="flex items-center gap-space-0.5" aria-label="Window controls">
+          <button type="button" aria-label="Minimize window" class="w-7 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">remove</span>
+          </button>
+          <button type="button" aria-label="Maximize window" class="w-7 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">crop_square</span>
+          </button>
+          <button type="button" aria-label="Close window" class="w-7 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-error-bg hover:text-light-on-error-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 4-Column Workspace -->
+    <div class="flex-1 flex min-h-0">
+
+      <!-- Column 1: IconRail (52px) -->
+      <aside aria-label="Primary navigation" class="w-[52px] shrink-0 bg-light-elevated border-r border-light-border-default py-space-2 flex flex-col items-center justify-between">
+        <div class="flex flex-col items-center gap-space-1.5">
+          <button type="button" aria-label="Explorer" aria-current="page" class="relative w-9 h-9 inline-flex items-center justify-center rounded-sm bg-light-panel text-light-accent border border-light-border-default active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-light-brand-active-indicator" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_copy</span>
+          </button>
+          <button type="button" aria-label="Search" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+          </button>
+          <button type="button" aria-label="Source Control" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fork_right</span>
+          </button>
+          <button type="button" aria-label="Intelligence and Context" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+          </button>
+          <button type="button" aria-label="Editor" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">code</span>
+          </button>
+          <button type="button" aria-label="Terminal" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">terminal</span>
+          </button>
+          <button type="button" aria-label="Browser Preview" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">language</span>
+          </button>
+          <div class="w-6 h-px bg-light-border-default my-space-1" aria-hidden="true"></div>
+          <button type="button" aria-label="Extensions" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">power</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col items-center gap-space-1.5">
+          <button type="button" aria-label="History and Checkpoints" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+          </button>
+          <button type="button" aria-label="Settings" class="w-9 h-9 inline-flex items-center justify-center rounded-sm text-light-text-secondary hover:bg-light-hover hover:text-light-text-primary active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          </button>
+          <div class="w-7 h-7 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-mono text-mono-xs">K</div>
+        </div>
+      </aside>
+
+      <!-- Column 2: Left Contextual Panel (224px) -->
+      <aside aria-label="Explorer panel" class="w-[224px] shrink-0 bg-light-elevated border-r border-light-border-default flex flex-col">
+        <div class="h-9 shrink-0 px-space-3 bg-light-elevated border-b border-light-border-default flex items-center justify-between">
+          <span data-design-text-token="section-label" class="font-label text-section-label uppercase text-light-text-secondary">Explorer</span>
+          <div class="flex items-center gap-space-0.5">
+            <button type="button" aria-label="New file" class="w-6 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">note_add</span>
+            </button>
+            <button type="button" aria-label="New folder" class="w-6 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">create_new_folder</span>
+            </button>
+            <button type="button" aria-label="Refresh explorer" class="w-6 h-6 inline-flex items-center justify-center rounded-xs text-light-text-secondary hover:bg-light-hover active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-border-focus">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="px-space-2 py-space-1.5 border-b border-light-border-default bg-light-panel">
+          <span data-design-text-token="section-label" class="font-label text-section-label uppercase text-light-text-secondary px-space-1">Open Editors</span>
+          <div class="mt-space-1 flex flex-col gap-space-0.5">
+            <div class="flex items-center justify-between px-space-1.5 py-space-1 rounded-xs bg-light-selected text-light-text-primary">
+              <span class="flex items-center gap-space-1.5 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-light-accent shrink-0" aria-label="Unsaved changes"></span>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs truncate">App.tsx</span>
+              </span>
+              <span data-design-text-token="mono-badge" class="font-mono text-mono-badge text-light-text-primary">M</span>
+            </div>
+            <div class="flex items-center justify-between px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover">
+              <span class="flex items-center gap-space-1.5 min-w-0">
+                <span class="material-symbols-outlined text-[13px] shrink-0" aria-hidden="true">description</span>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs truncate">TopBar.tsx</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 p-space-1.5 flex flex-col gap-space-0.5 overflow-y-auto">
+          <div class="flex items-center gap-space-1 px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+            <span class="material-symbols-outlined text-[14px] text-light-accent" aria-hidden="true">folder</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm truncate">.kryth</span>
+          </div>
+          <div class="flex items-center gap-space-1 px-space-1.5 py-space-1 rounded-xs text-light-text-primary bg-light-hover">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+            <span class="material-symbols-outlined text-[14px] text-light-accent" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm truncate">apps</span>
+          </div>
+          <div class="pl-space-4 flex flex-col gap-space-0.5">
+            <div class="flex items-center gap-space-1 px-space-1.5 py-space-1 rounded-xs text-light-text-primary">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+              <span class="material-symbols-outlined text-[14px] text-light-accent" aria-hidden="true">folder_open</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm truncate">desktop</span>
+            </div>
+            <div class="pl-space-4 flex flex-col gap-space-0.5">
+              <div class="flex items-center gap-space-1.5 px-space-1.5 py-space-1 rounded-xs bg-light-panel text-light-text-primary border border-light-border-default">
+                <span class="material-symbols-outlined text-[14px] text-light-accent" aria-hidden="true">code</span>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs truncate">App.tsx</span>
+              </div>
+              <div class="flex items-center gap-space-1.5 px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">code</span>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs truncate">TopBar.tsx</span>
+              </div>
+              <div class="flex items-center gap-space-1.5 px-space-1.5 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">code</span>
+                <span data-design-text-token="mono-xs" class="font-mono text-mono-xs truncate">StatusBar.tsx</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-space-1.5 px-space-2 py-space-1 rounded-xs text-light-text-secondary hover:bg-light-hover">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">description</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs truncate">README.md</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Column 3: Center Workspace -->
+      <main class="flex-1 min-w-0 flex flex-col bg-light-panel">
+        <div class="h-9 shrink-0 px-space-2 bg-light-elevated border-b border-light-border-default flex items-center justify-between gap-space-2">
+          <div class="flex items-center gap-space-1 min-w-0">
+            <div class="inline-flex items-center p-space-0.5 rounded-xs bg-light-hover border border-light-border-default mr-space-1 shrink-0">
+              <button type="button" class="px-space-2 py-space-0.5 rounded-xs bg-light-panel text-light-text-primary border border-light-border-default font-label text-label-md">Editor</button>
+              <button type="button" class="px-space-2 py-space-0.5 rounded-xs text-light-text-primary hover:bg-light-panel/50 font-label text-label-md">Browser Preview</button>
+            </div>
+            <div class="h-7 px-space-2.5 rounded-xs bg-light-panel border border-light-border-default border-b-2 border-b-light-brand-active-indicator inline-flex items-center gap-space-1.5 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-light-accent" aria-hidden="true"></span>
+              <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-text-primary">App.tsx</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-space-1.5 shrink-0">
+            <button type="button" class="h-6 px-space-2 rounded-xs bg-light-panel border border-light-border-default text-light-text-primary hover:bg-light-hover active:scale-[0.97] font-label text-label-md">AI Changes (2)</button>
+            <button type="button" class="h-6 px-space-2.5 rounded-xs bg-light-primary text-light-on-primary active:scale-[0.97] font-label text-label-md">Save Changes</button>
+          </div>
+        </div>
+
+        <div class="h-7 shrink-0 px-space-3 bg-light-panel border-b border-light-border-subtle flex items-center justify-between">
+          <div class="flex items-center gap-space-1 font-mono text-mono-xs text-light-text-secondary">
+            <span>apps / desktop / src /</span>
+            <span class="text-light-text-primary font-medium">App.tsx</span>
+          </div>
+          <span class="px-space-1.5 py-space-0.5 rounded-xs bg-light-elevated border border-light-border-default font-mono text-mono-badge text-light-text-secondary">TypeScript React</span>
+        </div>
+
+        <div class="flex-1 bg-light-panel p-space-3 font-mono text-mono-sm overflow-hidden flex gap-space-3">
+          <div class="select-none text-right text-light-text-secondary pr-space-2 border-r border-light-border-subtle tabular-nums leading-6">
+            <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+          </div>
+          <pre class="flex-1 text-light-text-primary leading-6 overflow-x-auto"><code>import { motion, useMotionValue, animate } from &#34;motion/react&#34;;
+import { TopBar } from &#34;./components/TopBar&#34;;
+
+export function ResizablePanel({ children }: { children: React.ReactNode }) {
+  const width = useMotionValue(250);
+  const handlePointerUp = (vx: number) =&gt; {
+    const projected = width.get() + vx * 0.15;
+    const target = projected &lt; 140 ? 0 : Math.min(480, Math.max(200, projected));
+    animate(width, target, { type: &#34;spring&#34;, bounce: 0.2, visualDuration: 0.3, velocity: vx });
+  };
+  return &lt;motion.aside style={{ width }}&gt;{children}&lt;/motion.aside&gt;;
+}</code></pre>
+        </div>
+
+        <section aria-label="Bottom terminal panel" class="h-[210px] shrink-0 border-t border-light-border-default bg-light-panel flex flex-col">
+          <div class="h-8 px-space-3 bg-light-elevated border-b border-light-border-default flex items-center justify-between">
+            <div class="flex items-center gap-space-3">
+              <button type="button" class="h-8 inline-flex items-center border-b-2 border-light-brand-active-indicator font-label text-label-md text-light-text-primary">Terminal</button>
+              <button type="button" class="h-8 inline-flex items-center border-b-2 border-transparent font-label text-label-md text-light-text-secondary">Output</button>
+              <span class="font-mono text-mono-xs text-light-text-primary">powershell</span>
+            </div>
+            <button type="button" class="font-label text-label-md text-light-text-secondary">Clear</button>
+          </div>
+          <div class="flex-1 p-space-3 bg-light-panel font-mono text-mono-xs text-light-text-primary leading-relaxed">
+            <div>PS C:\Users\navadeep\Documents\test&gt; npm run tauri dev</div>
+            <div class="text-light-on-success-bg">  [kryth-bridge] Python sidecar connected (session 2dec9e13)</div>
+            <div>PS C:\Users\navadeep\Documents\test&gt; <span class="inline-block w-1.5 h-3.5 bg-light-accent align-middle" aria-hidden="true"></span></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Column 4: Right Agent Conversation Panel (360px) -->
+      <aside aria-label="Agent conversation panel" class="w-[360px] shrink-0 bg-light-elevated border-l border-light-border-default flex flex-col">
+        <div class="h-9 shrink-0 px-space-3 bg-light-elevated border-b border-light-border-default flex items-center justify-between">
+          <div class="flex items-center gap-space-1">
+            <button type="button" class="px-space-2 py-space-0.5 rounded-xs font-label text-label-md text-light-text-secondary">ASK</button>
+            <button type="button" class="px-space-2 py-space-0.5 rounded-xs font-label text-label-md text-light-text-secondary">PLAN</button>
+            <button type="button" class="px-space-2 py-space-0.5 rounded-xs font-label text-label-md text-light-text-secondary">EDIT</button>
+            <button type="button" class="px-space-2 py-space-0.5 rounded-xs bg-light-accent text-light-on-accent font-label text-label-md font-semibold">AUTO</button>
+          </div>
+          <span class="inline-flex items-center gap-space-1 px-space-2 py-space-0.5 rounded-xs bg-light-panel border border-light-border-default font-mono text-mono-badge text-light-text-secondary">
+            <span class="w-1.5 h-1.5 rounded-full bg-light-success" aria-hidden="true"></span>
+            Ready
+          </span>
+        </div>
+
+        <div class="flex-1 p-space-3 flex flex-col gap-space-2.5 overflow-y-auto">
+          <div class="p-space-2.5 rounded-md bg-light-panel border border-light-border-default">
+            <p class="font-body text-body-sm text-light-text-primary">Apply Apple system tokens and pointer-captured spring physics to sidebars.</p>
+          </div>
+          <div class="px-space-2.5 py-space-1.5 rounded-sm bg-light-panel border border-light-border-default flex items-center justify-between">
+            <span class="flex items-center gap-space-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-light-success" aria-hidden="true"></span>
+              <span class="font-mono text-mono-xs text-light-text-primary">edit_file</span>
+              <span class="font-mono text-mono-badge text-light-text-secondary">App.tsx</span>
+            </span>
+            <span class="px-space-1.5 py-space-0.5 rounded-xs bg-light-success-bg font-mono text-mono-badge text-light-on-success-bg">exit 0</span>
+          </div>
+          <div class="text-body-sm font-body text-light-text-primary leading-relaxed">
+            Updated <code class="px-space-1 py-space-0.5 rounded-xs bg-light-panel border border-light-border-default font-mono text-mono-xs">App.tsx</code> with momentum projection (<code class="px-space-1 py-space-0.5 rounded-xs bg-light-panel border border-light-border-default font-mono text-mono-xs">bounce: 0.2</code>) and instant <code class="px-space-1 py-space-0.5 rounded-xs bg-light-panel border border-light-border-default font-mono text-mono-xs">pointerdown</code> press response.
+          </div>
+        </div>
+
+        <div class="p-space-3 border-t border-light-border-default bg-light-elevated">
+          <div class="p-space-2.5 rounded-md bg-light-panel border border-light-border-default flex flex-col gap-space-2">
+            <p class="font-body text-body-sm text-light-text-secondary">Describe a coding task or type / for commands...</p>
+            <div class="flex items-center justify-between pt-space-1 border-t border-light-border-subtle">
+              <span class="px-space-1.5 py-space-0.5 rounded-xs bg-light-elevated border border-light-border-default font-label text-label-md text-light-text-primary">Full Auto</span>
+              <button type="button" class="inline-flex items-center gap-space-1 h-7 px-space-2.5 rounded-sm bg-light-accent text-light-on-accent active:scale-[0.97] font-label text-label-md">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_upward</span>
+                <span>Send</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="h-6 shrink-0 px-space-3 bg-light-elevated border-t border-light-border-default flex items-center justify-between font-mono text-mono-badge text-light-text-secondary">
+      <div class="flex items-center gap-space-3">
+        <span class="inline-flex items-center gap-space-1.5 text-light-on-success-bg">
+          <span class="w-1.5 h-1.5 rounded-full bg-light-success" aria-hidden="true"></span>
+          Bridge: Connected
+        </span>
+        <span>Session 2dec9e13</span>
+      </div>
+      <div class="flex items-center gap-space-3 tabular-nums">
+        <span>CONTEXT 13%</span>
+        <span>Ctrl+K Palette</span>
+        <span>Ctrl+, Settings</span>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import sqlite3
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -200,7 +203,11 @@ class SessionStore:
         if not self.root.is_dir():
             return []
 
-        wanted = str(Path(cwd).resolve()) if cwd is not None else None
+        wanted = (
+            os.path.normcase(os.path.normpath(str(Path(cwd).resolve())))
+            if cwd is not None
+            else None
+        )
 
         sessions: list[SessionMeta] = []
         for entry in self.root.iterdir():
@@ -209,8 +216,10 @@ class SessionStore:
             meta = self.read_meta(entry.name)
             if meta is None or not meta.session_id:
                 continue
-            if wanted is not None and meta.cwd != wanted:
-                continue
+            if wanted is not None:
+                meta_cwd = os.path.normcase(os.path.normpath(str(meta.cwd or "")))
+                if meta_cwd != wanted:
+                    continue
             sessions.append(meta)
 
         sessions.sort(key=lambda meta: meta.updated_at, reverse=True)
@@ -360,3 +369,126 @@ class SessionStore:
             json.dumps(record, ensure_ascii=False) + "\n" for record in records
         )
         _write_atomic(self._dir(session_id) / CHECKPOINT_FILE, lines)
+
+
+class SessionEventLog:
+    """Append-only SQLite WAL event store preserved verbatim across context compaction."""
+
+    def __init__(self, session_id: str, root: Path | None = None) -> None:
+        self.root = Path(root).resolve() if root is not None else get_sessions_dir()
+        self.session_id = session_id
+        self._initialized_paths: set[Path] = set()
+
+    @property
+    def db_path(self) -> Path:
+        return self.root / self.session_id / "events.sqlite"
+
+    def switch_session(self, session_id: str) -> None:
+        self.session_id = session_id
+
+    def _connect(self) -> sqlite3.Connection:
+        path = self.db_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(str(path), timeout=5.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        if path not in self._initialized_paths:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS events ("
+                "seq INTEGER PRIMARY KEY AUTOINCREMENT, "
+                "session_id TEXT NOT NULL, "
+                "event_type TEXT NOT NULL, "
+                "role TEXT, "
+                "call_id TEXT, "
+                "tool_name TEXT, "
+                "content TEXT NOT NULL, "
+                "created_at REAL NOT NULL"
+                ")"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_events_session_seq "
+                "ON events(session_id, seq)"
+            )
+            conn.commit()
+            self._initialized_paths.add(path)
+        return conn
+
+    def append_event(
+        self,
+        event_type: str,
+        content: str,
+        *,
+        role: str | None = None,
+        call_id: str | None = None,
+        tool_name: str | None = None,
+    ) -> int | None:
+        """Append one immutable event row; never updates or deletes existing rows."""
+        try:
+            conn = self._connect()
+            try:
+                cur = conn.execute(
+                    "INSERT INTO events (session_id, event_type, role, call_id, tool_name, content, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        self.session_id,
+                        event_type,
+                        role,
+                        call_id,
+                        tool_name,
+                        str(content),
+                        time.time(),
+                    ),
+                )
+                conn.commit()
+                return int(cur.lastrowid) if cur.lastrowid is not None else None
+            finally:
+                conn.close()
+        except Exception:
+            return None
+
+    def count_events(self) -> int:
+        if not self.db_path.is_file():
+            return 0
+        try:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM events WHERE session_id = ?",
+                    (self.session_id,),
+                ).fetchone()
+                return int(row["cnt"]) if row else 0
+            finally:
+                conn.close()
+        except Exception:
+            return 0
+
+    def read_events(self, limit: int = 200) -> list[dict[str, Any]]:
+        if not self.db_path.is_file():
+            return []
+        try:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    "SELECT seq, session_id, event_type, role, call_id, tool_name, content, created_at "
+                    "FROM events WHERE session_id = ? ORDER BY seq ASC LIMIT ?",
+                    (self.session_id, int(limit)),
+                ).fetchall()
+                return [dict(r) for r in rows]
+            finally:
+                conn.close()
+        except Exception:
+            return []
+
+    def journal_mode(self) -> str:
+        if not self.db_path.is_file():
+            return ""
+        try:
+            conn = self._connect()
+            try:
+                row = conn.execute("PRAGMA journal_mode").fetchone()
+                return str(row[0]).lower() if row else ""
+            finally:
+                conn.close()
+        except Exception:
+            return ""

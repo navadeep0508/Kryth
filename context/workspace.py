@@ -145,6 +145,8 @@ class WorkspaceValidator:
         dir_count = 0
         try:
             for entry in self.cwd.iterdir():
+                if entry.name == ".kryth":
+                    continue
                 if entry.is_file():
                     file_count += 1
                 elif entry.is_dir():
@@ -161,6 +163,8 @@ class WorkspaceValidator:
 
         info = GitInfo(is_repo=True, root=self.cwd)
 
+        no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
         # Try to get the branch name.
         try:
             result = subprocess.run(
@@ -169,6 +173,7 @@ class WorkspaceValidator:
                 capture_output=True,
                 text=True,
                 timeout=5,
+                creationflags=no_window,
             )
             if result.returncode == 0:
                 info.branch = result.stdout.strip() or None
@@ -183,6 +188,7 @@ class WorkspaceValidator:
                 capture_output=True,
                 text=True,
                 timeout=5,
+                creationflags=no_window,
             )
             if result.returncode == 0:
                 info.commit = result.stdout.strip() or None
@@ -197,6 +203,7 @@ class WorkspaceValidator:
                 capture_output=True,
                 text=True,
                 timeout=5,
+                creationflags=no_window,
             )
             if result.returncode == 0:
                 output = result.stdout.strip()

@@ -56,7 +56,34 @@ class PlanTool(Tool):
         self._status = {step["id"]: step["status"] for step in task.get("steps", [])}
 
     def is_mutating(self, params: dict[str, Any]) -> bool:
-        return False
+        action = str((params or {}).get("action") or "").strip().lower()
+        return action != "list"
+
+    def _resolve_step_id(self, raw_id: str) -> str | None:
+        """Resolve a plan step ID tolerating brackets, whitespace, case, unique prefixes, 1-based index, or description."""
+        cleaned = (raw_id or "").strip()
+        if cleaned.startswith("[") and cleaned.endswith("]") and len(cleaned) > 2:
+            cleaned = cleaned[1:-1].strip()
+        if not cleaned:
+            return None
+        if cleaned in self._steps:
+            return cleaned
+        lower = cleaned.lower()
+        for key in self._steps:
+            if key.lower() == lower:
+                return key
+        prefix_matches = [key for key in self._steps if key.lower().startswith(lower)]
+        if len(prefix_matches) == 1:
+            return prefix_matches[0]
+        if cleaned.isdigit():
+            idx = int(cleaned) - 1
+            keys = list(self._steps.keys())
+            if 0 <= idx < len(keys):
+                return keys[idx]
+        desc_matches = [key for key, desc in self._steps.items() if desc.strip().lower() == lower]
+        if len(desc_matches) == 1:
+            return desc_matches[0]
+        return None
 
     def reset(self) -> None:
         """Reload an unfinished checkpoint instead of discarding interrupted work."""
@@ -119,6 +146,8 @@ class PlanTool(Tool):
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
 
         params = PlanParams(**invocation.params)
+        if invocation.cwd and invocation.cwd != self.supervisor.workspace:
+            self.supervisor = DevelopmentSupervisor(invocation.cwd)
         self.supervisor.state = self.supervisor._load()
         self._restore()
 
@@ -131,10 +160,16 @@ class PlanTool(Tool):
                         "Content is required for the 'add' action."
                     )
 
-                step_id = str(uuid.uuid4())[:8]
+                explicit_id = (params.id or "").strip().strip("[]").strip()
+                step_id = (
+                    explicit_id
+                    if explicit_id and explicit_id not in self._steps
+                    else str(uuid.uuid4())[:8]
+                )
                 task = self.supervisor.state.get("task_checkpoint") or {}
                 if task.get("status") != TASK_RUNNING:
                     self.supervisor.begin_task(params.content)
+                    self._restore()
 
                 self._steps[step_id] = params.content
                 self._status[step_id] = PENDING
@@ -157,6 +192,7 @@ class PlanTool(Tool):
                 task = self.supervisor.state.get("task_checkpoint") or {}
                 if task.get("status") != TASK_RUNNING:
                     self.supervisor.begin_task(params.content)
+                    self._restore()
                 self.supervisor.add_benchmark_phase(params.id, params.content)
                 return ToolResult.success_result(
                     f"Added benchmark phase [{params.id}]: {params.content}\n\n{self._listing()}",
@@ -194,7 +230,8 @@ class PlanTool(Tool):
                     return ToolResult.error_result(
                         "An id is required for the 'complete' action."
                     )
-                if params.id not in self._steps:
+                resolved_id = self._resolve_step_id(params.id)
+                if resolved_id is None:
                     phases = self.supervisor.state.get("benchmark_phases") or {}
                     if params.id in phases:
                         if not params.verification:
@@ -217,15 +254,15 @@ class PlanTool(Tool):
                         "Verification evidence is required before a plan step can be completed."
                     )
                 finished = self.supervisor.verify_task_step(
-                    params.id, params.verification, passed=params.passed
+                    resolved_id, params.verification, passed=params.passed
                 )
-                self._status[params.id] = COMPLETED if params.passed else "failed"
-                content = self._steps[params.id]
+                self._status[resolved_id] = COMPLETED if params.passed else "failed"
+                content = self._steps[resolved_id]
 
-                message = f"{'Verified' if params.passed else 'Failed'} step [{params.id}]: {content}\n\n{self._listing()}"
+                message = f"{'Verified' if params.passed else 'Failed'} step [{resolved_id}]: {content}\n\n{self._listing()}"
                 if not params.passed:
                     return ToolResult.error_result(
-                        f"Verification failed for step [{params.id}].",
+                        f"Verification failed for step [{resolved_id}].",
                         output=message,
                         metadata=self._snapshot(),
                         execution_status=ExecutionStatus.VERIFICATION_FAILED,

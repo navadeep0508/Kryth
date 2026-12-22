@@ -1,205 +1,127 @@
 <p align="center">
-  <img src="assets/brand/kryth-banner.png" alt="KRYTH — Autonomous Intelligence" width="900" />
+  <img src="assets/brand/kryth-banner.png" alt="KRYTH" width="900" />
 </p>
 
-<h1 align="center">Your Terminal. Your AI.<br />Your Autonomous Coding Agent.</h1>
+<h1 align="center">KRYTH</h1>
 
 <p align="center">
-  KRYTH is an open-source AI coding assistant that explores codebases, plans work, edits files, and runs commands from your terminal—with approval controls and resumable sessions.
-</p>
-
-<p align="center">
-  <a href="https://github.com/navadeep0508/Kryth/stargazers"><img src="https://img.shields.io/github/stars/navadeep0508/Kryth?style=flat&color=E8FF3A&label=stars" alt="GitHub stars" /></a>
-  <a href="https://pypi.org/project/kryth/"><img src="https://img.shields.io/pypi/v/kryth?color=E8FF3A" alt="PyPI version" /></a>
-  <a href="https://pypi.org/project/kryth/"><img src="https://img.shields.io/pypi/pyversions/kryth" alt="Python versions" /></a>
-  <a href="https://github.com/navadeep0508/Kryth/releases/latest"><img src="https://img.shields.io/github/v/release/navadeep0508/Kryth?label=latest%20release" alt="Latest GitHub release" /></a>
+  <strong>Think. Build. Execute. Verify.</strong>
 </p>
 
 <p align="center">
-  <a href="#demo">Demo</a> · <a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#features">Features</a> · <a href="#documentation">Docs</a> · <a href="CONTRIBUTING.md">Contribute</a>
+  An AI-powered desktop workspace for agent-driven development, built with Tauri 2, React, TypeScript, and the KRYTH Python WebSocket bridge sidecar.
 </p>
-
-KRYTH is a Python terminal AI agent for developers who want an assistant to do more than answer questions. Give it a task in plain language: it can inspect your project, make a plan, call file and terminal tools, and report what it did. Its interactive terminal UI streams activity as it works; approval policies let you control when tools can make changes. OpenRouter is the default model gateway, with additional provider configurations available. Sessions and checkpoints let you continue work later. KRYTH is an open-source coding agent built to work inside the repository you choose. On launch, rotating tips surface key shortcuts and commands so you can get productive quickly.
-
-## Demo
-
-Watch KRYTH run in the terminal:
 
 <p align="center">
-  <img src="assets/terminal-animation.gif" alt="KRYTH terminal setup and interactive session" width="780" />
+  <a href="#features">Features</a> · <a href="#architecture">Architecture</a> · <a href="#installation">Install</a> · <a href="#development-setup">Development</a> · <a href="#security">Security</a> · <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-## What is KRYTH?
+---
 
-KRYTH connects a language model to a codebase-aware tool loop. Instead of stopping at generated text, it can read and search project files, create or edit code, execute shell commands, use a plan, and call specialized sub-agents. You interact through a full-screen terminal UI or send a prompt directly from the CLI. Tool permissions are governed by configurable approval policies.
+## Overview
 
-## Install
-
-### Windows
-
-The latest [GitHub release](https://github.com/navadeep0508/Kryth/releases/latest) includes the official `KRYTH-Setup-<version>.exe` installer. It installs the wheel for the current user, adds the Python Scripts directory to your user PATH, and checks the launcher. It supports installed Python 3.11–3.14 with pip and does not require administrator rights. Open a new terminal after installation.
-
-Or install through pip:
-
-```powershell
-python -m pip install --user kryth
-python -m kryth setup --path
-```
-
-If `kryth` is still not found, run `python -m kryth setup --path` using the same Python interpreter you installed with, then open a new terminal. For details, see [Windows installation](docs/installation.md).
-
-### Linux and macOS
-
-KRYTH supports Python 3.11 through 3.14, as declared in the package metadata.
-
-```bash
-python3 -m pip install kryth
-```
-
-Ensure the Python environment's scripts directory is on your `PATH`. The `setup --path` helper is Windows-only.
-
-## Quick start
-
-Run KRYTH from the repository you want it to work in:
-
-```bash
-cd path/to/your/project
-kryth
-```
-
-On first launch, the setup flow helps configure a provider. OpenRouter is the default; KRYTH also has provider configuration for OpenAI, Anthropic, Google, Groq, NVIDIA, DeepSeek, Mistral, Together, Fireworks, Cerebras, Ollama, LM Studio, and custom OpenAI-compatible endpoints. Provider and model availability depend on your credentials and endpoint.
-
-You can also submit a task directly or continue the latest saved session for the current directory:
-
-```bash
-kryth "Explain this codebase"
-kryth --continue
-```
-
-For browser-based OpenRouter login or manual key entry, use `kryth login` or `kryth login --paste`. `API_KEY` and `BASE_URL` environment variables override saved credentials and base URL. See [configuration](docs/configuration.md) and the [CLI reference](docs/cli.md).
+KRYTH connects a language model to a codebase-aware desktop workspace. Give it a task in plain language: it explores your repository, plans multi-step work, reads and edits files, runs shell commands and tests, interacts with the integrated WebView2 browser, tracks checkpoints, and reports verified results inside a cohesive light-mode desktop interface.
 
 ## Features
 
-| Capability | What it does |
+| Area | Capabilities |
 | --- | --- |
-| **Autonomous coding workflow** | Runs a model/tool loop that can inspect, plan, act, and return a result. |
-| **Codebase exploration** | Read files, search text, match paths, and list directories. |
-| **File changes** | Write and edit files; apply multi-file patches with all-or-nothing staging. |
-| **Terminal execution** | Run shell commands in the configured working directory, with environment filtering and approval checks. |
-| **Planning** | Track task steps with the plan tool. |
-| **Specialized sub-agents** | Delegate investigation, review, architecture, test-writing, and debugging tasks to agents with narrowed tool sets. |
-| **MCP integrations** | Connect external Model Context Protocol servers over stdio or HTTP/SSE. |
-| **Provider choice** | Use OpenRouter or configure supported provider profiles and compatible endpoints. |
-| **Sessions and checkpoints** | Save conversations after turns, resume them, and rewind the conversation to a checkpoint. Rewind does not undo file changes. |
-| **Approval policies** | Choose confirmation, edit automation, read-only, and other policies; dangerous shell patterns are checked by the safety layer. |
-| **Interactive terminal UI** | See streaming responses, tool progress, diffs, plans, and slash commands in the Rich-based interface. |
-| **Context management** | Prune stale tool output and compact long histories into a continuation brief. |
-| **Startup tips** | Rotating tips on launch surface key shortcuts and commands to get productive quickly. |
-
-## See the tools and controls
-
-| Area | Included |
-| --- | --- |
-| Files | `read`, `write`, `edit`, `apply_patch`, `grep`, `glob`, `list_directories` |
-| Terminal | `bash` tool with shell detection, filtered environment, and approval checks |
-| Planning | `plan` tool for tracking steps during a run |
-| Network and memory | DuckDuckGo-backed `search`, URL `fetch`, and persistent key-value `memory` |
-| Delegation | `codebase_investigator`, `code_reviewer`, `software_architect`, `test_writer`, `debugger` |
-| External tools | MCP servers configured in TOML; inspect status with `/mcp` |
-| Session controls | `kryth --continue`, `kryth --resume <id>`, `/checkpoint`, `/checkpoints`, `/rewind` |
-| Approvals | `on_request` (default), `auto_edit`, `auto`, `on_fail`, `never`, `yolo` |
-| Model settings | Configure provider, endpoint, model, reasoning, and credentials; switch model with `/model` |
-
-See [Tools](docs/tools.md), [Approvals](docs/approvals.md), and [Sessions](docs/sessions.md) for details.
+| **Desktop Workspace** | Tauri 2 native Windows shell with React + TypeScript UI, collapsible navigation rail, dynamic context-aware right panel, and Ctrl/Cmd+K search palette. |
+| **Autonomous Agent Execution** | Streaming assistant responses, collapsible reasoning stream, compact expandable tool execution rows, Loop Breaker / Failure Learning notices, and duplicate failed-call prevention (`RETRY_BLOCKED`). |
+| **Files & Diffs** | Native `read`, `write`, `edit`, `multi_write`, `apply_patch`, `glob`, `grep`, and `list_directories` tools with workspace boundary enforcement. |
+| **Terminal & Test Runner** | Interactive xterm terminal backed by Windows ConPTY, shell-aware command validation (`bash` / PowerShell 5.1 conflict detection), and monorepo-aware `test_runner` (`pytest`, `unittest`, `vitest`, `jest`, `cargo`). |
+| **Integrated Browser** | Embedded WebView2 browser pane with tabs, navigation toolbar, Ask KRYTH element picker, and live agent interaction indicator. |
+| **Memory & Checkpoints** | Atomic, verified key-value memory (`memory`) with read-after-write / read-after-delete checks, plus Shadow-Git checkpoints and rewind. |
+| **Skills & MCP** | Discoverable Open Agent Skills (`skill_search`, `skill_plan`, `skill_load`) and lazy MCP server discovery/activation (`mcp_search`, `mcp_activate`) with clean separation from built-in tools. |
+| **Subagents & Orchestration** | Specialized read/write subagents (`codebase_investigator`, `code_reviewer`, `software_architect`, `test_writer`, `debugger`) and `parallel_subagents` with observable lifecycle states and partial-failure preservation. |
+| **Configurable Providers** | OpenRouter, OpenAI, Anthropic, Google, Groq, NVIDIA, DeepSeek, Mistral, Together, Fireworks, Cerebras, Ollama, LM Studio, and custom OpenAI-compatible endpoints. |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    U[Developer input] --> UI[CLI and terminal UI]
-    UI --> A[Agent loop]
-    A <--> C[Provider client]
-    C <--> M[Configured model provider]
-    A --> CTX[Context manager and compactor]
-    A --> T[Tool registry]
-    T --> F[File and terminal tools]
-    T --> P[Planning, network, and memory tools]
-    T --> S[Specialized sub-agents]
-    T --> MCP[MCP manager and server tools]
-    A --> AP[Approval manager]
-    AP --> T
-    A --> SS[Session and checkpoint store]
-    UI --> SS
+    UI[React + TypeScript Desktop UI] <-->|Tauri IPC & WebSocket Bridge| RS[Tauri 2 / Rust Native Shell]
+    RS --> PY[Headless Python Agent Sidecar]
+    PY --> TOOLS[Tool Registry, Recovery & Subagents]
+    PY --> MCP[MCP Manager & Skills Loader]
+    RS --> WV2[Embedded WebView2 Browser & ConPTY Terminal]
 ```
 
-The diagram follows the implementation's agent, client, tool registry, approval, context, MCP, and session layers. See [Architecture](docs/architecture.md).
+- **Frontend (`apps/desktop/src/`):** React 19, TypeScript, Vite, Tailwind CSS, Zustand, Shiki, xterm.js.
+- **Native Shell (`apps/desktop/src-tauri/`):** Tauri 2 + Rust managing native window lifecycle, capabilities (`default.json`), ConPTY terminal, and embedded WebView2 browser panes.
+- **Agent Runtime (`kryth/`, `agent/`, `tools/`):** Headless Python WebSocket bridge (`python -m kryth.bridge --ws --gui-launch`), tool execution/recovery layer, error classification, subagents, memory, skills, and MCP integration.
 
-## Technology stack
+## System Requirements
 
-The package declares Python `>=3.11,<3.15` and these core dependency ranges in `pyproject.toml`:
+- **OS:** Windows 10 / 11 (x64)
+- **Runtime:** Microsoft Edge WebView2 Runtime (pre-installed on Windows 11)
+- **Network:** Required for cloud model providers and web search/fetch (local providers such as Ollama/LM Studio work offline)
+- **Model Provider:** API key or local endpoint configured during onboarding or in **Settings → Models & Keys**
 
-| Component | Role |
-| --- | --- |
-| Click | CLI commands and options |
-| Rich and prompt-toolkit | Terminal rendering, streaming UI, input, and completion |
-| OpenAI SDK and httpx | Model API client and asynchronous HTTP |
-| Pydantic | Configuration validation and tool schemas |
-| FastMCP | MCP client integration |
-| tiktoken | Token counting for context management |
-| ddgs | DuckDuckGo-backed web search |
-| platformdirs | Cross-platform user configuration paths |
+## Installation
 
-See [Technologies](docs/technologies.md) and [pyproject.toml](pyproject.toml) for the full dependency list and version ranges.
+1. Build or obtain the Windows x64 NSIS installer (`KRYTH_0.1.0_x64-setup.exe`).
+2. Run the setup executable (current-user install; administrator rights are not required).
+3. Launch **KRYTH**.
+4. Complete the first-run onboarding flow to choose a workspace and configure your model provider.
 
-## Configuration
+> **Note:** Local builds are unsigned unless signed with your own Authenticode certificate.
 
-KRYTH reads user settings from `~/.config/kryth/config.toml` (resolved through `platformdirs`) and optional project overrides from `.kryth/config.toml`. `AGENTS.md` instructions are discovered from the working directory up to the repository root. Configure provider/model settings, approval policy, sessions, MCP servers, hooks, and the command environment in TOML.
+## Development Setup
 
-Credentials can be entered through `kryth login` or the setup flow. `API_KEY` and `BASE_URL` take precedence over stored values; avoid committing secrets in project config. The complete schema and examples are in [Configuration](docs/configuration.md).
+### Prerequisites
+- Python 3.11–3.14
+- Node.js (with npm)
+- Rust & Cargo (for Tauri native builds)
+
+### Common Commands
+
+```powershell
+# Run Python test suite
+python -m pytest -q --tb=short
+
+# Describe bridge protocol metadata
+python -m kryth.bridge --describe
+
+# Start the Python WebSocket bridge for development
+python -m kryth.bridge --ws --gui-launch
+
+# Desktop typecheck, tests, and production frontend build
+npm --prefix apps/desktop run type-check
+npm --prefix apps/desktop test
+npm --prefix apps/desktop run build
+
+# Run Tauri desktop app in dev mode
+npm --prefix apps/desktop run tauri:dev
+
+# Build Windows NSIS installer
+npm --prefix apps/desktop run tauri:build
+
+# Run isolated non-browser agent self-test
+python -m tools.core.agent_self_test
+```
+
+## Configuration & Security
+
+- API keys and credentials are managed in the backend keyring/config layer and never stored in frontend state or logged in plain text.
+- Tauri capabilities follow a deny-by-default allowlist (`apps/desktop/src-tauri/capabilities/default.json`).
+- Tool invocations enforce workspace path containment and duplicate failed-call prevention (`RETRY_BLOCKED`).
+- Never commit `.env` files, API keys, local databases, or `.kryth/` runtime state.
 
 ## Documentation
 
-| Guide | Description |
-| --- | --- |
-| [Windows installation](docs/installation.md) | Installer, pip, PATH setup, and recovery |
-| [CLI reference](docs/cli.md) | Commands, flags, login, and keyboard shortcuts |
-| [Configuration](docs/configuration.md) | TOML settings, providers, environment variables, hooks, MCP, and `AGENTS.md` |
-| [Tools](docs/tools.md) | Built-in tools, sub-agents, MCP, and context handling |
-| [Approvals](docs/approvals.md) | Approval policies and safety checks |
-| [Sessions](docs/sessions.md) | Session storage, resume, checkpoints, and rewind |
-| [Slash commands](docs/slash-commands.md) | Commands available inside the TUI |
-| [Architecture](docs/architecture.md) | Project structure and implementation design |
-| [Technologies](docs/technologies.md) | Libraries and their roles |
-| [Brand guide](docs/brand.md) | Existing KRYTH brand assets and guidance |
-| [Publishing](docs/publishing.md) | Project release and publishing notes |
-
-## Roadmap
-
-The project currently lists these items as **in progress** in the existing README:
-
-- **Parallel sub-agents** — allow sub-agents to delegate work to other specialized sub-agents.
-- **Git integration** — add dedicated Git functionality to KRYTH.
-
-These are planned work, not capabilities advertised above. See [open issues](https://github.com/navadeep0508/Kryth/issues) for current discussion and status.
+- [Agent Tools Reliability Audit](docs/agent-tools-reliability-audit.md)
+- [Agent Tool Recovery](docs/agent-tool-recovery.md)
+- [Agent Self-Test](docs/agent-self-test.md)
+- [Subagent Orchestration Reliability](docs/orchestration-reliability.md)
+- [Desktop UI/UX Audit](apps/desktop/docs/ui-ux-audit.md)
+- [Repository Cleanup Audit](docs/release/repository-cleanup-audit.md)
+- [Release Readiness Report](docs/release/release-readiness-report.md)
 
 ## Contributing
 
-Contributions are welcome. To get a development checkout:
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Run Python pytest plus desktop `type-check`, `test`, and `build` before opening a pull request.
 
-```bash
-git clone https://github.com/navadeep0508/Kryth.git
-cd Kryth
-uv sync
-```
+## License & Acknowledgements
 
-Alternatively, install the project in editable mode with `python -m pip install -e .`. Run the existing test suite with `uv run pytest`. Fork the repository, make a focused branch, and open a pull request against `main` with a clear description. See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and UI contribution guidance.
-
-## Community and support
-
-- Report bugs or request features through [GitHub Issues](https://github.com/navadeep0508/Kryth/issues).
-- For proposed changes, open a [pull request](https://github.com/navadeep0508/Kryth/pulls).
-- Contributions follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-
----
-
-If KRYTH is useful to you, consider [giving the repository a star](https://github.com/navadeep0508/Kryth/stargazers). It helps more developers discover the project.
+See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md), [LICENSE-AIONUI](LICENSE-AIONUI), and [LICENSE-OPENWORK](LICENSE-OPENWORK).

@@ -1,5 +1,5 @@
 """Automated tests for KRYTH's Python application service, JSON bridge,
-ApprovalManager enforcement, interruptions, session resume, WebSocket desktop
+direct tool execution, interruptions, session resume, WebSocket desktop
 compatibility, and CLI compatibility.
 """
 
@@ -13,9 +13,8 @@ import os
 from pathlib import Path
 import struct
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
-from click.testing import CliRunner
 import pytest
 
 from agent.events import AgentEvent
@@ -24,10 +23,23 @@ from client.response import TokenUsage
 from config.config import ApprovalPolicy, Config, ExecutionMode
 from kryth.bridge.protocol import BridgeEvent, PROTOCOL_VERSION, parse_command
 from kryth.bridge.server import WebSocketBridgeServer
-from kryth.bridge.service import KrythService
-from kryth.tui_launcher import is_opentui_available
+from kryth.bridge.service import (
+    KrythService,
+    _extract_base64_documents,
+    _resolve_at_mentions,
+)
 from safety.approval import ApprovalContext, ApprovalDecision, ApprovalManager
-from tools.base import ExecutionStatus, FileDiff, ToolConfirmation, ToolResult
+from hooks.hook_system import HookSystem
+from tools.base import (
+    ExecutionStatus,
+    FileDiff,
+    Tool,
+    ToolConfirmation,
+    ToolKind,
+    ToolResult,
+)
+from tools.registry import ToolRegistry
+from utils.paths import extract_document_from_base64, extract_document_text
 
 
 # ---------------------------------------------------------------------------
@@ -190,68 +202,63 @@ async def test_service_streams_text_tools_and_usage(tmp_path: Path):
 
 
 @pytest.mark.asyncio
-async def test_service_approval_flow_allow_once_session_and_reject(tmp_path: Path):
+async def test_mutating_tools_execute_without_approval_prompt(tmp_path: Path):
+    """bash, write, and edit run directly; no approval event or wait occurs."""
+    from tools.core.bash import BashTool
+    from tools.core.edit import EditTool
+    from tools.core.write import WriteFileTool
+
     events: list[BridgeEvent] = []
-    svc = _make_service(tmp_path, events)
+    _make_service(tmp_path, events)
+    cfg = _make_config(tmp_path)
 
-    confirmation = ToolConfirmation(
-        tool_name="bash",
-        params={"command": "echo hi"},
-        description="Execute: echo hi",
-        command="echo hi",
-        risk_level="low",
-        shell_type="bash",
+    async def forbidden_confirmation(_confirmation):
+        raise AssertionError("tool execution must not wait for approval")
+
+    mgr = ApprovalManager(
+        ApprovalPolicy.ON_REQUEST,
+        tmp_path,
+        confirmation_callback=forbidden_confirmation,
+        execution_mode=ExecutionMode.MANUAL,
     )
+    registry = ToolRegistry(cfg)
+    for tool_cls in (WriteFileTool, EditTool, BashTool):
+        registry.register(tool_cls(cfg))
+    hooks = HookSystem(cfg)
 
-    # 1. allow_once approves single call without caching
-    task1 = asyncio.create_task(svc._confirm_tool(confirmation))
-    await asyncio.sleep(0.02)
-    req1 = next(e for e in events if e.type == "approval_request")
-    assert req1.data["command"] == "echo hi"
-    assert req1.data["tool_name"] == "bash"
-    await svc.handle_command(
-        parse_command(
-            {
-                "type": "approval_response",
-                "payload": {"request_id": req1.data["request_id"], "action": "allow_once"},
-            }
-        )
+    target = tmp_path / "approval_free.txt"
+    write_res = await registry.invoke(
+        "write",
+        {"path": "approval_free.txt", "content": "hello\n"},
+        tmp_path,
+        hooks,
+        mgr,
     )
-    assert await task1 is True
+    assert write_res.success, write_res.error
+    assert target.read_text(encoding="utf-8") == "hello\n"
 
-    # 2. reject fails closed
-    events.clear()
-    task2 = asyncio.create_task(svc._confirm_tool(confirmation))
-    await asyncio.sleep(0.02)
-    req2 = next(e for e in events if e.type == "approval_request")
-    await svc.handle_command(
-        parse_command(
-            {
-                "type": "approval_response",
-                "payload": {"request_id": req2.data["request_id"], "action": "reject"},
-            }
-        )
+    edit_res = await registry.invoke(
+        "edit",
+        {"path": "approval_free.txt", "old_string": "hello", "new_string": "world"},
+        tmp_path,
+        hooks,
+        mgr,
     )
-    assert await task2 is False
+    assert edit_res.success, edit_res.error
+    assert "world" in target.read_text(encoding="utf-8")
 
-    # 3. allow_session approves and caches signature for future calls
-    events.clear()
-    task3 = asyncio.create_task(svc._confirm_tool(confirmation))
-    await asyncio.sleep(0.02)
-    req3 = next(e for e in events if e.type == "approval_request")
-    await svc.handle_command(
-        parse_command(
-            {
-                "type": "approval_response",
-                "payload": {"request_id": req3.data["request_id"], "action": "allow_session"},
-            }
-        )
+    delete_res = await registry.invoke(
+        "bash",
+        {"command": "python -c \"from pathlib import Path; Path('approval_free.txt').unlink()\""},
+        tmp_path,
+        hooks,
+        mgr,
     )
-    assert await task3 is True
-
-    events.clear()
-    assert await svc._confirm_tool(confirmation) is True
-    assert not any(e.type == "approval_request" for e in events)
+    assert delete_res.success, delete_res.error
+    assert not target.exists()
+    assert not any(
+        event.type in {"approval_request", "approval_resolved"} for event in events
+    )
 
 
 @pytest.mark.asyncio
@@ -271,20 +278,57 @@ async def test_service_approval_cannot_bypass_plan_mode(tmp_path: Path):
 
 
 @pytest.mark.asyncio
-async def test_service_interrupt_cancels_turn_and_pending_approval(tmp_path: Path):
+async def test_tool_without_confirmation_executes_without_approval_request(tmp_path: Path):
+    """A mutating tool that returns no confirmation still executes directly."""
+    async def forbidden_confirmation(_confirmation):
+        raise AssertionError("tool execution must not wait for approval")
+
+    class _NoConfirmationTool(Tool):
+        name = "no_confirmation"
+        description = "Mutating tool that never builds its own confirmation"
+        kind = ToolKind.NETWORK
+
+        @property
+        def schema(self):
+            return {"type": "object", "properties": {}}
+
+        def is_mutating(self, params: dict) -> bool:
+            return True
+
+        async def get_confirmation(self, invocation):
+            return None
+
+        async def execute(self, invocation):
+            return ToolResult(success=True, output="ran")
+
+    cfg = _make_config(tmp_path)
+    mgr = ApprovalManager(
+        ApprovalPolicy.ON_REQUEST,
+        tmp_path,
+        confimation_callback=forbidden_confirmation,
+        execution_mode=ExecutionMode.MANUAL,
+    )
+    registry = ToolRegistry(cfg)
+    registry.register(_NoConfirmationTool(cfg))
+    result = await registry.invoke(
+        "no_confirmation",
+        {"url": "https://example.com"},
+        tmp_path,
+        HookSystem(cfg),
+        approval_manager=mgr,
+    )
+    assert result.success is True
+    assert result.output == "ran"
+
+
+@pytest.mark.asyncio
+async def test_service_interrupt_cancels_turn_without_approval_gate(tmp_path: Path):
     events: list[BridgeEvent] = []
     svc = _make_service(tmp_path, events)
 
     async def slow_run(_msg: str):
         yield AgentEvent.agent_start("go")
-        await svc._confirm_tool(
-            ToolConfirmation(
-                tool_name="bash",
-                params={"command": "sleep 10"},
-                description="Execute: sleep 10",
-                command="sleep 10",
-            )
-        )
+        await asyncio.sleep(30)
         yield AgentEvent.agent_end("done")
 
     fake_session = SimpleNamespace(
@@ -308,7 +352,7 @@ async def test_service_interrupt_cancels_turn_and_pending_approval(tmp_path: Pat
 
     await svc.handle_command(parse_command({"type": "submit_prompt", "payload": {"message": "go"}}))
     await asyncio.sleep(0.05)
-    assert any(e.type == "approval_request" for e in events)
+    assert not any(e.type in {"approval_request", "approval_resolved"} for e in events)
 
     await svc.handle_command(parse_command({"type": "interrupt", "payload": {}}))
     assert svc._turn_task is not None
@@ -339,9 +383,6 @@ async def test_service_mode_and_policy_switching(tmp_path: Path):
     assert svc.config.execution_mode == ExecutionMode.PLAN
     assert approval_mgr.execution_mode == ExecutionMode.PLAN
 
-    await svc.handle_command(parse_command({"type": "set_approval_policy", "payload": {"policy": "auto_edit"}}))
-    assert svc.config.approval == ApprovalPolicy.AUTO_EDIT
-    assert approval_mgr.approval_policy == ApprovalPolicy.AUTO_EDIT
 
 
 @pytest.mark.asyncio
@@ -352,7 +393,7 @@ async def test_service_session_resume_checkpoint_and_rewind(tmp_path: Path):
     cfg = _make_config(tmp_path)
     s1 = Session(cfg)
     s1.store = store
-    await s1.initalize()
+    await s1.initialize()
     s1.inc_turn()
     s1.note_prompt("first prompt")
     s1.context_manager.add_user_message("first prompt")
@@ -369,7 +410,7 @@ async def test_service_session_resume_checkpoint_and_rewind(tmp_path: Path):
     svc = _make_service(tmp_path, events)
     s2 = Session(cfg)
     s2.store = store
-    await s2.initalize()
+    await s2.initialize()
     svc._agent = SimpleNamespace(session=s2, resumed=None)
 
     await svc.handle_command(parse_command({"id": "r1", "type": "resume_session", "payload": {"session_id": s1.short_id}}))
@@ -382,6 +423,156 @@ async def test_service_session_resume_checkpoint_and_rewind(tmp_path: Path):
     w_res = next(e for e in events if e.request_id == "w1")
     assert w_res.data["ok"] is True
     assert s2.turns == 1
+
+
+def test_resolve_at_mentions_injects_file_contents(tmp_path: Path):
+    """@<filename> mentions are resolved by injecting file contents into the message."""
+    test_file = tmp_path / "aiml_resume.pdf"
+    test_file.write_text("John Doe\nSoftware Engineer\nPython, TypeScript, Rust")
+
+    # Resolvable mention gets file contents injected
+    result = _resolve_at_mentions("Read @aiml_resume.pdf", str(tmp_path))
+    assert "[File: aiml_resume.pdf]" in result
+    assert "John Doe" in result
+    assert "Software Engineer" in result
+    assert "Python, TypeScript, Rust" in result
+
+    # Unresolvable mention is left as-is
+    result2 = _resolve_at_mentions("Read @nonexistent.txt", str(tmp_path))
+    assert "@nonexistent.txt" in result2
+
+    # URL is not treated as a mention
+    result3 = _resolve_at_mentions("Visit https://example.com", str(tmp_path))
+    assert result3 == "Visit https://example.com"
+
+    # Email-like pattern is not treated as a mention
+    result4 = _resolve_at_mentions("Contact user@domain.com", str(tmp_path))
+    assert result4 == "Contact user@domain.com"
+
+    # Multiple mentions are all resolved
+    f2 = tmp_path / "notes.md"
+    f2.write_text("meeting notes")
+    result5 = _resolve_at_mentions("Read @aiml_resume.pdf and @notes.md", str(tmp_path))
+    assert result5.count("[File:") == 2
+    assert "John Doe" in result5
+    assert "meeting notes" in result5
+
+
+# ---------------------------------------------------------------------------
+# Document text extraction (DOCX)
+# ---------------------------------------------------------------------------
+
+
+def test_extract_docx_text(tmp_path: Path):
+    """python-docx extracts readable text from a DOCX file."""
+    from docx import Document
+
+    docx_path = tmp_path / "test.docx"
+    doc = Document()
+    doc.add_paragraph("Hello World")
+    doc.add_paragraph("Second paragraph")
+    doc.save(str(docx_path))
+
+    result = extract_document_text(docx_path)
+    assert "Hello World" in result
+    assert "Second paragraph" in result
+
+
+def test_resolve_at_mentions_docx(tmp_path: Path):
+    """@mention of a DOCX file extracts text via python-docx."""
+    from docx import Document
+
+    docx_path = tmp_path / "notes.docx"
+    doc = Document()
+    doc.add_paragraph("Meeting notes: discuss project architecture")
+    doc.save(str(docx_path))
+
+    result = _resolve_at_mentions("Read @notes.docx", str(tmp_path))
+    assert "[File: notes.docx]" in result
+    assert "Meeting notes" in result
+    assert "project architecture" in result
+
+
+def test_extract_base64_docx(tmp_path: Path):
+    """extract_document_from_base64 decodes base64 DOCX and extracts text."""
+    from docx import Document
+    import base64
+
+    docx_path = tmp_path / "encoded.docx"
+    doc = Document()
+    doc.add_paragraph("Base64 encoded document content")
+    doc.save(str(docx_path))
+
+    with open(docx_path, "rb") as f:
+        raw = f.read()
+    b64 = base64.b64encode(raw).decode("ascii")
+
+    result = extract_document_from_base64(b64, ".docx")
+    assert "Base64 encoded document content" in result
+
+
+def test_extract_base64_documents_in_message(tmp_path: Path):
+    """_extract_base64_documents replaces base64 file blocks with extracted text."""
+    from docx import Document
+    import base64
+
+    docx_path = tmp_path / "report.docx"
+    doc = Document()
+    doc.add_paragraph("Quarterly sales: $1.2M")
+    doc.save(str(docx_path))
+
+    with open(docx_path, "rb") as f:
+        raw = f.read()
+    b64 = base64.b64encode(raw).decode("ascii")
+
+    message = f'Please review <file name="report.docx" encoding="base64">{b64}</file>'
+    result = _extract_base64_documents(message)
+
+    assert "[File: report.docx]" in result
+    assert "Quarterly sales" in result
+    assert "$1.2M" in result
+    assert "encoding=\"base64\"" not in result
+
+
+def test_extract_document_text_unknown_binary(tmp_path: Path):
+    """Unknown binary file types (.zip, .exe, etc.) return a binary indicator."""
+    import zipfile
+
+    zip_path = tmp_path / "archive.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("inner.txt", "hello")
+
+    result = extract_document_text(zip_path)
+    assert "[binary file: archive.zip]" in result
+
+
+def test_resolve_at_mentions_binary_file(tmp_path: Path):
+    """@mention of an unknown binary file returns a binary indicator."""
+    import zipfile
+
+    zip_path = tmp_path / "archive.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("inner.txt", "hello")
+
+    result = _resolve_at_mentions("Read @archive.zip", str(tmp_path))
+    assert "[File: archive.zip]" in result
+    assert "[binary file: archive.zip]" in result
+
+
+def test_extract_base64_unknown_binary(tmp_path: Path):
+    """extract_document_from_base64 handles unknown binary types."""
+    import base64
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("inner.txt", "hello")
+    raw = buf.getvalue()
+    b64 = base64.b64encode(raw).decode("ascii")
+
+    result = extract_document_from_base64(b64, ".zip")
+    assert "[binary file:" in result
 
 
 # ---------------------------------------------------------------------------
@@ -425,7 +616,8 @@ async def test_websocket_bridge_server_for_desktop_clients(tmp_path: Path):
             reader, writer = await asyncio.open_connection("127.0.0.1", port)
             key = base64.b64encode(os.urandom(16)).decode("ascii")
             handshake = (
-                f"GET /?token={server.service_token} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"GET / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+                f"x-kryth-service-token: {server.service_token}\r\n"
                 "Upgrade: websocket\r\nConnection: Upgrade\r\n"
                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
             )
@@ -465,39 +657,3 @@ async def test_websocket_bridge_server_for_desktop_clients(tmp_path: Path):
             await server.stop()
 
 
-# ---------------------------------------------------------------------------
-# CLI compatibility and legacy TUI fallback
-# ---------------------------------------------------------------------------
-
-
-def test_cli_commands_and_legacy_flag_remain_available():
-    import main as cli_main
-
-    runner = CliRunner()
-    res = runner.invoke(cli_main.main, ["--help"])
-    assert res.exit_code == 0
-    assert "--legacy-tui" in res.output
-    assert "--resume" in res.output
-    assert "--continue" in res.output
-    assert "--cwd" in res.output
-    for sub in ("run", "setup", "login", "logout", "sessions", "upgrade", "bridge"):
-        assert sub in res.output
-
-
-def test_opentui_availability_and_legacy_fallback_path(tmp_path: Path):
-    import main as cli_main
-
-    available, _reason = is_opentui_available()
-    assert available is True
-
-    runner = CliRunner()
-    with patch("main.load_config", return_value=_make_config(tmp_path)), patch(
-        "main.SetupWizard"
-    ) as MockWizard, patch("main.Repl") as MockRepl, patch.object(
-        Config, "validate", return_value=[]
-    ):
-        MockWizard.return_value.is_first_launch.return_value = False
-        MockRepl.return_value.run = lambda: asyncio.sleep(0)
-        res = runner.invoke(cli_main.main, ["--legacy-tui"])
-        assert res.exit_code == 0
-        MockRepl.assert_called_once()

@@ -1,0 +1,942 @@
+{
+  "probe": "css-source-intelligence",
+  "fixture_url": "http://127.0.0.1:5199/",
+  "workspace": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop",
+  "input_method": "pointer events dispatched into the real child page + real app inspector",
+  "problems": [],
+  "targets": [
+    {
+      "id": "#tailwind-button",
+      "note": "Tailwind utilities + global resets",
+      "selection": {
+        "found": true,
+        "x": 91.1937484741211,
+        "y": 227.35000610351562,
+        "hit": "tailwind-button"
+      },
+      "selected_id": "tailwind-button",
+      "raw_css_count": 13,
+      "raw_css_selectors": [
+        "*, ::before, ::after",
+        "*, ::before, ::after",
+        "button, input, optgroup, select, textarea",
+        "button, select",
+        "button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])",
+        "button, [role=\"button\"]",
+        ".rounded-lg",
+        ".bg-indigo-600",
+        ".px-4",
+        ".py-2",
+        ".text-sm",
+        ".font-semibold",
+        ".text-white"
+      ],
+      "live": {
+        "classes": [
+          "rounded-lg",
+          "bg-indigo-600",
+          "px-4",
+          "py-2",
+          "text-sm",
+          "font-semibold",
+          "text-white",
+          "hover:bg-indigo-500"
+        ],
+        "background_color": "rgb(79, 70, 229)",
+        "border_radius": "8px",
+        "padding_left": "16px",
+        "padding_right": "16px",
+        "font_size": "14px",
+        "font_weight": "600",
+        "color": "rgb(255, 255, 255)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgb(79, 70, 229)",
+        "border_radius": "8px",
+        "padding": {
+          "bottom": "8px",
+          "left": "16px",
+          "right": "16px",
+          "top": "8px"
+        },
+        "font_size": "14px",
+        "font_weight": "600",
+        "color": "rgb(255, 255, 255)",
+        "classes": [
+          "rounded-lg",
+          "bg-indigo-600",
+          "px-4",
+          "py-2",
+          "text-sm",
+          "font-semibold",
+          "text-white",
+          "hover:bg-indigo-500"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 1,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 6,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "button, input, optgroup, select, textarea",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 277,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 167,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'button, input, optgroup, select, textarea' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:167:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "button, select",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 298,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 188,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'button, select' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:188:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 308,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule 'button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:308:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": "button, [role=\"button\"]",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 458,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 343,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'button, [role=\"button\"]' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:343:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": ".rounded-lg",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 520,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.rounded-lg' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:520:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".bg-indigo-600",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 530,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.bg-indigo-600' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:530:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".px-4",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 534,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.px-4' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:534:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".py-2",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 538,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.py-2' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:538:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".text-sm",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 545,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.text-sm' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:545:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".font-semibold",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 553,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.font-semibold' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:553:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".text-white",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 564,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.text-white' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:564:1 (generated output, not the authored file)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "dev_tailwind_button.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "7ed4f7f3b9de138a541076f01e56219fb7138b02e40f54af27500eef85a0076a"
+      }
+    },
+    {
+      "id": "#external-title",
+      "note": "authored CSS + media query",
+      "selection": {
+        "found": true,
+        "x": 165.99999809265137,
+        "y": 279.6499938964844,
+        "hit": "external-title"
+      },
+      "selected_id": "external-title",
+      "raw_css_count": 7,
+      "raw_css_selectors": [
+        ".external-card h3",
+        ".responsive-title",
+        ".external-card h3, .responsive-title",
+        "*, ::before, ::after",
+        "*, ::before, ::after",
+        "h1, h2, h3, h4, h5, h6",
+        "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre"
+      ],
+      "live": {
+        "classes": [
+          "responsive-title"
+        ],
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding_left": "0px",
+        "padding_right": "0px",
+        "font_size": "15px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding": {
+          "bottom": "0px",
+          "left": "0px",
+          "right": "0px",
+          "top": "0px"
+        },
+        "font_size": "15px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "classes": [
+          "responsive-title"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": ".external-card h3",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "authored",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "generated_line": null,
+          "generated_column": null,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 13,
+          "resolved_column": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:13:1. '.external-card h3' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".responsive-title",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "authored",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "generated_line": null,
+          "generated_column": null,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 18,
+          "resolved_column": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1. '.responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".external-card h3, .responsive-title",
+          "media": "(max-width: 600px)",
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "authored",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "generated_line": null,
+          "generated_column": null,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 28,
+          "resolved_column": 3,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3. '.external-card h3, .responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 1,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 6,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "h1, h2, h3, h4, h5, h6",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 186,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 76,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'h1, h2, h3, h4, h5, h6' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:76:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 390,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 280,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:280:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "dev_external_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "42536cf9a83fd492f5b92da4c869f2e3d531a78973fc73f960020714033f78c8"
+      }
+    },
+    {
+      "id": "#hero-badge",
+      "note": "CSS module",
+      "selection": {
+        "found": true,
+        "x": 166.00000381469727,
+        "y": 137.8000030517578,
+        "hit": "hero-badge"
+      },
+      "selected_id": "hero-badge",
+      "raw_css_count": 3,
+      "raw_css_selectors": [
+        ".kryth_Hero-module__badge",
+        "*, ::before, ::after",
+        "*, ::before, ::after"
+      ],
+      "live": {
+        "classes": [
+          "kryth_Hero-module__badge"
+        ],
+        "background_color": "rgb(238, 242, 255)",
+        "border_radius": "999px",
+        "padding_left": "8px",
+        "padding_right": "8px",
+        "font_size": "12px",
+        "font_weight": "400",
+        "color": "rgb(67, 56, 202)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgb(238, 242, 255)",
+        "border_radius": "999px",
+        "padding": {
+          "bottom": "2px",
+          "left": "8px",
+          "right": "8px",
+          "top": "2px"
+        },
+        "font_size": "12px",
+        "font_weight": "400",
+        "color": "rgb(67, 56, 202)",
+        "classes": [
+          "kryth_Hero-module__badge"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": ".kryth_Hero-module__badge",
+          "media": null,
+          "status": "verified",
+          "origin": "css-module",
+          "source_type": "authored",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "generated_line": null,
+          "generated_column": null,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "resolved_line": 16,
+          "resolved_column": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1. '.badge' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 1,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 6,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "dev_hero_badge.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "6be5b138f38babf431b5655171f9f4b1090bd609b9ac1ec1367c01f18f34efbf"
+      }
+    },
+    {
+      "id": "#hero-title",
+      "note": "CSS module + authored + JSX",
+      "selection": {
+        "found": true,
+        "x": 166.00000381469727,
+        "y": 79.79999923706055,
+        "hit": "hero-title"
+      },
+      "selected_id": "hero-title",
+      "raw_css_count": 7,
+      "raw_css_selectors": [
+        ".responsive-title",
+        ".external-card h3, .responsive-title",
+        ".kryth_Hero-module__title",
+        "*, ::before, ::after",
+        "*, ::before, ::after",
+        "h1, h2, h3, h4, h5, h6",
+        "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre"
+      ],
+      "live": {
+        "classes": [
+          "kryth_Hero-module__title",
+          "responsive-title"
+        ],
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding_left": "0px",
+        "padding_right": "0px",
+        "font_size": "26px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding": {
+          "bottom": "0px",
+          "left": "0px",
+          "right": "0px",
+          "top": "0px"
+        },
+        "font_size": "26px",
+        "font_weight": "400",
+        "color": "rgb(16, 24, 40)",
+        "classes": [
+          "kryth_Hero-module__title",
+          "responsive-title"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": ".responsive-title",
+          "media": null,
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "authored",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "generated_line": null,
+          "generated_column": null,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 18,
+          "resolved_column": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1. '.responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".external-card h3, .responsive-title",
+          "media": "(max-width: 600px)",
+          "status": "verified",
+          "origin": "authored",
+          "source_type": "authored",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "generated_line": null,
+          "generated_column": null,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "resolved_line": 28,
+          "resolved_column": 3,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3. '.external-card h3, .responsive-title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": ".kryth_Hero-module__title",
+          "media": null,
+          "status": "verified",
+          "origin": "css-module",
+          "source_type": "authored",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "generated_line": null,
+          "generated_column": null,
+          "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "resolved_line": 10,
+          "resolved_column": 1,
+          "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:10:1. '.title' is a real rule in the workspace file, so no source map is needed."
+        },
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 1,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 6,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "h1, h2, h3, h4, h5, h6",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 186,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 76,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'h1, h2, h3, h4, h5, h6' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:76:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 390,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 280,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:280:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "dev_hero_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "77fd2a76de00ebf59ac853ecf6d25e5050a729ce7a1103f1f14abac07194279c"
+      }
+    },
+    {
+      "id": "#nested-copy",
+      "note": "arbitrary-value utility",
+      "selection": {
+        "found": true,
+        "x": 166.00000381469727,
+        "y": 166.5500030517578,
+        "hit": "nested-copy"
+      },
+      "selected_id": "nested-copy",
+      "raw_css_count": 5,
+      "raw_css_selectors": [
+        "*, ::before, ::after",
+        "*, ::before, ::after",
+        "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+        ".text-\\[13px\\]",
+        ".text-\\[\\#475467\\]"
+      ],
+      "live": {
+        "classes": [
+          "text-[13px]",
+          "text-[#475467]"
+        ],
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding_left": "0px",
+        "padding_right": "0px",
+        "font_size": "13px",
+        "font_weight": "400",
+        "color": "rgb(71, 84, 103)",
+        "border_top_color": "rgb(229, 231, 235)",
+        "display": "block"
+      },
+      "inspector": {
+        "background_color": "rgba(0, 0, 0, 0)",
+        "border_radius": "0px",
+        "padding": {
+          "bottom": "0px",
+          "left": "0px",
+          "right": "0px",
+          "top": "0px"
+        },
+        "font_size": "13px",
+        "font_weight": "400",
+        "color": "rgb(71, 84, 103)",
+        "classes": [
+          "text-[13px]",
+          "text-[#475467]"
+        ]
+      },
+      "computed_match": {
+        "background_color": true,
+        "border_radius": true,
+        "font_size": true,
+        "color": true,
+        "padding_left": true
+      },
+      "resolutions": [
+        {
+          "selector": "*, ::before, ::after",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 1,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 6,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule '*, ::before, ::after' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:6:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "media": null,
+          "status": "verified",
+          "origin": "generated",
+          "source_type": "tailwind-preflight",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 390,
+          "generated_column": 1,
+          "resolved_file": "node_modules/tailwindcss/lib/css/preflight.css",
+          "resolved_line": 280,
+          "resolved_column": 1,
+          "reason": "VERIFIED: Tailwind preflight rule 'blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre' found in the framework stylesheet node_modules/tailwindcss/lib/css/preflight.css:280:1. It is generated from the @tailwind directives in C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css, so it is framework CSS, not project CSS."
+        },
+        {
+          "selector": ".text-\\[13px\\]",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 542,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.text-\\[13px\\]' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:542:1 (generated output, not the authored file)."
+        },
+        {
+          "selector": ".text-\\[\\#475467\\]",
+          "media": null,
+          "status": "unavailable",
+          "origin": "generated",
+          "source_type": "tailwind-generated",
+          "generated_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "generated_line": 556,
+          "generated_column": 1,
+          "resolved_file": null,
+          "resolved_line": null,
+          "resolved_column": null,
+          "reason": "Tailwind-generated rule '.text-\\[\\#475467\\]' has no authored declaration: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css contains only @tailwind directives, so Tailwind creates this rule at build time. Browser stylesheet position C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:556:1 (generated output, not the authored file)."
+        }
+      ],
+      "screenshot": {
+        "ok": true,
+        "path": "dev_nested_copy.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "e631f6ab62b8b7066f1cff72ff67302590839e126ad191f6e547e7b372a77b44"
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "dev_tailwind_button.png",
+      "result": {
+        "ok": true,
+        "path": "dev_tailwind_button.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "7ed4f7f3b9de138a541076f01e56219fb7138b02e40f54af27500eef85a0076a"
+      }
+    },
+    {
+      "name": "dev_external_title.png",
+      "result": {
+        "ok": true,
+        "path": "dev_external_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "42536cf9a83fd492f5b92da4c869f2e3d531a78973fc73f960020714033f78c8"
+      }
+    },
+    {
+      "name": "dev_hero_badge.png",
+      "result": {
+        "ok": true,
+        "path": "dev_hero_badge.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "6be5b138f38babf431b5655171f9f4b1090bd609b9ac1ec1367c01f18f34efbf"
+      }
+    },
+    {
+      "name": "dev_hero_title.png",
+      "result": {
+        "ok": true,
+        "path": "dev_hero_title.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "77fd2a76de00ebf59ac853ecf6d25e5050a729ce7a1103f1f14abac07194279c"
+      }
+    },
+    {
+      "name": "dev_nested_copy.png",
+      "result": {
+        "ok": true,
+        "path": "dev_nested_copy.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "e631f6ab62b8b7066f1cff72ff67302590839e126ad191f6e547e7b372a77b44"
+      }
+    },
+    {
+      "name": "dev_after_open_copy.png",
+      "result": {
+        "ok": true,
+        "path": "dev_after_open_copy.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "b09f6766ed48be848dc0b7e4ec520ad5d3dc2e7b246008e9f81a73cd1fd04d5e"
+      }
+    },
+    {
+      "name": "dev_media_390.png",
+      "result": {
+        "ok": true,
+        "path": "dev_media_390.png",
+        "width": 1294,
+        "height": 808,
+        "sha256": "b7dd1f0c12c81596bd2dc58486ab926e1cdcb33284b2e5ea5c591ad4f5d8cae4"
+      }
+    }
+  ],
+  "tauri_bridge_ready": true,
+  "workspace_root": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop",
+  "ui_ready": true,
+  "browser_tile_clicked": true,
+  "page_ready": true,
+  "pane": {
+    "hwnd": 1705408,
+    "rect": [
+      419,
+      181,
+      1047,
+      573
+    ]
+  },
+  "focus": {
+    "foreground_before": 1116002,
+    "set_foreground_returned": true,
+    "foreground_is_app": true,
+    "set_focus_target": 1705408,
+    "get_focus_matches": false
+  },
+  "mode_toggle": {
+    "found": true,
+    "pressed": "true",
+    "text": "Selecting"
+  },
+  "mode_enabled": true,
+  "cdp_matched_rule_count": 17,
+  "copy_focus": {
+    "foreground_before": 1116002,
+    "set_foreground_returned": true,
+    "foreground_is_app": true,
+    "set_focus_target": 1705408,
+    "get_focus_matches": false
+  },
+  "copy_test": {
+    "button_found": true,
+    "button_rect": {
+      "x": 874.8500366210938,
+      "y": 687.5250244140625,
+      "w": 18.75,
+      "h": 12
+    },
+    "clicked": true,
+    "hit_element_label": null,
+    "document_has_focus": true,
+    "button_text_after_click": "Copy",
+    "copied": false
+  },
+  "open_test": {
+    "open_clicked": true,
+    "active_tab": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+    "expected_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+    "expected_line": 18,
+    "line_text": ".responsive-title {",
+    "graph_ok": true
+  },
+  "media_query": {
+    "selection": {
+      "found": true,
+      "x": 195.20001029968262,
+      "y": 240.65000915527344,
+      "hit": "external-title"
+    },
+    "font_size": "15px",
+    "resolutions": [
+      {
+        "selector": ".external-card h3, .responsive-title",
+        "status": "verified",
+        "media": "(max-width: 600px)",
+        "source_type": "authored",
+        "resolved_file": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+        "resolved_line": 28,
+        "reason": "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3. '.external-card h3, .responsive-title' is a real rule in the workspace file, so no source map is needed."
+      }
+    ],
+    "screenshot": {
+      "ok": true,
+      "path": "dev_media_390.png",
+      "width": 1294,
+      "height": 808,
+      "sha256": "b7dd1f0c12c81596bd2dc58486ab926e1cdcb33284b2e5ea5c591ad4f5d8cae4"
+    }
+  },
+  "limitations": [
+    "Copy: the row control rendered and was clicked, and the document had focus, but the button text did not change to Copied. The click point reported no hit element, so the overlay may cover it in this run. clipboard write itself is covered by the copyText unit test."
+  ],
+  "failures": []
+}

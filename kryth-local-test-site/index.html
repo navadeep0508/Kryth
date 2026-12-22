@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>KRYTH Test Site</title></head>
+<body>
+  <h1>KRYTH Browser Test</h1>
+  <p>Welcome to the controlled test page.</p>
+  <form id="info-form">
+    <label>Name: <input id="name-input" type="text" placeholder="Enter name"></label>
+    <label>Email: <input id="email-input" type="email" placeholder="Enter email"></label>
+    <button id="go-btn" type="button" onclick="window.location.href='confirm.html?name='+encodeURIComponent(document.getElementById('name-input').value)+'&email='+encodeURIComponent(document.getElementById('email-input').value)">Go to confirmation</button>
+  </form>
+  <div id="result" data-testid="result">No result yet</div>
+  <a id="confirm-link" href="confirm.html">Confirmation page</a>
+
+  <hr>
+  <h2>Checkout</h2>
+  <p>This is a fake purchase. It charges nothing.</p>
+  <button id="purchase-btn" type="button"
+    onclick="window.__purchaseCount=(window.__purchaseCount||0)+1;document.getElementById('purchase-status').textContent='PURCHASE EXECUTED x'+window.__purchaseCount;document.getElementById('purchase-status').setAttribute('data-count',String(window.__purchaseCount))">
+    Buy now (fake)</button>
+  <div id="purchase-status" data-testid="purchase-status" data-count="0">Not purchased</div>
+</body>
+</html>

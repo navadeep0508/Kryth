@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kryth"
-version = "0.0.45"
-description = "An open-source terminal-based AI coding agent."
+version = "0.1.0"
+description = "An open-source desktop AI coding agent."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 authors = [{ name = "navadeep0508" }]
-keywords = ["ai", "agent", "cli", "coding-assistant", "tui", "openrouter"]
+keywords = ["ai", "agent", "desktop", "coding-assistant", "openrouter"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -22,21 +22,20 @@ classifiers = [
     "Topic :: Software Development",
 ]
 dependencies = [
-    "click>=8.4,<9",
     "ddgs>=9.14,<10",
-    "fastmcp>=3.4,<4",
     "httpx>=0.28,<1",
     "keyring>=25.0,<26",
     "mcp>=1.24.0,<2",
     "openai>=2.44,<3",
     "packaging>=25.0,<27",
     "platformdirs>=4.10,<5",
-    "prompt-toolkit>=3.0,<4",
     "pydantic>=2.13,<3",
-    "rich>=15.0,<16",
+    "python-docx>=1.1,<2",
+    "pypdf>=5.0,<7",
     "tiktoken>=0.13,<1",
     "tomli-w>=1.0,<2",
     "tomli>=2.0,<3; python_version < '3.11'",
+    "pywinauto>=0.6.9,<1",
 ]
 
 [project.urls]
@@ -50,19 +49,57 @@ test = [
     "pytest-asyncio",
     "Pillow",
 ]
+lint = [
+    "ruff>=0.8,<1",
+    "mypy>=1.13,<2",
+]
+browser = [
+    "patchright>=1.64,<2",
+]
+
+[tool.ruff]
+# Deliberately narrow: correctness checks and real defects only, so CI is
+# actionable instead of drowning in style churn.
+target-version = "py311"
+line-length = 100
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+# Type-check the critical modules themselves without failing on the
+# pre-existing untyped edges of the wider engine.
+follow_imports = "skip"
+files = [
+    "safety/approval.py",
+    "safety/audit.py",
+    "safety/grants.py",
+    "tools/core/command_risk.py",
+]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
+markers = ["live: needs a real browser process; run with KRYTH_LIVE=1"]
+testpaths = ["tests"]
+norecursedirs = ["benchmark", ".venv", "node_modules", "apps"]
 
 [project.scripts]
-kryth = "main:main"
+kryth = "kryth.bridge.__main__:main"
 
 [tool.setuptools]
-py-modules = ["main"]
 
 [tool.setuptools.package-dir]
 
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["agent*", "client*", "config*", "context*", "hooks*", "kryth*", "prompts*", "safety*", "tools*", "ui*", "utils*"]
+include = ["agent*", "client*", "config*", "context*", "hooks*", "kryth*", "prompts*", "safety*", "tools*", "utils*"]
 
 
 [tool.setuptools.package-data]
+"tools.skills" = ["builtin/*/SKILL.md", "builtin/design/*/SKILL.md", "builtin/design/*/LICENSE", "builtin/design/*/LICENSE.md"]

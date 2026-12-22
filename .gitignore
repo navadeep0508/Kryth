@@ -1,5 +1,13 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
+*.pyc
+*.pyo
+*.db
+bridge.discovery.json
+bridge.lock
+.kryth/
+.kryth_worktrees/
+shadow_git/
 *.py[cod]
 *$py.class
 
@@ -77,7 +85,21 @@ uv.lock
 .kryth/
 hook.log
 
-# Node / Bun / TUI
+# Node / Bun / Tauri Desktop
 node_modules/
 tui/dist/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
+release/
 
+# Logs & temporary debug dumps
+*.log
+fsck.txt
+objects.txt
+e2e_events.json
+
+# Windows OS metadata
+Thumbs.db
+
+# Editor scratch copies (never commit)
+*.tmpc

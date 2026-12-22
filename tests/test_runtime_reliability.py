@@ -951,4 +951,118 @@ class TestContinuationAndToolFixes:
         assert "Code integrity check failed:" in first_line
         assert len(first_line) > len("Code integrity check failed:") + 5
 
+    @pytest.mark.asyncio
+    async def test_glob_runs_off_event_loop_and_caps_results(self, tmp_path):
+        import asyncio
+        from config.config import Config
+        from tools.base import ToolInvocation
+        from tools.core.glob import GlobTool
+
+        for idx in range(1005):
+            (tmp_path / f"file_{idx:04d}.txt").write_text("ok", encoding="utf-8")
+
+        heartbeat_ticks = 0
+
+        async def _heartbeat():
+            nonlocal heartbeat_ticks
+            for _ in range(3):
+                await asyncio.sleep(0)
+                heartbeat_ticks += 1
+
+        tool = GlobTool(Config(cwd=tmp_path))
+        result, _ = await asyncio.gather(
+            tool.execute(ToolInvocation(params={"pattern": "*.txt", "path": "."}, cwd=tmp_path)),
+            _heartbeat(),
+        )
+        assert result.success
+        assert heartbeat_ticks == 3
+        assert result.metadata["matches"] == 1000
+        assert result.metadata["truncated"] is True
+        assert "...(limited to 1000 results)" in result.output
+
+    @pytest.mark.asyncio
+    async def test_shell_execute_completes_promptly_when_grandchild_holds_pipe(self, tmp_path):
+        import asyncio
+        import os
+        import subprocess
+        import sys
+        import time
+        from tools.core.shells import ShellType, select_shell
+
+        pid_file = tmp_path / "grandchild.pid"
+        helper = tmp_path / "spawn_child.py"
+        helper.write_text(
+            "import pathlib, subprocess, sys\n"
+            f"p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(6)'], "
+            "stdout=sys.stdout, stderr=sys.stderr, stdin=subprocess.DEVNULL)\n"
+            f"pathlib.Path({str(pid_file)!r}).write_text(str(p.pid), encoding='utf-8')\n"
+            "print('installed-ok', flush=True)\n",
+            encoding="utf-8",
+        )
+
+        preferred = ShellType.POWERSHELL if sys.platform == "win32" else ShellType.LINUX_BASH
+        shell = select_shell(preferred=preferred, cwd=tmp_path)
+        run_cmd = f"& '{sys.executable}' '{helper}'" if sys.platform == "win32" else f'"{sys.executable}" "{helper}"'
+        started = time.monotonic()
+        try:
+            result = await shell.execute(
+                run_cmd,
+                cwd=tmp_path,
+                timeout=8,
+            )
+            elapsed = time.monotonic() - started
+            assert result.timed_out is False
+            assert result.success is True
+            assert "installed-ok" in result.output
+            assert elapsed < 3.5, f"Shell stalled waiting on grandchild pipe: {elapsed:.2f}s"
+        finally:
+            if pid_file.exists():
+                try:
+                    gpid = int(pid_file.read_text(encoding="utf-8").strip())
+                    if sys.platform == "win32":
+                        subprocess.run(
+                            ["taskkill.exe", "/PID", str(gpid), "/T", "/F"],
+                            capture_output=True,
+                            check=False,
+                        )
+                    else:
+                        os.kill(gpid, 9)
+                except Exception:
+                    pass
+
+    def test_bash_env_and_timeout_resolution_for_installs(self, tmp_path):
+        from config.config import Config
+        from tools.core.bash import BashTool, resolve_bash_timeout
+        from tools.registry import ToolRegistry
+
+        cfg = Config(cwd=tmp_path)
+        tool = BashTool(cfg)
+        env = tool._build_environment()
+        assert env["CI"] == "true"
+        assert env["npm_config_yes"] == "true"
+        assert env["npm_config_fund"] == "false"
+        assert env["npm_config_audit"] == "false"
+        assert env["npm_config_update_notifier"] == "false"
+
+        assert resolve_bash_timeout("npm install clsx", None, 120.0) >= 240.0
+        assert resolve_bash_timeout("npm install clsx", 45, 120.0) == 45.0
+        assert resolve_bash_timeout("npm install clsx", None, 0.1) == 0.1
+
+        registry = ToolRegistry(cfg)
+        registry.register(tool)
+        assert registry._tool_timeout(tool, {"command": "npm install clsx"}) >= 245.0
+        assert registry._tool_timeout(tool, {"command": "echo hi", "timeout": 30}) == 35.0
+
+    def test_loop_detector_marks_repeated_timeout_without_rollback(self):
+        from context.loop_detector import LoopDetector
+
+        detector = LoopDetector()
+        for _ in range(3):
+            detector.record_outcome(False, "Command timed out after 120s", timed_out=True)
+
+        status = detector.inspect()
+        assert status.level == "circuit_breaker"
+        assert status.reason == "repeated_timeout"
+        assert "preserved" in status.message.lower()
+
 

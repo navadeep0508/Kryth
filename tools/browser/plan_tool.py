@@ -179,6 +179,7 @@ class BrowserExecutePlanTool(Tool):
             plan_approved=plan_approved,
             approved_plan_hash=approved_plan_hash,
             timeout_sec=float(getattr(self.config.browser, "connection_timeout", 30.0)),
+            task_id=getattr(invocation, "task_id", None),
         )
 
         step_list = res.step_outputs or []

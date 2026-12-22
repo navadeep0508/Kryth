@@ -86,6 +86,7 @@ def _run_cli_sync(args: list[str], timeout: float = 15.0) -> tuple[int, str, str
             errors="replace",
             timeout=timeout,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return proc.returncode, proc.stdout or "", proc.stderr or ""
     except subprocess.TimeoutExpired:
@@ -360,12 +361,17 @@ class BrowserManager:
         elif status.readiness == ExtensionReadiness.DISABLED:
             lines.append(f"1. Open {ext_url} and enable the KRYTH Browser extension.")
         else:
-            lines.append(f"1. Open {browser_name} and navigate to {ext_url}.")
-            lines.append("2. Enable Developer mode.")
+            store_url = (
+                getattr(self.config.browser, "edge_store_url", "")
+                or "https://microsoftedge.microsoft.com/addons/detail/kryth-browser/pdingipfcgbejbhdkobcfmdmdfblehan"
+            ).strip()
+            lines.append(
+                f"1. Install KRYTH Browser from Microsoft Edge Add-ons: {store_url}"
+            )
             if ext_path is not None:
-                lines.append(f"3. Click 'Load unpacked' and select: {ext_path}")
-            else:
-                lines.append("3. Click 'Load unpacked' and select the KRYTH Browser extension folder.")
+                lines.append(
+                    f"   (Or load unpacked in {browser_name} via {ext_url} -> Developer mode -> {ext_path})"
+                )
         lines.append("4. Open the KRYTH Browser extension popup and complete pairing with the local daemon.")
         lines.append("5. Reply once paired to continue your task.")
         return "\n".join(lines)
@@ -410,6 +416,7 @@ class BrowserManager:
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
                         stdin=subprocess.DEVNULL,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                     )
                     self._owns_daemon = True
                 except OSError:
@@ -493,6 +500,25 @@ class BrowserManager:
                     state=BrowserState.ERROR,
                     error="KRYTH Browser is disabled in configuration.",
                 )
+
+            existing_client = self.mcp_manager.get_client(BROWSER_MCP_SERVER_NAME)
+            if (
+                not require_extension
+                and self.state == BrowserState.READY
+                and existing_client is not None
+                and existing_client.status == MCPServerStatus.CONNECTED
+                and self._registered_tool_names
+            ):
+                # Cached readiness still depends on the daemon; recover it if needed.
+                if await self.ensure_daemon():
+                    return BrowserSetupResult(
+                        ready=True,
+                        state=BrowserState.READY,
+                        version=self._installed.version if self._installed else None,
+                        binary_path=self._installed.path if self._installed else None,
+                        registered_tools=list(self._registered_tool_names),
+                        message=f"Browser connected ({len(self._registered_tool_names)} tools ready).",
+                    )
 
             try:
                 installed = await asyncio.to_thread(

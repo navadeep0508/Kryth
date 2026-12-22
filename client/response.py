@@ -77,13 +77,13 @@ class ToolResultMessage:
             'content': self.content
         }
 
-def parse_tool_call_arguments(arguments_str: str) -> dict[str, Any]:
-    if not arguments_str:
-        return {}
-    
-    try:
-        return json.loads(arguments_str)
-    except json.JSONDecodeError:
-        return {
-            'raw_arguments': arguments_str
-        }
+def parse_tool_call_arguments(arguments_str: Any) -> dict[str, Any]:
+    """Parse tool arguments tolerantly; see agent.harness.tool_arguments.
+
+    A malformed payload never raises. It comes back with a structured error
+    marker so the agent loop can return a validation error the model fixes on
+    its next turn.
+    """
+    from agent.harness.tool_arguments import parse_tool_arguments
+
+    return parse_tool_arguments(arguments_str).arguments

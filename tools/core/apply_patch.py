@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import Callable
 
 from pydantic import BaseModel, Field
 
@@ -89,6 +90,247 @@ class ApplyPatchParams(BaseModel):
     )
 
 
+# Module-level, pure patch-parsing logic.
+#
+# Extracted from ApplyPatchTool so it can be exercised (and reimplemented) without
+# an instance and without touching the filesystem: path resolution is delegated to
+# the injected `resolver` callable rather than to resolve_path.
+
+_PATCH_START = re.compile(r"^\*\*\*\s*Begin\s+Patch\s*$", re.IGNORECASE)
+_PATCH_END = re.compile(r"^\*\*\*\s*End\s+Patch\s*$", re.IGNORECASE)
+_UPDATE_FILE = re.compile(r"^\*\*\*\s*Update\s+File:\s*(.+)$", re.IGNORECASE)
+_CREATE_FILE = re.compile(r"^\*\*\*\s*Create\s+File:\s*(.+)$", re.IGNORECASE)
+_DELETE_FILE = re.compile(r"^\*\*\*\s*Delete\s+File:\s*(.+)$", re.IGNORECASE)
+_RENAME_FILE = re.compile(r"^\*\*\*\s*Rename\s+File:\s*(.+?)\s*->\s*(.+)$", re.IGNORECASE)
+
+_SEARCH_START = re.compile(r"^<{7}\s*SEARCH\s*$")
+_SEPARATOR = re.compile(r"^={7}\s*$")
+_REPLACE_END = re.compile(r"^>{7}\s*REPLACE\s*$")
+
+
+def _is_directive(stripped: str) -> bool:
+    return bool(
+        _UPDATE_FILE.match(stripped)
+        or _CREATE_FILE.match(stripped)
+        or _DELETE_FILE.match(stripped)
+        or _RENAME_FILE.match(stripped)
+        or _PATCH_END.match(stripped)
+        or _PATCH_START.match(stripped)
+    )
+
+
+def _nearest_matching_lines(search: str, content: str, limit: int = 3) -> list[tuple[int, str]]:
+    """Return up to `limit` lines in `content` whose text contains the first
+    search token, mirroring EditTool's actionable no-match hint."""
+    lines = content.splitlines()
+    terms = search.split()[:5]
+    first_term = terms[0] if terms else ""
+    matches: list[tuple[int, str]] = []
+    if not first_term:
+        return matches
+    for i, line in enumerate(lines, 1):
+        if first_term in line:
+            matches.append((i, line.strip()[:80]))
+            if len(matches) >= limit:
+                break
+    return matches
+
+
+def _resolve(
+    cwd: Path,
+    raw: str,
+    resolver: Callable[[str], Path],
+) -> tuple[Path | None, str | None]:
+    text = raw.strip()
+    try:
+        return resolver(text), None
+    except ValueError as e:
+        return None, str(e)
+
+
+def _read_until_next_operation(
+    lines: list[str],
+    start: int,
+) -> tuple[str, int]:
+    """Read content until the next operation directive."""
+    content_lines = []
+    i = start
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        if (
+            _UPDATE_FILE.match(stripped)
+            or _CREATE_FILE.match(stripped)
+            or _DELETE_FILE.match(stripped)
+            or _RENAME_FILE.match(stripped)
+            or _PATCH_END.match(stripped)
+        ):
+            break
+        content_lines.append(line)
+        i += 1
+    while content_lines and not content_lines[-1].strip():
+        content_lines.pop()
+    if not content_lines:
+        return "", i
+    return "\n".join(content_lines) + "\n", i
+
+
+def _parse_update(
+    lines: list[str],
+    start: int,
+    path: str,
+) -> tuple[list[tuple[str, str]] | None, int, str | None]:
+    """Parse one or more search/replace blocks belonging to an update.
+
+    Plain data in and out (no Path, no dataclasses) so it can be recorded and
+    reimplemented without touching the filesystem.
+    """
+    hunks: list[tuple[str, str]] = []
+    i = start
+    while i < len(lines):
+        stripped = lines[i].strip()
+        if _is_directive(stripped):
+            break
+        if not stripped:
+            i += 1
+            continue
+        if not _SEARCH_START.match(stripped):
+            if hunks:
+                break
+            # Tolerate prose between the header and the first block.
+            i += 1
+            continue
+        i += 1
+        search_lines: list[str] = []
+        while i < len(lines) and not _SEPARATOR.match(lines[i].strip()):
+            if _is_directive(lines[i].strip()):
+                return None, i, f"Missing ======= separator for {path}"
+            search_lines.append(lines[i])
+            i += 1
+        if i >= len(lines):
+            return None, i, f"Missing ======= separator for {path}"
+        i += 1
+        replace_lines: list[str] = []
+        while i < len(lines) and not _REPLACE_END.match(lines[i].strip()):
+            if _is_directive(lines[i].strip()):
+                return None, i, f"Missing >>>>>>> REPLACE for {path}"
+            replace_lines.append(lines[i])
+            i += 1
+        if i >= len(lines):
+            return None, i, f"Missing >>>>>>> REPLACE for {path}"
+        i += 1
+        hunks.append(
+            (
+                "\n".join(search_lines),
+                "\n".join(replace_lines),
+            )
+        )
+    if not hunks:
+        return None, i, f"Missing <<<<<<< SEARCH for {path}"
+    return (hunks, i, None)
+
+
+def parse_patch(
+    patch_text: str,
+    cwd: Path,
+    resolver: Callable[[str], Path],
+) -> ParsedPatch:
+    """Parse a patch string into operations, without any filesystem I/O.
+
+    Path resolution is delegated to `resolver`, so this function is pure with
+    respect to the filesystem and can be imported from any working directory.
+    """
+    operations: list[PatchOperation] = []
+    errors: list[str] = []
+
+    lines = patch_text.splitlines()
+    i = 0
+    while i < len(lines):
+        if _PATCH_START.match(lines[i].strip()):
+            i += 1
+            break
+        i += 1
+    else:
+        i = 0
+
+    while i < len(lines):
+        line = lines[i].strip()
+
+        if _PATCH_END.match(line):
+            break
+
+        if not line:
+            i += 1
+            continue
+
+        if match := _UPDATE_FILE.match(line):
+            path, err = _resolve(cwd, match.group(1), resolver)
+            i += 1
+            path_str = str(path) if path is not None else match.group(1)
+            op, i, parse_err = _parse_update(lines, i, path_str)
+            if err:
+                errors.append(err)
+            elif parse_err:
+                errors.append(parse_err)
+            elif op is not None:
+                hunks = [PatchHunk(search=s, replace=r) for s, r in op]
+                operations.append(
+                    PatchOperation(
+                        action=PatchAction.UPDATE,
+                        path=Path(path_str),
+                        hunks=hunks,
+                    )
+                )
+
+        elif match := _CREATE_FILE.match(line):
+            path, err = _resolve(cwd, match.group(1), resolver)
+            i += 1
+            content, i = _read_until_next_operation(lines, i)
+            if err:
+                errors.append(err)
+            elif path:
+                operations.append(
+                    PatchOperation(
+                        action=PatchAction.CREATE,
+                        path=path,
+                        content=content,
+                    )
+                )
+
+        elif match := _DELETE_FILE.match(line):
+            path, err = _resolve(cwd, match.group(1), resolver)
+            if err:
+                errors.append(err)
+            elif path:
+                operations.append(
+                    PatchOperation(
+                        action=PatchAction.DELETE,
+                        path=path,
+                    )
+                )
+            i += 1
+
+        elif match := _RENAME_FILE.match(line):
+            old_path, old_err = _resolve(cwd, match.group(1), resolver)
+            new_path, new_err = _resolve(cwd, match.group(2), resolver)
+            if old_err or new_err:
+                errors.append(old_err or new_err or "")
+            elif old_path and new_path:
+                operations.append(
+                    PatchOperation(
+                        action=PatchAction.RENAME,
+                        path=new_path,
+                        move_path=old_path,
+                    )
+                )
+            i += 1
+
+        else:
+            i += 1
+
+    return ParsedPatch(operations=operations, errors=errors)
+
+
 class ApplyPatchTool(Tool):
     """
     Supports a simple patch format:
@@ -158,95 +400,29 @@ class ApplyPatchTool(Tool):
             or self.PATCH_START.match(stripped)
         )
 
-    def _resolve(self, cwd: Path, raw: str) -> tuple[Path | None, str | None]:
+    def _resolve(
+        self,
+        cwd: Path,
+        raw: str,
+        resolver: Callable[[str], Path] | None = None,
+    ) -> tuple[Path | None, str | None]:
+        text = raw.strip()
         try:
-            return resolve_path(cwd, raw.strip()), None
+            if resolver is not None:
+                return resolver(text), None
+            return resolve_path(cwd, text), None
         except ValueError as e:
             return None, str(e)
 
-    def _parse_patch(self, patch_text: str, cwd: Path) -> ParsedPatch:
-        operations: list[PatchOperation] = []
-        errors: list[str] = []
-
-        lines = patch_text.splitlines()
-        i = 0
-
-        while i < len(lines):
-            if self.PATCH_START.match(lines[i].strip()):
-                i += 1
-                break
-            i += 1
-        else:
-            i = 0
-
-        while i < len(lines):
-            line = lines[i].strip()
-
-            if self.PATCH_END.match(line):
-                break
-
-            if not line:
-                i += 1
-                continue
-
-            if match := self.UPDATE_FILE.match(line):
-                path, err = self._resolve(cwd, match.group(1))
-                i += 1
-                op, i, parse_err = self._parse_update(lines, i, path or Path(match.group(1)))
-                if err:
-                    errors.append(err)
-                elif parse_err:
-                    errors.append(parse_err)
-                elif op:
-                    operations.append(op)
-
-            elif match := self.CREATE_FILE.match(line):
-                path, err = self._resolve(cwd, match.group(1))
-                i += 1
-                content, i = self._read_until_next_operation(lines, i)
-                if err:
-                    errors.append(err)
-                elif path:
-                    operations.append(
-                        PatchOperation(
-                            action=PatchAction.CREATE,
-                            path=path,
-                            content=content,
-                        )
-                    )
-
-            elif match := self.DELETE_FILE.match(line):
-                path, err = self._resolve(cwd, match.group(1))
-                if err:
-                    errors.append(err)
-                elif path:
-                    operations.append(
-                        PatchOperation(
-                            action=PatchAction.DELETE,
-                            path=path,
-                        )
-                    )
-                i += 1
-
-            elif match := self.RENAME_FILE.match(line):
-                old_path, old_err = self._resolve(cwd, match.group(1))
-                new_path, new_err = self._resolve(cwd, match.group(2))
-                if old_err or new_err:
-                    errors.append(old_err or new_err or "")
-                elif old_path and new_path:
-                    operations.append(
-                        PatchOperation(
-                            action=PatchAction.RENAME,
-                            path=new_path,
-                            move_path=old_path,
-                        )
-                    )
-                i += 1
-
-            else:
-                i += 1
-
-        return ParsedPatch(operations=operations, errors=errors)
+    def _parse_patch(
+        self,
+        patch_text: str,
+        cwd: Path,
+        resolver: Callable[[str], Path] | None = None,
+    ) -> ParsedPatch:
+        if resolver is None:
+            resolver = lambda text: resolve_path(cwd, text)
+        return parse_patch(patch_text, cwd, resolver)
 
     def _parse_update(
         self,
@@ -420,10 +596,22 @@ class ApplyPatchTool(Tool):
                     occurrences = new_content.count(hunk.search)
 
                     if occurrences == 0:
-                        errors.append(
+                        message = (
                             f"{hunk_label}: search content not found. "
                             "It must match exactly, including whitespace and indentation."
                         )
+                        partial = _nearest_matching_lines(hunk.search, new_content)
+                        if partial:
+                            message += "\nPossible similar lines:"
+                            for line_num, preview in partial:
+                                message += f"\n  Line {line_num}: {preview}"
+                            message += "\nMake sure search text matches exactly (including whitespace and indentation)."
+                        else:
+                            message += (
+                                "\nTry re-reading the file and matching exact text, including "
+                                "whitespace and indentation."
+                            )
+                        errors.append(message)
                         failed = True
                         break
 
@@ -510,6 +698,30 @@ class ApplyPatchTool(Tool):
 
         return planned, errors
 
+    def target_paths(self, invocation: ToolInvocation) -> list[Path]:
+        """Paths the patch touches, resolved without the workspace boundary.
+
+        The registry needs the concrete targets before the patch runs so an
+        out-of-workspace path can be routed through the ApprovalManager.
+        """
+        try:
+            params = ApplyPatchParams(**invocation.params)
+        except Exception:
+            return []
+
+        from utils.paths import resolve_unrestricted_path
+
+        def _unrestricted(text: str) -> Path:
+            return resolve_unrestricted_path(invocation.cwd, text)
+
+        parsed = self._parse_patch(params.patch, invocation.cwd, _unrestricted)
+        paths: list[Path] = []
+        for op in parsed.operations:
+            paths.append(op.path)
+            if op.move_path:
+                paths.append(op.move_path)
+        return paths
+
     async def get_confirmation(
         self,
         invocation: ToolInvocation,
@@ -519,7 +731,7 @@ class ApplyPatchTool(Tool):
         except Exception:
             return None
 
-        parsed = self._parse_patch(params.patch, invocation.cwd)
+        parsed = self._parse_patch(params.patch, invocation.cwd, invocation.resolve_path)
 
         if parsed.errors or not parsed.operations:
             return None
@@ -557,7 +769,7 @@ class ApplyPatchTool(Tool):
         except Exception as e:
             return ToolResult.error_result(f"Invalid parameters: {e}")
 
-        parsed = self._parse_patch(params.patch, invocation.cwd)
+        parsed = self._parse_patch(params.patch, invocation.cwd, invocation.resolve_path)
 
         if parsed.errors:
             return ToolResult.error_result(
@@ -618,6 +830,18 @@ class ApplyPatchTool(Tool):
         if len(paths) == 1:
             # The renderers use this to pick syntax highlighting for the diff.
             metadata["path"] = next(iter(paths))
+        if diffs:
+            metadata["file_diffs"] = [
+                {
+                    "path": str(d.path),
+                    "diff": d.create_diff(),
+                    "is_new_file": bool(d.is_new_file),
+                    "is_deletion": bool(d.is_deletion),
+                    "original_content": d.old_content,
+                    "modified_content": d.new_content,
+                }
+                for d in diffs
+            ]
 
         return ToolResult.success_result(
             f"Applied patch with {len(applied)} operation(s):\n"
@@ -643,3 +867,22 @@ class ApplyPatchTool(Tool):
         elif op.action == PatchAction.RENAME and op.move_path:
             ensure_parent_dir(op.path)
             op.move_path.rename(op.path)
+
+# >>> fast-anything: tools.core.apply_patch._parse_update >>>
+# Uses the verified Rust port. FAST_ANYTHING_DISABLE=1 runs the Python above instead.
+# Undo with:  fast-anything disable tools.core.apply_patch._parse_update
+def _fast_anything_load():
+    import os, sys
+    if os.environ.get("FAST_ANYTHING_DISABLE"):
+        return None
+    lib = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.fast/lib"))
+    if lib not in sys.path:
+        sys.path.append(lib)
+    try:
+        from fa_tools_core_apply_patch__parse_update import _parse_update
+    except ImportError:
+        return None
+    return _parse_update
+_parse_update = _fast_anything_load() or _parse_update
+del _fast_anything_load
+# <<< fast-anything: tools.core.apply_patch._parse_update <<<

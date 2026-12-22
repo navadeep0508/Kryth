@@ -7,6 +7,7 @@ and list persistent terminal sessions for long-running processes like dev server
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,11 @@ from tools.core.persistent_terminal import (
     get_terminal_manager,
 )
 from tools.core.shells import select_shell, validate_command_shell, ShellMismatchError
+from utils.paths import (
+    is_managed_global_path,
+    is_within,
+    resolve_unrestricted_path,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -31,38 +37,115 @@ class TerminalStartParams(BaseModel):
     cwd: str | None = Field(None, description="Working directory (defaults to current)")
     auto_restart: bool = Field(False, description="Auto-restart if the process exits")
     max_restarts: int = Field(3, ge=0, le=10, description="Max restart attempts")
-    startup_timeout: float = Field(30.0, ge=1, le=300, description="Seconds to wait for startup evidence")
+    startup_timeout: float = Field(30.0, ge=0.2, le=300, description="Max seconds budget for brief initial spawn/listen probe")
+    detach: bool = Field(True, description="Detach and return immediately once spawned/listening without blocking")
 
 
 class TerminalStartTool(Tool):
     name = "terminal_start"
     kind = ToolKind.BASH
-    description = "Start a persistent terminal session for a long-running command (e.g., dev server)."
+    description = "Start a detached persistent terminal session for a long-running command (e.g., dev server) and return once spawned/listening."
 
     schema = TerminalStartParams
 
+    def target_paths(self, invocation: ToolInvocation) -> list[Path]:
+        """The directory this terminal would run in (for boundary approval)."""
+
+        raw = (invocation.params or {}).get("cwd")
+        if isinstance(raw, str) and raw.strip():
+            return [resolve_unrestricted_path(invocation.cwd, raw)]
+        return []
+
     async def get_confirmation(self, invocation: ToolInvocation) -> ToolConfirmation | None:
-        from ui.components.terminal_approval import classify_risk, detect_shell
+        from safety.approval import is_credential_path
+        from tools.core.command_risk import assess_command, detect_shell
 
         params = TerminalStartParams(**invocation.params)
-        risk_level = classify_risk(params.command)
-        shell_type = detect_shell(params.command, invocation.cwd)
+        assessment_cwd = (
+            resolve_unrestricted_path(invocation.cwd, params.cwd)
+            if params.cwd
+            else Path(invocation.cwd)
+        )
+        assessment = assess_command(params.command, assessment_cwd)
+        shell_type = detect_shell(params.command, assessment_cwd)
+
+        # The approval layer only protects paths it is told about. A terminal
+        # command that redirects into, deletes, or reads a credential file must
+        # reach the same gates the bash tool does.
+        affected_paths: list[Path] = []
+        for path in [*assessment.targets, *assessment.redirections]:
+            if path not in affected_paths:
+                affected_paths.append(path)
+        for path in assessment.referenced:
+            if path not in affected_paths and is_credential_path(path):
+                affected_paths.append(path)
+        dangerous = assessment.is_destructive or any(
+            is_credential_path(path) for path in affected_paths
+        )
+
         return ToolConfirmation(
             tool_name=self.name,
             params=invocation.params,
             description=f"Start terminal: {params.command}",
             command=params.command,
-            is_dangerous=False,
-            risk_level=risk_level.value,
-            shell_type=shell_type.value,
+            is_dangerous=dangerous,
+            risk_level=assessment.risk.value,
+            shell_type=shell_type,
+            affected_paths=affected_paths,
         )
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = TerminalStartParams(**invocation.params)
 
-        cwd = Path(params.cwd) if params.cwd else invocation.cwd
-        if not cwd.is_absolute():
-            cwd = invocation.cwd / cwd
+        # Hard safety floor: a CRITICAL command never starts a terminal,
+        # regardless of approval policy.
+        from tools.core.command_risk import assess_command, protection_reason
+
+        assessment_cwd = (
+            resolve_unrestricted_path(invocation.cwd, params.cwd)
+            if params.cwd
+            else Path(invocation.cwd)
+        )
+        if assess_command(params.command, assessment_cwd).denied:
+            return ToolResult.error_result(
+                protection_reason(params.command, assessment_cwd)
+                or f"Command blocked: {params.command}",
+                metadata={
+                    "blocked": True,
+                    "denied": True,
+                    "error_category": "PERMISSION_DENIED",
+                    "error_retryable": False,
+                },
+            )
+
+        cwd = (
+            resolve_unrestricted_path(invocation.cwd, params.cwd)
+            if params.cwd
+            else Path(invocation.cwd)
+        )
+        try:
+            cwd = cwd.resolve()
+        except (OSError, RuntimeError):
+            pass
+
+        # The same workspace boundary the file and bash tools use applies to
+        # a persistent terminal too.
+        permitted = (
+            is_within(cwd, invocation.cwd)
+            or is_managed_global_path(cwd)
+            or cwd in invocation.approved_outside_paths
+        )
+        if not permitted:
+            return ToolResult.error_result(
+                f"Working directory is outside the workspace: {cwd}. "
+                "Pass cwd explicitly so it can be approved.",
+                metadata={
+                    "error_category": "INVALID_PATH",
+                    "error_retryable": False,
+                    "outside_workspace": True,
+                },
+            )
+
         if not cwd.exists() or not cwd.is_dir():
             return ToolResult.error_result(f"Working directory doesn't exist: {cwd}")
 
@@ -89,13 +172,24 @@ class TerminalStartTool(Tool):
             shell_type=shell.info.type.value,
             auto_restart=params.auto_restart,
             startup_timeout=params.startup_timeout,
+            detach=params.detach,
         )
         terminal.session.max_restarts = params.max_restarts
 
-        success = await terminal.start()
+        try:
+            success = await terminal.start(wait_for_startup=True)
+        except asyncio.CancelledError:
+            try:
+                await terminal.stop(timeout=3.0)
+            finally:
+                raise
         if not success:
+            tail = "".join(terminal.output[-15:]).strip()
+            msg = f"Failed to start terminal session '{name}'"
+            if tail:
+                msg += f":\n{tail}"
             return ToolResult.error_result(
-                f"Failed to start terminal session '{name}'",
+                msg,
                 metadata=terminal.get_status_info(),
             )
 
@@ -133,6 +227,9 @@ class TerminalStatusTool(Tool):
     description = "Check the status of a persistent terminal session."
 
     schema = TerminalStatusParams
+
+    def is_mutating(self, params: dict[str, Any]) -> bool:
+        return False
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = TerminalStatusParams(**invocation.params)
@@ -178,6 +275,9 @@ class TerminalLogsTool(Tool):
     description = "View recent output from a persistent terminal session."
 
     schema = TerminalLogsParams
+
+    def is_mutating(self, params: dict[str, Any]) -> bool:
+        return False
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = TerminalLogsParams(**invocation.params)
@@ -254,7 +354,7 @@ class TerminalInputTool(Tool):
 
 class TerminalStopParams(BaseModel):
     name: str = Field(..., description="Name of the terminal session")
-    timeout: float = Field(10.0, ge=1, le=120, description="Seconds to wait before force-killing")
+    timeout: float = Field(5.0, ge=1, le=120, description="Seconds to wait before force-killing")
 
 
 class TerminalStopTool(Tool):
@@ -338,6 +438,9 @@ class TerminalListTool(Tool):
     description = "List all persistent terminal sessions."
 
     schema = TerminalListParams
+
+    def is_mutating(self, params: dict[str, Any]) -> bool:
+        return False
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = TerminalListParams(**invocation.params)

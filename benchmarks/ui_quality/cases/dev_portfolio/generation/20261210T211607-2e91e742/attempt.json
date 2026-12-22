@@ -1,0 +1,19 @@
+{
+  "attempt": 1,
+  "generation_id": "20261210T211607-2e91e742",
+  "dir": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\cases\\dev_portfolio\\generation\\20261210T211607-2e91e742",
+  "duration_s": 180.5,
+  "raw_chars": 18424,
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 199,
+    "completion_tokens": 13593,
+    "reasoning_tokens": 8094
+  },
+  "status": "ok",
+  "ok": true,
+  "problems": [],
+  "html_chars": 18412,
+  "text_chars": 1666,
+  "html_sha256": "0836279c3cc39258a9ab5f8869cce434b55966c71b62f0859ca55a0b858c4145"
+}

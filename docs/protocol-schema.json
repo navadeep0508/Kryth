@@ -1,0 +1,83 @@
+{
+  "CommandRequest": {
+    "description": "Pydantic model for an inbound command envelope.",
+    "properties": {
+      "protocol": {
+        "default": "1.0",
+        "title": "Protocol",
+        "type": "string"
+      },
+      "type": {
+        "title": "Type",
+        "type": "string"
+      },
+      "payload": {
+        "additionalProperties": true,
+        "title": "Payload",
+        "type": "object"
+      },
+      "id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Id"
+      }
+    },
+    "required": [
+      "type"
+    ],
+    "title": "CommandRequestModel",
+    "type": "object"
+  },
+  "BridgeEvent": {
+    "description": "Pydantic model for an outbound event envelope.",
+    "properties": {
+      "protocol": {
+        "default": "1.0",
+        "title": "Protocol",
+        "type": "string"
+      },
+      "type": {
+        "title": "Type",
+        "type": "string"
+      },
+      "data": {
+        "additionalProperties": true,
+        "title": "Data",
+        "type": "object"
+      },
+      "seq": {
+        "default": 0,
+        "title": "Seq",
+        "type": "integer"
+      },
+      "timestamp": {
+        "title": "Timestamp",
+        "type": "string"
+      },
+      "request_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Request Id"
+      }
+    },
+    "required": [
+      "type"
+    ],
+    "title": "BridgeEventModel",
+    "type": "object"
+  }
+}

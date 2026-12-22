@@ -10,6 +10,7 @@ similar failures and recommends stopping after 2 of the same type.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -40,6 +41,11 @@ class ErrorCategory(str, Enum):
     CONFIGURATION_ERROR = "CONFIGURATION_ERROR"
     APPLICATION_RUNTIME_ERROR = "APPLICATION_RUNTIME_ERROR"
     TIMEOUT_ERROR = "TIMEOUT"
+    RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND"
+    STALE_RESOURCE = "STALE_RESOURCE"
+    DUPLICATE_INVOCATION = "DUPLICATE_INVOCATION"
+    UNSUPPORTED_OPERATION = "UNSUPPORTED_OPERATION"
+    EXPECTED_REJECTION = "EXPECTED_REJECTION"
     UNKNOWN = "unknown"
 
 
@@ -180,58 +186,74 @@ class ErrorRecoveryEngine:
     def _categorize(self, message: str) -> ErrorCategory:
         lowered = message.lower()
 
-        if "shell_mismatch" in lowered or "shell mismatch" in lowered:
+        if (
+            "shell_mismatch" in lowered
+            or "shell mismatch" in lowered
+            or "not a valid statement separator in this version of powershell" in lowered
+        ):
             return ErrorCategory.SHELL_MISMATCH
+        if "retry_blocked" in lowered or "duplicate invocation" in lowered:
+            return ErrorCategory.DUPLICATE_INVOCATION
         if "working directory doesn't exist" in lowered or "workdir_not_found" in lowered:
             return ErrorCategory.WORKDIR_NOT_FOUND
-        if "invalid path" in lowered or "invalid_path" in lowered:
+        if "invalid path" in lowered or "invalid_path" in lowered or "outside the workspace" in lowered:
             return ErrorCategory.INVALID_PATH
         if "command not found" in lowered or "is not recognized as the name" in lowered:
             return ErrorCategory.COMMAND_NOT_FOUND
-        if "argument parsing" in lowered or "argument_parsing_error" in lowered:
+        if "argument parsing" in lowered or "argument_parsing_error" in lowered or "invalid parameters" in lowered:
             return ErrorCategory.ARGUMENT_PARSING_ERROR
         if "permission_denied" in lowered or "permission denied" in lowered or "access is denied" in lowered:
             return ErrorCategory.PERMISSION_DENIED
+        if "user approval required" in lowered or "blocked by planning mode" in lowered:
+            return ErrorCategory.EXPECTED_REJECTION
+        if "unsupported operation" in lowered or "unsupported test framework" in lowered:
+            return ErrorCategory.UNSUPPORTED_OPERATION
+        if "stale" in lowered or "old_string not found" in lowered or "target string not found" in lowered:
+            return ErrorCategory.STALE_RESOURCE
 
-        # Check in priority order.
+        # Check in priority order using regex matching (not literal substring).
         for pattern in self._SYNTAX_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.SYNTAX
 
         for pattern in self._IMPORT_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.IMPORT_ERROR
 
         for pattern in self._DEPENDENCY_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.DEPENDENCY_ERROR
 
         for pattern in self._CONFIG_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.CONFIGURATION_ERROR
 
         for pattern in self._PERMISSION_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.PERMISSION_DENIED
 
-        for pattern in self._NETWORK_PATTERNS:
-            if pattern.lower() in lowered:
-                return ErrorCategory.NETWORK
-
+        # Check TIMEOUT before NETWORK so TimeoutError is never misclassified as NETWORK.
         for pattern in self._TIMEOUT_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.TIMEOUT_ERROR
 
+        for pattern in self._NETWORK_PATTERNS:
+            if re.search(pattern, message, re.IGNORECASE):
+                return ErrorCategory.NETWORK
+
         for pattern in self._API_INCOMPATIBILITY_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.API_INCOMPATIBILITY
 
         for pattern in self._RUNTIME_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.APPLICATION_RUNTIME_ERROR
 
+        if re.search(r"directory does not exist|file not found|no such file|does not exist|not found", message, re.IGNORECASE):
+            return ErrorCategory.RESOURCE_NOT_FOUND
+
         for pattern in self._SHELL_PATTERNS:
-            if pattern.lower() in lowered:
+            if re.search(pattern, message, re.IGNORECASE):
                 return ErrorCategory.SHELL
 
         return ErrorCategory.UNKNOWN
@@ -249,6 +271,11 @@ class ErrorRecoveryEngine:
             ErrorCategory.CONFIGURATION_ERROR: "Review the active project configuration and its resolved file paths.",
             ErrorCategory.APPLICATION_RUNTIME_ERROR: "Inspect the full application traceback and reproduce with a focused check.",
             ErrorCategory.TIMEOUT_ERROR: "Check process progress, then split the work or adjust its timeout.",
+            ErrorCategory.RESOURCE_NOT_FOUND: "Verify the repository root, parent directories, or exact resource identifier.",
+            ErrorCategory.STALE_RESOURCE: "Re-read the current file or resource state before constructing a corrected operation.",
+            ErrorCategory.DUPLICATE_INVOCATION: "Stop repeating the identical failing call; diagnose the root cause and change arguments or strategy.",
+            ErrorCategory.UNSUPPORTED_OPERATION: "Use a supported tool or workflow for this operation.",
+            ErrorCategory.EXPECTED_REJECTION: "Respect the mode/approval requirement or ask the user before retrying.",
             ErrorCategory.SHELL: (
                 "Verify the command exists and the path is correct. "
                 "Check shell type and working directory."
@@ -307,6 +334,11 @@ class ErrorRecoveryEngine:
             ErrorCategory.ARGUMENT_PARSING_ERROR,
             ErrorCategory.PERMISSION_DENIED,
             ErrorCategory.CONFIGURATION_ERROR,
+            ErrorCategory.DUPLICATE_INVOCATION,
+            ErrorCategory.UNSUPPORTED_OPERATION,
+            ErrorCategory.EXPECTED_REJECTION,
+            ErrorCategory.STALE_RESOURCE,
+            ErrorCategory.RESOURCE_NOT_FOUND,
         }
         return category not in non_retryable
 

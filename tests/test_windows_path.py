@@ -141,24 +141,6 @@ def test_setup_path_requires_the_installed_launcher(monkeypatch, tmp_path):
     assert "launcher was not found" in result.message
 
 
-def test_setup_path_command_does_not_load_kryth_configuration(monkeypatch):
-    from click.testing import CliRunner
-    import main as cli
-
-    monkeypatch.setattr(cli.sys, "platform", "win32")
-    monkeypatch.setattr(cli, "load_config", lambda **_kwargs: pytest.fail("PATH recovery must not load config"))
-    monkeypatch.setattr(
-        windows,
-        "configure_windows_path",
-        lambda: windows.WindowsPathResult(True, True, r"C:\Python\Scripts", "already configured"),
-    )
-
-    result = CliRunner().invoke(cli.main, ["setup", "--path"])
-
-    assert result.exit_code == 0
-    assert "already configured" in result.output
-
-
 def test_python_module_entrypoint_calls_existing_cli(monkeypatch):
     import kryth.__main__ as module_entry
 

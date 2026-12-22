@@ -222,6 +222,24 @@ class ToolInvocation:
     # agents (subagents) keep routing approvals through the user.
     confirmation_callback: Callable[['ToolConfirmation'], Awaitable[bool]] | None = None
     progress_callback: Callable[[str], None] | None = None
+    # Task-scoped backend authorization id for this invocation.
+    task_id: str | None = None
+    # Absolute paths outside the workspace that the backend approved for this
+    # call (see ToolRegistry._authorize_outside_workspace).
+    approved_outside_paths: set[Path] = field(default_factory=set)
+    # Optional cooperative cancellation signal (set by a caller/registry).
+    cancel_event: Any = None
+
+    def is_cancelled(self) -> bool:
+        event = self.cancel_event
+        if event is None:
+            return False
+        try:
+            if callable(getattr(event, "is_set", None)):
+                return bool(event.is_set())
+        except Exception:
+            return False
+        return False
 
     def report_progress(self, chunk: str) -> None:
         if self.progress_callback is None:
@@ -230,6 +248,32 @@ class ToolInvocation:
             self.progress_callback(chunk)
         except Exception:
             pass
+
+    def resolve_path(self, path: str | Path) -> Path:
+        """Resolve `path` against this invocation's working directory.
+
+        Managed global locations (user skills, KRYTH config, scratch) are
+        always permitted. Any other out-of-workspace path is permitted only
+        when the backend approved it for this invocation; otherwise
+        ``PathOutsideWorkspaceError`` is raised and the registry turns it into
+        an approval request or a clean error result.
+        """
+        from utils.paths import (
+            PathOutsideWorkspaceError,
+            is_managed_global_path,
+            resolve_path as _resolve_path,
+            resolve_unrestricted_path,
+        )
+
+        try:
+            return _resolve_path(self.cwd, path)
+        except PathOutsideWorkspaceError:
+            resolved = resolve_unrestricted_path(self.cwd, path)
+            if is_managed_global_path(resolved):
+                return resolved
+            if resolved in self.approved_outside_paths:
+                return resolved
+            raise
 
 class Tool(abc.ABC):
     name: str = "base_tool"
@@ -285,7 +329,22 @@ class Tool(abc.ABC):
         return []
 
     def is_mutating(self, params: dict[str, Any]) -> bool:
-        return self.kind in {ToolKind.WRITE, ToolKind.BASH, ToolKind.NETWORK, ToolKind.MEMORY}
+        return self.kind in {
+            ToolKind.WRITE,
+            ToolKind.BASH,
+            ToolKind.NETWORK,
+            ToolKind.MEMORY,
+            ToolKind.MCP,
+        }
+
+    def execution_timeout(self, params: dict[str, Any]) -> float | None:
+        """Optional tool-specific outer execution deadline in seconds.
+
+        The registry uses this when a tool's real runtime can legitimately
+        exceed the generic read/default deadline (for example browser capture,
+        wait_for, or MCP calls with their own inner timeout).
+        """
+        return None
 
     async def get_confirmation(self, invocation: ToolInvocation) -> ToolConfirmation | None:
         if not self.is_mutating(invocation.params):
@@ -303,11 +362,24 @@ class Tool(abc.ABC):
         if not isinstance(path, str) or not path:
             return []
 
-        resolved = Path(path)
-        if not resolved.is_absolute():
-            resolved = invocation.cwd / resolved
+        # Resolve without the workspace boundary: an out-of-workspace target
+        # has to reach the approval layer as a concrete path, not as an
+        # exception, so the user can be asked about it.
+        from utils.paths import resolve_unrestricted_path
 
-        return [resolved]
+        try:
+            return [resolve_unrestricted_path(invocation.cwd, path)]
+        except (OSError, ValueError):
+            return []
+
+    def target_paths(self, invocation: ToolInvocation) -> list[Path]:
+        """Absolute filesystem paths this call is about to touch.
+
+        The registry uses this to detect a workspace-boundary crossing before
+        the tool runs, so the crossing can be routed through the ApprovalManager
+        instead of failing outright.
+        """
+        return self.affected_paths(invocation)
 
     @staticmethod
     def _inline_json_schema_refs(node: Any, defs: dict[str, Any], seen: frozenset[str] = frozenset()) -> Any:

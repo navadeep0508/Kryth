@@ -1,0 +1,255 @@
+{
+  "started_at": "2026-12-10T21:04:01",
+  "debug_port": 9333,
+  "page_file": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\cases\\devtool_dashboard\\refined.html",
+  "name": "devtool_dashboard_refined_desktop",
+  "requested_css_viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "requested_pane_bounds": {
+    "width": 1440,
+    "height": 900
+  },
+  "tab_id": "tab-devtool_dashboard-refined-desktop",
+  "target": {
+    "id": "548FCAF4197C0AD438E9B1C366F6C555",
+    "url": "http://localhost:1420/",
+    "title": "KRYTH"
+  },
+  "page_url": "http://127.0.0.1:52727/refined.html",
+  "tauri_bridge_ready": true,
+  "open": "http://127.0.0.1:52727/refined.html",
+  "ready_state": "complete",
+  "live_viewport_before_capture": {
+    "width": 1440,
+    "height": 900
+  },
+  "computed_styles": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase32\\capture\\devtool_dashboard\\refined\\20261210T2110-contrastfix\\devtool_dashboard_refined_desktop_computed_styles.json",
+    "ok": true,
+    "collected_count": 80,
+    "issues": [],
+    "viewport": {
+      "inner_width": 1440,
+      "inner_height": 900,
+      "device_pixel_ratio": 1.25,
+      "scroll_x": 0,
+      "scroll_y": 0
+    },
+    "document": {
+      "scroll_width": 1440,
+      "scroll_height": 900,
+      "client_width": 1440,
+      "client_height": 900
+    },
+    "sample": [
+      {
+        "selector": "html > body > div.dashboard",
+        "tag": "div",
+        "text": "K KRYTH Ops 📊 Dashboard Services 🌐 API Gateway 🔐 Auth Service ⚙️ Worker Clust",
+        "font_family": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+        "font_size_px": 14,
+        "font_weight": "400",
+        "line_height": "21px",
+        "line_height_px": 21,
+        "letter_spacing": "normal",
+        "color": "rgb(232, 238, 247)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "background_stack": [
+          "rgb(11, 17, 32)",
+          "rgba(0, 0, 0, 0)"
+        ],
+        "background_image_stack": [],
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 1440,
+        "height": 900,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 900
+        },
+        "display": "flex",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "hidden",
+        "overflow_y": "hidden",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "html > body > div.dashboard > aside#sidebar",
+        "tag": "aside",
+        "text": "K KRYTH Ops 📊 Dashboard Services 🌐 API Gateway 🔐 Auth Service ⚙️ Worker Clust",
+        "font_family": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+        "font_size_px": 14,
+        "font_weight": "400",
+        "line_height": "21px",
+        "line_height_px": 21,
+        "letter_spacing": "normal",
+        "color": "rgb(232, 238, 247)",
+        "background_color": "rgb(19, 27, 43)",
+        "background_stack": [
+          "rgb(11, 17, 32)",
+          "rgba(0, 0, 0, 0)",
+          "rgba(0, 0, 0, 0)"
+        ],
+        "background_image_stack": [],
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": null,
+        "width": 260,
+        "height": 900,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 900
+        },
+        "display": "flex",
+        "position": "static",
+        "flex_direction": "column",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "normal",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      },
+      {
+        "selector": "body > div.dashboard > aside#sidebar > div.sidebar-brand",
+        "tag": "div",
+        "text": "K KRYTH Ops",
+        "font_family": "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+        "font_size_px": 14,
+        "font_weight": "400",
+        "line_height": "21px",
+        "line_height_px": 21,
+        "letter_spacing": "normal",
+        "color": "rgb(232, 238, 247)",
+        "background_color": "rgba(0, 0, 0, 0)",
+        "background_stack": [
+          "rgb(11, 17, 32)",
+          "rgba(0, 0, 0, 0)",
+          "rgba(0, 0, 0, 0)",
+          "rgb(19, 27, 43)"
+        ],
+        "background_image_stack": [],
+        "padding": {
+          "top": 16,
+          "right": 16,
+          "bottom": 16,
+          "left": 16
+        },
+        "margin": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "gap": 8,
+        "width": 259.20001220703125,
+        "height": 60.79999923706055,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 259.20001220703125,
+          "height": 60.79999923706055
+        },
+        "display": "flex",
+        "position": "static",
+        "flex_direction": "row",
+        "flex_wrap": "nowrap",
+        "justify_content": "normal",
+        "align_items": "center",
+        "grid_template_columns": "none",
+        "overflow_x": "visible",
+        "overflow_y": "visible",
+        "border_radius": "0px",
+        "box_shadow": "none"
+      }
+    ]
+  },
+  "visual_findings": [],
+  "capture": {
+    "ok": true,
+    "tab_id": "tab-devtool_dashboard-refined-desktop",
+    "url": "http://127.0.0.1:52727/refined.html",
+    "title": null,
+    "snapshot": null,
+    "text": "Captured a real PNG screenshot (1800x1125 px, 90109 bytes) at viewport 1440x900 (DPR 1.25). Saved to C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-devtool_dashboard-refined-desktop-f7246e0a66664be8ad56127ee8f8b40b.png.",
+    "error": null,
+    "ready_state": "complete",
+    "viewport_width": 1440,
+    "viewport_height": 900,
+    "outcome": "acknowledged",
+    "screenshot_path": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-devtool_dashboard-refined-desktop-f7246e0a66664be8ad56127ee8f8b40b.png",
+    "screenshot_width": 1800,
+    "screenshot_height": 1125,
+    "screenshot_bytes": 90109,
+    "capture_timestamp_ms": 1796916842732,
+    "device_pixel_ratio": 1.25,
+    "document_width": 1440,
+    "document_height": 900
+  },
+  "screenshot": {
+    "path": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase32\\capture\\devtool_dashboard\\refined\\20261210T2110-contrastfix\\devtool_dashboard_refined_desktop.png",
+    "ok": true,
+    "width": 1800,
+    "height": 1125,
+    "byte_length": 90109,
+    "sha256": "daf99a53437f17b226295418cd1fc16addef3f15842c9878940cbf925147fd34",
+    "expected_width": 1440,
+    "expected_height": 900,
+    "device_pixel_ratio": 1.25,
+    "problems": [],
+    "image": {
+      "sampled_pixels": 41538,
+      "unique_luminance_levels": 57,
+      "luminance_variance": 1032.1212,
+      "blank": false,
+      "checked": true
+    },
+    "source_capture": "C:\\Users\\navadeep\\AppData\\Local\\com.kryth.desktop\\kryth-captures\\capture-tab-devtool_dashboard-refined-desktop-f7246e0a66664be8ad56127ee8f8b40b.png",
+    "capture_timestamp_ms": 1796916842732,
+    "reported_width": 1800,
+    "reported_height": 1125,
+    "reported_bytes": 90109,
+    "live_viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_pixel_ratio": 1.25
+    }
+  },
+  "dom_audit_payload": "{\"next_error_overlay\":false,\"has_main\":true,\"main_padding_left\":\"16px\",\"main_padding_right\":\"16px\",\"scroll_width\":1440,\"inner_width\":1440,\"console_errors\":[\"[console.error] JSON error: missing field `cmd` at line 1 column 1588\",\"[console.error] JSON error: missing field `cmd` at line 1 column 100052\",\"[console.error] JSON error: missing field `cmd` at line 1 column 468\"],\"body_text\":\"K\\nKRYTH Ops\\n📊\\nDashboard\\nSERVICES\\n🌐\\nAPI Gateway\\n🔐\\nAuth Service\\n⚙️\\nWorker Cluster\\nDEPLOYMENTS\\n🚀\\nPipelines\\n🌍\\nEnvironments\\n🔔\\nAlerts\\n⚙️\\nSettings\\nKO\\nDashboard\\nServices\\nAPI Gateway\\nSystem Health\\nOPERATIONAL\\nAPI Gateway\\nONLINE\\nAuth Service\\nONLINE\\nWorker Cluster\\nDEGRADED\\nPayment Processor\\nDOWN\\n\\nRequests / sec (30m)\\n\\nDeployment Pipeline\\nRun Pipeline\\nBuild\\n100%\\nTest\\n100%\\nStaging Deploy\\n100%\\nProduction \"}",
+  "finished_at": "2026-12-10T21:04:04"
+}

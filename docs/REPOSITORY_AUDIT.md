@@ -1,5 +1,7 @@
 # KRYTH Repository Audit
 
+> Historical M0 snapshot, retained for audit trail. The statements below describe the original audit moment and are superseded for current state by [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) and this update dated 2026-11-26.
+
 **Date:** 2026-11-26  
 **Branch:** feature/desktop  
 **Auditor:** Automated — KRYTH Desktop Engineering
@@ -148,3 +150,14 @@ kryth/
 | LOW | Bridge/TUI/browser files untracked | kryth/bridge, tui/, tools/browser/ |
 | LOW | `asyncio` pipe-close warning in Windows pytest teardown | tests/ |
 | INFO | `desktop/apps/vulcan-code-desktop` removed — confirmed clean | — |
+
+---
+
+## Current checkpoint update — 2026-11-26
+
+- Branch remains `feature/desktop`; existing user modifications and the `KRYTH-BROWSER` submodule state are preserved.
+- Desktop scaffold now exists under `apps/desktop/` with React/Vite, Tauri 2, Rust sidecar/workspace/terminal modules, capabilities and icons. It is not a verified release application.
+- Latest observed gates: Python 497 passed/1 skipped; TUI 17 passed/0 failed (74 assertions); desktop type-check passed; Rust formatting passed. Full evidence and exact current blockers are in `DEVELOPMENT_STATUS.md`.
+- Desktop npm lockfile was generated without installing packages. Vitest remains unloadable because esbuild is missing. Audit reports 4 advisories and the selected Vitest/Vite peer ranges conflict; major remediation is pending approval under dependency policy.
+- `cargo test --offline` is blocked by missing `webview2-com-sys v0.39.1`; online downloads previously failed with Windows transport errors.
+- Rust tests, real Tauri launch, sidecar lifecycle, and packaged installer remain unverified. Current desktop-specific security gap: discovery token is returned to the renderer.

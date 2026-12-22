@@ -9,13 +9,18 @@ from pydantic import BaseModel, Field
 
 from tools.base import Tool, ToolConfirmation, ToolInvocation, ToolKind, ToolResult
 from tools.core.shells import (
-    select_shell, validate_command_shell, ShellMismatchError,
+    select_shell, validate_command_shell, detect_command_shell_conflict, ShellMismatchError,
     parse_directory_change,
 )
 from tools.core.long_running import LongRunningInfo, detect_long_running
 from tools.core.persistent_terminal import get_terminal_manager, TerminalStatus
 from tools.core.tool_supervisor import should_prefer_native, recommend_native_tool
 from utils.development_supervisor import DevelopmentSupervisor
+from utils.paths import (
+    is_managed_global_path,
+    is_within,
+    resolve_unrestricted_path,
+)
 
 # Whole programs. Their names also occur inside ordinary text, as in
 # `git commit -m "fix reboot"`, so they only count where a command can start.
@@ -81,7 +86,7 @@ class BashParams(BaseModel):
         120,
         ge=1,
         le=600,
-        description='Timeout in seconds (defaulted: 120s)'
+        description='Timeout in seconds (defaulted: 120s, up to 600s for slow installs/builds)'
     )
 
     cwd: str | None = Field(
@@ -89,50 +94,206 @@ class BashParams(BaseModel):
         description='The working directory for the command to be ran'
     )
 
+
+_PACKAGE_INSTALL_RE = re.compile(
+    r"(?:^|[;&|]\s*)(?:"
+    r"(?:npm|pnpm|yarn|bun)\s+(?:install|i|add|ci|create|dlx|run\s+build)\b|"
+    r"npx\b|"
+    r"(?:pip|pip3|uv)\s+(?:pip\s+)?(?:install|sync)\b|"
+    r"cargo\s+build\b"
+    r")",
+    re.IGNORECASE,
+)
+
+_NONINTERACTIVE_ENV_DEFAULTS: dict[str, str] = {
+    "CI": "true",
+    "NONINTERACTIVE": "1",
+    "NEXT_TELEMETRY_DISABLED": "1",
+    "npm_config_yes": "true",
+    "npm_config_fund": "false",
+    "npm_config_audit": "false",
+    "npm_config_update_notifier": "false",
+    "npm_config_progress": "false",
+    "npm_config_fetch_timeout": "20000",
+    "npm_config_fetch_retries": "2",
+    "npm_config_fetch_retry_mintimeout": "1000",
+    "npm_config_fetch_retry_maxtimeout": "5000",
+}
+
+
+def resolve_bash_timeout(
+    command: str | None,
+    requested_timeout: object,
+    configured_default: float,
+) -> float:
+    """Resolve the effective execution timeout for a bash invocation."""
+    base = float(configured_default)
+    if base < 1.0:
+        return base
+    if isinstance(requested_timeout, (int, float)) and not isinstance(requested_timeout, bool):
+        return max(1.0, min(float(requested_timeout), 600.0))
+    if isinstance(command, str) and _PACKAGE_INSTALL_RE.search(command):
+        return max(base, 240.0)
+    return base
+
 class BashTool(Tool):
 
     name = 'bash'
     kind = ToolKind.BASH
-    description = "Execute a bash command. Use this for running system wide commands, scripts and usage of CLI Tools."
+    description = (
+        "Execute a command in the workspace shell (PowerShell on Windows: chain commands "
+        "with ';' instead of '&&', or pass the 'cwd' parameter instead of 'cd <dir> && ...')."
+    )
 
     schema = BashParams
 
     def __init__(self, config):
         super().__init__(config)
         self._session_cwd: Path | None = None
+        # True when the current session cwd was explicitly approved because it
+        # lives outside the workspace.
+        self._session_cwd_approved: bool = False
         self.development_supervisor = DevelopmentSupervisor(config.cwd)
 
+    def _requested_directory(self, invocation: ToolInvocation) -> Path | None:
+        """The directory this call would run in, resolved but not validated."""
+
+        params = invocation.params or {}
+        raw = params.get("cwd")
+        base = invocation.cwd
+        if isinstance(raw, str) and raw.strip():
+            return resolve_unrestricted_path(base, raw)
+        return None
+
+    def _assessment_cwd(self, invocation: ToolInvocation) -> Path:
+        """Directory redirections and risk paths are resolved against."""
+
+        requested = self._requested_directory(invocation)
+        if requested is not None:
+            return requested
+        if self._session_cwd is not None:
+            return self._session_cwd
+        return Path(invocation.cwd)
+
+    def target_paths(self, invocation: ToolInvocation) -> list[Path]:
+        """Directories and files this call would touch.
+
+        Returns the execution directory plus every redirection target so the
+        registry can route an out-of-workspace shell write through the normal
+        approval flow instead of silently writing outside the workspace.
+        """
+
+        paths: list[Path] = []
+        requested = self._requested_directory(invocation)
+        if requested is not None:
+            paths.append(requested)
+        else:
+            command = (invocation.params or {}).get("command")
+            if isinstance(command, str) and command.strip():
+                try:
+                    from tools.core.shells import parse_directory_change, select_shell
+
+                    shell = select_shell(
+                        preferred=self.config.terminal_shell,
+                        cwd=invocation.cwd,
+                    )
+                    change = parse_directory_change(command, shell.info.type)
+                    if change:
+                        paths.append(
+                            resolve_unrestricted_path(invocation.cwd, change)
+                        )
+                except (OSError, ValueError, RuntimeError):
+                    pass
+
+        # Include redirection targets: `echo x > out.txt` touches out.txt.
+        try:
+            from tools.core.command_risk import assess_command
+
+            command = (invocation.params or {}).get("command", "")
+            if isinstance(command, str) and command.strip():
+                assessment = assess_command(command, self._assessment_cwd(invocation))
+                for target in assessment.redirections:
+                    if target not in paths:
+                        paths.append(target)
+        except (OSError, ValueError, RuntimeError):
+            pass
+
+        return paths
+
+    def _is_permitted_directory(self, path: Path, invocation: ToolInvocation) -> bool:
+        if is_within(path, invocation.cwd):
+            return True
+        if is_managed_global_path(path):
+            return True
+        if path in invocation.approved_outside_paths:
+            return True
+        # A `cd` to an approved directory persists for the session.
+        return bool(self._session_cwd_approved and self._session_cwd == path)
+
     async def get_confirmation(self, invocation: ToolInvocation) -> ToolConfirmation:
-        from ui.components.terminal_approval import classify_risk, detect_shell
+        from tools.core.command_risk import assess_command, detect_shell
+        from safety.approval import is_credential_path
 
         params = BashParams(**invocation.params)
 
-        risk_level = classify_risk(params.command)
-        shell_type = detect_shell(params.command, invocation.cwd)
+        assessment = assess_command(params.command, self._assessment_cwd(invocation))
+        shell_type = detect_shell(params.command, self._assessment_cwd(invocation))
+        dangerous = assessment.is_destructive or bool(find_blocked_entry(params.command))
+        detail = "; ".join(assessment.reasons)
 
-        if find_blocked_entry(params.command):
-            return ToolConfirmation(
-                tool_name=self.name,
-                params=invocation.params,
-                description=f"Execute (DANGEROUS): {params.command}",
-                command=params.command,
-                is_dangerous=True,
-                risk_level=risk_level.value,
-                shell_type=shell_type.value,
-            )
+        # Feed every path the command touches into the approval context: file
+        # targets, and redirection targets. This lets the ApprovalManager apply
+        # credential protection and workspace-boundary checks to shell commands
+        # that would otherwise touch paths the approval layer never sees.
+        affected_paths: list[Path] = []
+        for path in [*assessment.targets, *assessment.redirections]:
+            if path not in affected_paths:
+                affected_paths.append(path)
+        # A read is not a mutation, but a credential read must never be silent:
+        # `cat ~/.ssh/id_rsa` is LOW risk and still requires explicit approval.
+        for path in assessment.referenced:
+            if path not in affected_paths and is_credential_path(path):
+                affected_paths.append(path)
+        credential_paths = [p for p in affected_paths if is_credential_path(p)]
+        if credential_paths:
+            dangerous = True
 
         return ToolConfirmation(
             tool_name=self.name,
             params=invocation.params,
-            description=f"Execute: {params.command}",
+            description=(
+                f"Execute ({assessment.risk.value.upper()}): {params.command}"
+                + (f" [{detail}]" if detail else "")
+            ),
             command=params.command,
-            is_dangerous=False,
-            risk_level=risk_level.value,
-            shell_type=shell_type.value,
+            is_dangerous=dangerous,
+            risk_level=assessment.risk.value,
+            shell_type=shell_type,
+            affected_paths=affected_paths,
         )
 
     async def execute(self, invocation: ToolInvocation) -> ToolResult:
         params = BashParams(**invocation.params)
+
+        # Defence in depth: CRITICAL commands are refused here even if the
+        # approval layer is bypassed or misconfigured.
+        from tools.core.command_risk import assess_command, protection_reason
+
+        assessment_cwd = self._assessment_cwd(invocation)
+        assessment = assess_command(params.command, assessment_cwd)
+        if assessment.denied:
+            return ToolResult.error_result(
+                protection_reason(params.command, invocation.cwd)
+                or f'Command blocked: {params.command}',
+                metadata={
+                    'blocked': True,
+                    'denied': True,
+                    'risk_level': assessment.risk.value,
+                    'reasons': list(assessment.reasons),
+                    'error_category': 'PERMISSION_DENIED',
+                    'error_retryable': False,
+                },
+            )
 
         if find_blocked_entry(params.command):
             return ToolResult.error_result(
@@ -142,14 +303,50 @@ class BashTool(Tool):
                 }
             )
         
-        if params.cwd:
-            cwd = Path(params.cwd)
-            if not cwd.is_absolute():
-                cwd = invocation.cwd / cwd
+        # Resolve, canonicalize (symlinks, junctions, drive letters) and then
+        # enforce the same workspace boundary the file tools use.
+        requested = self._requested_directory(invocation)
+        if requested is not None:
+            cwd = requested
         else:
             cwd = self._session_cwd or invocation.cwd
-        cwd = cwd.resolve()
-        
+        try:
+            cwd = cwd.resolve()
+        except (OSError, RuntimeError):
+            pass
+
+        if not self._is_permitted_directory(cwd, invocation):
+            return ToolResult.error_result(
+                f"Working directory is outside the workspace: {cwd}. "
+                "Pass the directory as the working directory so it can be "
+                "approved explicitly.",
+                metadata={
+                    "error_category": "INVALID_PATH",
+                    "error_retryable": False,
+                    "outside_workspace": True,
+                },
+            )
+
+        # A redirection target outside the workspace is a filesystem write the
+        # approval layer must see. Block it unless the backend approved it for
+        # this call (credential targets always require explicit approval).
+        for target in assessment.redirections:
+            try:
+                inside = target.resolve().is_relative_to(Path(assessment_cwd).resolve())
+            except (OSError, ValueError):
+                inside = False
+            if not inside and target not in invocation.approved_outside_paths:
+                return ToolResult.error_result(
+                    f"Redirection target is outside the workspace: {target}. "
+                    "Redirect into the workspace or approve the path explicitly.",
+                    metadata={
+                        "error_category": "INVALID_PATH",
+                        "error_retryable": False,
+                        "outside_workspace": True,
+                        "path": str(target),
+                    },
+                )
+
         if not cwd.exists() or not cwd.is_dir():
             return ToolResult.error_result(
                 f"Working directory doesn't exist: {cwd}"
@@ -161,9 +358,18 @@ class BashTool(Tool):
         try:
             shell = select_shell(preferred=self.config.terminal_shell, cwd=cwd)
             validate_command_shell(params.command, shell.info.type)
+            conflict = detect_command_shell_conflict(
+                params.command, shell.info.type, shell.info.version
+            )
+            if conflict and "SHELL_MISMATCH" in conflict:
+                raise ShellMismatchError(conflict)
         except (RuntimeError, ValueError) as exc:
             return ToolResult.error_result(
-                str(exc), metadata={"error_category": "SHELL_MISMATCH" if isinstance(exc, ShellMismatchError) else "CONFIGURATION_ERROR"}
+                str(exc),
+                metadata={
+                    "error_category": "SHELL_MISMATCH" if isinstance(exc, ShellMismatchError) else "CONFIGURATION_ERROR",
+                    "error_retryable": False,
+                },
             )
 
         directory_target = parse_directory_change(params.command, shell.info.type)
@@ -172,12 +378,25 @@ class BashTool(Tool):
             if not target.is_absolute():
                 target = cwd / target
             target = target.resolve()
+            if not self._is_permitted_directory(target, invocation):
+                return ToolResult.error_result(
+                    f"Working directory is outside the workspace: {target}. "
+                    "Run the command with cwd set to that directory so it can "
+                    "be approved explicitly.",
+                    metadata={
+                        "error_category": "INVALID_PATH",
+                        "error_retryable": False,
+                        "outside_workspace": True,
+                        "shell": shell.info.type.value,
+                    },
+                )
             if not target.is_dir():
                 return ToolResult.error_result(
                     f"Working directory doesn't exist: {target}",
                     metadata={"error_category": "WORKDIR_NOT_FOUND", "shell": shell.info.type.value},
                 )
             self._session_cwd = target
+            self._session_cwd_approved = target in invocation.approved_outside_paths or not is_within(target, invocation.cwd)
             return ToolResult.success_result(
                 output=f"Working directory: {target}",
                 metadata={"shell": shell.info.type.value, "cwd": str(target)},
@@ -196,11 +415,23 @@ class BashTool(Tool):
         # Select the appropriate shell adapter. Never label CMD execution as Bash.
         # Shell choice is session/environment configuration. Inferring it from
         # command text silently changes syntax and quoting rules between calls.
+        raw_params = invocation.params if isinstance(invocation.params, dict) else {}
+        explicit_timeout = raw_params.get("timeout") if "timeout" in raw_params else None
+        effective_timeout = int(
+            round(
+                resolve_bash_timeout(
+                    params.command,
+                    explicit_timeout,
+                    float(getattr(self.config, "tool_timeout_bash", 120.0)),
+                )
+            )
+        )
+        effective_timeout = max(1, min(effective_timeout, 600))
         result = await shell.execute(
             command=params.command,
             cwd=cwd,
             env=env,
-            timeout=params.timeout,
+            timeout=effective_timeout,
             progress_callback=invocation.report_progress,
         )
         self.development_supervisor.record_command(
@@ -225,10 +456,18 @@ class BashTool(Tool):
             }
 
         if result.timed_out:
+            combined_partial = "\n".join(
+                part.strip() for part in (result.stdout, result.stderr) if part and part.strip()
+            )
+            tail = combined_partial[-1500:].strip()
+            msg = f"Command timed out after {effective_timeout}s"
+            if tail:
+                msg += f"\nLast output before timeout:\n{tail}"
             return ToolResult.error_result(
-                f'Command timed out after: {params.timeout}',
+                msg,
                 metadata={
                     "timed_out": True, "shell": shell.info.type.value,
+                    "timeout_seconds": effective_timeout,
                     "duration_seconds": result.duration_seconds,
                     "stdout": result.stdout, "stderr": result.stderr,
                     "error_category": "TIMEOUT", **native_metadata,
@@ -241,6 +480,7 @@ class BashTool(Tool):
             output=result.output,
             error=result.error,
             exit_code=result.exit_code,
+            truncated=result.truncated,
             metadata={
                 "shell": shell.info.type.value,
                 "shell_family": shell.info.family.value,
@@ -293,12 +533,24 @@ class BashTool(Tool):
             shell_type=self.config.terminal_shell or "bash",
             auto_restart=False,
             startup_timeout=30.0,
+            detach=True,
         )
 
-        success = await terminal.start(env=env, wait_for_startup=True)
+        try:
+            success = await terminal.start(env=env, wait_for_startup=True)
+        except asyncio.CancelledError:
+            # A cancelled tool must not leave the process running.
+            try:
+                await terminal.stop(timeout=3.0)
+            finally:
+                raise
         if not success:
+            tail = "".join(terminal.output[-15:]).strip()
+            msg = f"Failed to start terminal session '{name}'"
+            if tail:
+                msg += f":\n{tail}"
             return ToolResult.error_result(
-                f"Failed to start terminal session '{name}'",
+                msg,
                 metadata=terminal.get_status_info(),
             )
 
@@ -337,6 +589,9 @@ class BashTool(Tool):
 
                 for k in keys_to_remove:
                     del env[k]
+
+        for key, value in _NONINTERACTIVE_ENV_DEFAULTS.items():
+            env.setdefault(key, value)
 
         if bash_environment.set_vars:
             env.update(bash_environment.set_vars)

@@ -1,0 +1,671 @@
+{
+  "case": "dev_portfolio",
+  "html": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\cases\\dev_portfolio\\refined.html",
+  "html_sha256": "cb4dc450e50bdcefed635f7138729a58802e5478884b0af7cc62646b130953df",
+  "page_url": "http://127.0.0.1:57872/refined.html",
+  "input_method": "Win32 SendInput to the child WebView2 render HWND",
+  "requested_viewport": {
+    "width": 389,
+    "height": 844
+  },
+  "app_hwnd": 1312112,
+  "problems": [],
+  "page": {
+    "tab_id": "kbd-dev_portfolio",
+    "live_viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "pane_hwnd_found": 2688662,
+    "render_hwnds_before": [
+      132708
+    ],
+    "render_hwnds_after": [
+      132708,
+      2688662
+    ]
+  },
+  "focus_grab": {
+    "foreground_before": 1312112,
+    "set_foreground_returned": true,
+    "foreground_is_app": true,
+    "set_focus_target": 2688662,
+    "get_focus_matches": false
+  },
+  "armed": {
+    "armed": true,
+    "has_focus": false,
+    "active": "BODY"
+  },
+  "focus_click": {
+    "sent": 3,
+    "cursor_restored": [
+      1302,
+      17
+    ]
+  },
+  "armed_after_click": {
+    "armed": true,
+    "has_focus": true,
+    "active": "BODY"
+  },
+  "tab_forward": [
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 1,
+        "scroll_y": 0,
+        "tag": "a",
+        "id": "",
+        "cls": "btn btn-primary",
+        "label": "View selected work",
+        "focus_visible": true,
+        "outline": "auto 0.8px rgb(22, 22, 22)",
+        "shadow": "none",
+        "rect": {
+          "x": 48,
+          "y": 543,
+          "width": 200,
+          "height": 56
+        },
+        "in_viewport": true
+      },
+      "delivered": true,
+      "screenshot": {
+        "path": "dev_portfolio_kbd_step1.png",
+        "ok": true,
+        "width": 487,
+        "height": 1055,
+        "byte_length": 61608,
+        "sha256": "008d83cacb3d3156defefb5c0daf23d46c3c7d95e39c7d32694f3991b91a4b77",
+        "expected_width": 389,
+        "expected_height": 844,
+        "device_pixel_ratio": 1.25,
+        "problems": [],
+        "image": {
+          "sampled_pixels": 10570,
+          "unique_luminance_levels": 59,
+          "luminance_variance": 3585.0028,
+          "blank": false,
+          "checked": true
+        }
+      },
+      "index": 0
+    },
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 2,
+        "scroll_y": 992,
+        "tag": "a",
+        "id": "",
+        "cls": "",
+        "label": "hello@elaravoss.dev",
+        "focus_visible": true,
+        "outline": "auto 0.8px rgb(16, 16, 16)",
+        "shadow": "none",
+        "rect": {
+          "x": 178,
+          "y": 4979,
+          "width": 156,
+          "height": 19
+        },
+        "in_viewport": false
+      },
+      "delivered": true,
+      "index": 1
+    },
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 3,
+        "scroll_y": 2370,
+        "tag": "a",
+        "id": "",
+        "cls": "",
+        "label": "GitHub",
+        "focus_visible": true,
+        "outline": "auto 0.8px rgb(19, 19, 19)",
+        "shadow": "none",
+        "rect": {
+          "x": 72,
+          "y": 3751,
+          "width": 47,
+          "height": 24
+        },
+        "in_viewport": false
+      },
+      "delivered": true,
+      "index": 2
+    },
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 4,
+        "scroll_y": 4842,
+        "tag": "a",
+        "id": "",
+        "cls": "",
+        "label": "LinkedIn",
+        "focus_visible": true,
+        "outline": "auto 0.8px rgb(19, 19, 19)",
+        "shadow": "none",
+        "rect": {
+          "x": 139,
+          "y": 1278,
+          "width": 57,
+          "height": 24
+        },
+        "in_viewport": false
+      },
+      "delivered": true,
+      "index": 3
+    },
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 5,
+        "scroll_y": 5437,
+        "tag": "a",
+        "id": "",
+        "cls": "",
+        "label": "Twitter",
+        "focus_visible": true,
+        "outline": "auto 0.8px rgb(19, 19, 19)",
+        "shadow": "none",
+        "rect": {
+          "x": 216,
+          "y": 684,
+          "width": 47,
+          "height": 24
+        },
+        "in_viewport": true
+      },
+      "delivered": true,
+      "index": 4
+    },
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 6,
+        "scroll_y": 5599,
+        "body": true
+      },
+      "delivered": true,
+      "index": 5
+    },
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 7,
+        "scroll_y": 5604,
+        "tag": "a",
+        "id": "",
+        "cls": "logo",
+        "label": "ELARAVOSS",
+        "focus_visible": true,
+        "outline": "auto 0.8px rgb(16, 16, 16)",
+        "shadow": "none",
+        "rect": {
+          "x": 24,
+          "y": 0,
+          "width": 120,
+          "height": 37
+        },
+        "in_viewport": true
+      },
+      "delivered": true,
+      "index": 6
+    },
+    {
+      "action": {
+        "key": "Tab",
+        "send_input_seconds": 0.0002
+      },
+      "active": {
+        "has_focus": true,
+        "keydown_count": 8,
+        "scroll_y": 5604,
+        "tag": "button",
+        "id": "",
+        "cls": "nav-toggle",
+        "label": "Open menu",
+        "focus_visible": true,
+        "outline": "auto 0.8px rgb(16, 16, 16)",
+        "shadow": "none",
+        "rect": {
+          "x": 334,
+          "y": 10,
+          "width": 16,
+          "height": 16
+        },
+        "in_viewport": true
+      },
+      "delivered": true,
+      "index": 7
+    }
+  ],
+  "tab_order": [
+    {
+      "index": 0,
+      "tag": "a",
+      "id": "",
+      "label": "View selected work",
+      "focus_visible": true,
+      "outline": "auto 0.8px rgb(22, 22, 22)"
+    },
+    {
+      "index": 1,
+      "tag": "a",
+      "id": "",
+      "label": "hello@elaravoss.dev",
+      "focus_visible": true,
+      "outline": "auto 0.8px rgb(16, 16, 16)"
+    },
+    {
+      "index": 2,
+      "tag": "a",
+      "id": "",
+      "label": "GitHub",
+      "focus_visible": true,
+      "outline": "auto 0.8px rgb(19, 19, 19)"
+    },
+    {
+      "index": 3,
+      "tag": "a",
+      "id": "",
+      "label": "LinkedIn",
+      "focus_visible": true,
+      "outline": "auto 0.8px rgb(19, 19, 19)"
+    },
+    {
+      "index": 4,
+      "tag": "a",
+      "id": "",
+      "label": "Twitter",
+      "focus_visible": true,
+      "outline": "auto 0.8px rgb(19, 19, 19)"
+    },
+    {
+      "index": 5,
+      "tag": null,
+      "id": null,
+      "label": null,
+      "focus_visible": null,
+      "outline": null
+    },
+    {
+      "index": 6,
+      "tag": "a",
+      "id": "",
+      "label": "ELARAVOSS",
+      "focus_visible": true,
+      "outline": "auto 0.8px rgb(16, 16, 16)"
+    },
+    {
+      "index": 7,
+      "tag": "button",
+      "id": "",
+      "label": "Open menu",
+      "focus_visible": true,
+      "outline": "auto 0.8px rgb(16, 16, 16)"
+    }
+  ],
+  "focus_after_tabs_screenshot": {
+    "path": "dev_portfolio_kbd_focus_after_tabs.png",
+    "ok": true,
+    "width": 487,
+    "height": 1055,
+    "byte_length": 64244,
+    "sha256": "c7453c6904eb5f1d240c8b182ebc1aff4fdf36f6aeb5a5a0f4be04dd425656ec",
+    "expected_width": 389,
+    "expected_height": 844,
+    "device_pixel_ratio": 1.25,
+    "problems": [],
+    "image": {
+      "sampled_pixels": 10570,
+      "unique_luminance_levels": 60,
+      "luminance_variance": 1164.0173,
+      "blank": false,
+      "checked": true
+    }
+  },
+  "shift_tab": [
+    {
+      "index": 0,
+      "tag": "a",
+      "label": "ELARAVOSS",
+      "focus_visible": true
+    },
+    {
+      "index": 1,
+      "tag": null,
+      "label": null,
+      "focus_visible": null
+    }
+  ],
+  "toggle": {
+    "found": true,
+    "tag": "button",
+    "id": "",
+    "label": "Open menu",
+    "aria_expanded": "false",
+    "rect": {
+      "x": 334,
+      "y": 10,
+      "width": 16,
+      "height": 16
+    }
+  },
+  "tab_to_toggle_presses": 2,
+  "toggle_reached_by_keyboard": true,
+  "drawer_enter": {
+    "state_before": {
+      "aria_expanded": "false",
+      "active_is_toggle": true,
+      "active_tag": "button",
+      "active_label": "Open menu",
+      "panel_onscreen": false,
+      "panel_rect": {
+        "x": 0,
+        "width": 0
+      }
+    },
+    "key": {
+      "key": "Enter",
+      "send_input_seconds": 0.0002
+    },
+    "state_after": {
+      "aria_expanded": "true",
+      "active_is_toggle": true,
+      "active_tag": "button",
+      "active_label": "Open menu",
+      "panel_onscreen": true,
+      "panel_rect": {
+        "x": 112,
+        "width": 262
+      }
+    },
+    "screenshot": {
+      "path": "dev_portfolio_kbd_drawer_open_enter.png",
+      "ok": true,
+      "width": 487,
+      "height": 1055,
+      "byte_length": 67078,
+      "sha256": "57df818c5ad8c9ec1ad56a169462b49c978d1daf28495a46250d8a7326336ce4",
+      "expected_width": 389,
+      "expected_height": 844,
+      "device_pixel_ratio": 1.25,
+      "problems": [],
+      "image": {
+        "sampled_pixels": 10570,
+        "unique_luminance_levels": 59,
+        "luminance_variance": 1063.9454,
+        "blank": false,
+        "checked": true
+      }
+    }
+  },
+  "drawer_escape": {
+    "key": {
+      "key": "Escape",
+      "send_input_seconds": 0.0002
+    },
+    "state_after": {
+      "aria_expanded": "true",
+      "active_is_toggle": true,
+      "active_tag": "button",
+      "active_label": "Open menu",
+      "panel_onscreen": true,
+      "panel_rect": {
+        "x": 112,
+        "width": 262
+      }
+    },
+    "closed": false,
+    "screenshot": {
+      "path": "dev_portfolio_kbd_after_escape.png",
+      "ok": true,
+      "width": 487,
+      "height": 1055,
+      "byte_length": 67078,
+      "sha256": "57df818c5ad8c9ec1ad56a169462b49c978d1daf28495a46250d8a7326336ce4",
+      "expected_width": 389,
+      "expected_height": 844,
+      "device_pixel_ratio": 1.25,
+      "problems": [],
+      "image": {
+        "sampled_pixels": 10570,
+        "unique_luminance_levels": 59,
+        "luminance_variance": 1063.9454,
+        "blank": false,
+        "checked": true
+      }
+    }
+  },
+  "drawer_close_by_enter": {
+    "key": {
+      "key": "Enter",
+      "send_input_seconds": 0.0003
+    },
+    "state_after": {
+      "aria_expanded": "false",
+      "active_is_toggle": true,
+      "active_tag": "button",
+      "active_label": "Open menu",
+      "panel_onscreen": false,
+      "panel_rect": {
+        "x": 0,
+        "width": 0
+      }
+    },
+    "focus_returned_to_toggle": true
+  },
+  "drawer_space": {
+    "key": {
+      "key": "Space",
+      "send_input_seconds": 0.0002
+    },
+    "state_after": {
+      "aria_expanded": "true",
+      "active_is_toggle": true,
+      "active_tag": "button",
+      "active_label": "Open menu",
+      "panel_onscreen": true,
+      "panel_rect": {
+        "x": 112,
+        "width": 262
+      }
+    },
+    "activated": true,
+    "screenshot": {
+      "path": "dev_portfolio_kbd_after_space.png",
+      "ok": true,
+      "width": 487,
+      "height": 1055,
+      "byte_length": 67078,
+      "sha256": "57df818c5ad8c9ec1ad56a169462b49c978d1daf28495a46250d8a7326336ce4",
+      "expected_width": 389,
+      "expected_height": 844,
+      "device_pixel_ratio": 1.25,
+      "problems": [],
+      "image": {
+        "sampled_pixels": 10570,
+        "unique_luminance_levels": 59,
+        "luminance_variance": 1063.9454,
+        "blank": false,
+        "checked": true
+      }
+    }
+  },
+  "keydown_log": [
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "BODY"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "btn btn-primary"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "A"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "A"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "A"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "A"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "BODY"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "logo"
+    },
+    {
+      "key": "Shift",
+      "code": "ShiftLeft",
+      "trusted": true,
+      "repeat": false,
+      "target": "nav-toggle"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "nav-toggle"
+    },
+    {
+      "key": "Shift",
+      "code": "ShiftLeft",
+      "trusted": true,
+      "repeat": false,
+      "target": "logo"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "logo"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "BODY"
+    },
+    {
+      "key": "Tab",
+      "code": "Tab",
+      "trusted": true,
+      "repeat": false,
+      "target": "logo"
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "trusted": true,
+      "repeat": false,
+      "target": "nav-toggle"
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "trusted": true,
+      "repeat": false,
+      "target": "nav-toggle"
+    },
+    {
+      "key": "Enter",
+      "code": "Enter",
+      "trusted": true,
+      "repeat": false,
+      "target": "nav-toggle"
+    },
+    {
+      "key": " ",
+      "code": "Space",
+      "trusted": true,
+      "repeat": false,
+      "target": "nav-toggle"
+    },
+    {
+      "key": "Escape",
+      "code": "Escape",
+      "trusted": true,
+      "repeat": false,
+      "target": "nav-toggle"
+    }
+  ],
+  "keydown_count": 19,
+  "all_keys_trusted": true,
+  "trusted_key_count": 19,
+  "complete": true,
+  "html_sha256_after": "cb4dc450e50bdcefed635f7138729a58802e5478884b0af7cc62646b130953df",
+  "html_unchanged": true,
+  "run_dir": "C:\\Users\\navadeep\\Documents\\projects\\kryth\\benchmarks\\ui_quality\\evidence\\phase32\\keyboard\\dev_portfolio\\refined\\20261210T210524-b3609af2"
+}

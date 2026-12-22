@@ -1,0 +1,380 @@
+{
+  "page": "http://127.0.0.1:5199/",
+  "toggle": "clicked",
+  "hero_badge": {
+    "inspector": {
+      "found": true,
+      "sourceStatus": "VERIFIED",
+      "sourceLocation": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.tsx:9:7",
+      "rows": [
+        [
+          "VERIFIED",
+          ".kryth_Hero-module__badge",
+          "CSS MODULE",
+          "display: inline-block",
+          "padding-top: 2px",
+          "padding-right: 8px",
+          "padding-bottom: 2px",
+          "padding-left: 8px",
+          "border-top-left-radius: 999px",
+          "+14 more declarations",
+          "stylesheet id: style-sheet-928-7",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css",
+          "source: direct authored CSS",
+          "original: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1",
+          "Open",
+          "Copy",
+          "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/Hero.module.css:16:1. '.badge' is a real rule in the workspace file, so no source map is needed."
+        ],
+        [
+          "UNAVAILABLE",
+          "*, ::before, ::after",
+          "AUTHORED",
+          "--tw-border-spacing-x: 0",
+          "--tw-border-spacing-y: 0",
+          "--tw-translate-x: 0",
+          "--tw-translate-y: 0",
+          "--tw-rotate: 0",
+          "--tw-skew-x: 0",
+          "+18 more declarations",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "No CDP stylesheet ID and no stylesheet URL for this rule."
+        ]
+      ]
+    },
+    "screenshot": {
+      "name": "direct_hero_badge",
+      "file": "C:/Users/navadeep/Documents/projects/kryth/benchmarks/ui_quality/evidence/visual_source_intelligence/direct_hero_badge.png",
+      "bytes": 168240
+    }
+  },
+  "external_title": {
+    "inspector": {
+      "found": true,
+      "sourceStatus": "VERIFIED",
+      "sourceLocation": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:32:9",
+      "rows": [
+        [
+          "VERIFIED",
+          ".external-card h3",
+          "AUTHORED",
+          "color: rgb(16, 24, 40)",
+          "font-size: 18px",
+          "stylesheet id: style-sheet-928-6",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "source: direct authored CSS",
+          "original: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:13:1",
+          "Open",
+          "Copy",
+          "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:13:1. '.external-card h3' is a real rule in the workspace file, so no source map is needed."
+        ],
+        [
+          "VERIFIED",
+          ".responsive-title",
+          "AUTHORED",
+          "color: rgb(23, 92, 211)",
+          "font-size: 22px",
+          "stylesheet id: style-sheet-928-6",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "source: direct authored CSS",
+          "original: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1",
+          "Open",
+          "Copy",
+          "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:18:1. '.responsive-title' is a real rule in the workspace file, so no source map is needed."
+        ],
+        [
+          "VERIFIED",
+          ".external-card h3, .responsive-title",
+          "AUTHORED",
+          "(max-width: 600px)",
+          "font-size: 15px",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css",
+          "source: direct authored CSS",
+          "original: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3",
+          "Open",
+          "Copy",
+          "VERIFIED: direct authored CSS C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/theme.css:28:3. '.external-card h3, .responsive-title' is a real rule in the workspace file, so no source map is needed."
+        ],
+        [
+          "UNAVAILABLE",
+          "*, ::before, ::after",
+          "AUTHORED",
+          "--tw-border-spacing-x: 0",
+          "--tw-border-spacing-y: 0",
+          "--tw-translate-x: 0",
+          "--tw-translate-y: 0",
+          "--tw-rotate: 0",
+          "--tw-skew-x: 0",
+          "+18 more declarations",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "No CDP stylesheet ID and no stylesheet URL for this rule."
+        ],
+        [
+          "UNAVAILABLE",
+          "h1, h2, h3, h4, h5, h6",
+          "AUTHORED",
+          "font-size: inherit",
+          "font-weight: inherit",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "Selector 'h1, h2, h3, h4, h5, h6' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ],
+        [
+          "UNAVAILABLE",
+          "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "AUTHORED",
+          "margin-top: 0px",
+          "margin-right: 0px",
+          "margin-bottom: 0px",
+          "margin-left: 0px",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "Selector 'blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ]
+      ]
+    },
+    "screenshot": {
+      "name": "direct_external_title",
+      "file": "C:/Users/navadeep/Documents/projects/kryth/benchmarks/ui_quality/evidence/visual_source_intelligence/direct_external_title.png",
+      "bytes": 173962
+    }
+  },
+  "tailwind_button": {
+    "inspector": {
+      "found": true,
+      "sourceStatus": "VERIFIED",
+      "sourceLocation": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:15:9",
+      "rows": [
+        [
+          "UNAVAILABLE",
+          "*, ::before, ::after",
+          "AUTHORED",
+          "--tw-border-spacing-x: 0",
+          "--tw-border-spacing-y: 0",
+          "--tw-translate-x: 0",
+          "--tw-translate-y: 0",
+          "--tw-rotate: 0",
+          "--tw-skew-x: 0",
+          "+18 more declarations",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "No CDP stylesheet ID and no stylesheet URL for this rule."
+        ],
+        [
+          "UNAVAILABLE",
+          "button, input, optgroup, select, textarea",
+          "AUTHORED",
+          "font-family: inherit",
+          "font-feature-settings: inherit",
+          "font-variation-settings: inherit",
+          "font-size: 100%",
+          "font-weight: inherit",
+          "line-height: inherit",
+          "+10 more declarations",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "Selector 'button, input, optgroup, select, textarea' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ],
+        [
+          "UNAVAILABLE",
+          "button, select",
+          "AUTHORED",
+          "text-transform: none",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "Selector 'button, select' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ],
+        [
+          "UNAVAILABLE",
+          "button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])",
+          "AUTHORED",
+          "appearance: button",
+          "background-color: transparent",
+          "background-image: none",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "Selector 'button, input:where([type=\"button\"]), input:where([type=\"reset\"]), input:where([type=\"submit\"])' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ],
+        [
+          "UNAVAILABLE",
+          "button, [role=\"button\"]",
+          "AUTHORED",
+          "cursor: pointer",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "Selector 'button, [role=\"button\"]' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ],
+        [
+          "UNAVAILABLE",
+          ".px-4",
+          "AUTHORED",
+          "padding-left: 1rem",
+          "padding-right: 1rem",
+          "stylesheet id: style-sheet-928-5",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:1856:1",
+          "source: —",
+          "original: —",
+          "No authored rule was verified and the stylesheet has no sourceMappingURL. Selector '.px-4' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ],
+        [
+          "UNAVAILABLE",
+          ".py-2",
+          "AUTHORED",
+          "padding-top: 0.5rem",
+          "padding-bottom: 0.5rem",
+          "stylesheet id: style-sheet-928-5",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css:1900:1",
+          "source: —",
+          "original: —",
+          "No authored rule was verified and the stylesheet has no sourceMappingURL. Selector '.py-2' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ]
+      ]
+    },
+    "screenshot": {
+      "name": "direct_tailwind_button",
+      "file": "C:/Users/navadeep/Documents/projects/kryth/benchmarks/ui_quality/evidence/visual_source_intelligence/direct_tailwind_button.png",
+      "bytes": 163163
+    }
+  },
+  "inline_style": {
+    "inspector": {
+      "found": true,
+      "sourceStatus": "VERIFIED",
+      "sourceLocation": "C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/App.tsx:35:9",
+      "rows": [
+        [
+          "UNAVAILABLE",
+          "*, ::before, ::after",
+          "AUTHORED",
+          "--tw-border-spacing-x: 0",
+          "--tw-border-spacing-y: 0",
+          "--tw-translate-x: 0",
+          "--tw-translate-y: 0",
+          "--tw-rotate: 0",
+          "--tw-skew-x: 0",
+          "+18 more declarations",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "No CDP stylesheet ID and no stylesheet URL for this rule."
+        ],
+        [
+          "UNAVAILABLE",
+          "blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre",
+          "AUTHORED",
+          "margin-top: 0px",
+          "margin-right: 0px",
+          "margin-bottom: 0px",
+          "margin-left: 0px",
+          "stylesheet id: —",
+          "url: —",
+          "generated: C:/Users/navadeep/Documents/projects/kryth/apps/desktop/fixtures/source_mapping/src/index.css",
+          "source: —",
+          "original: —",
+          "Selector 'blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre' not found as a rule in \\\\?\\C:\\Users\\navadeep\\Documents\\projects\\kryth\\apps\\desktop\\fixtures\\source_mapping\\src\\index.css."
+        ],
+        [
+          "UNAVAILABLE",
+          "[inline-style]",
+          "INLINE",
+          "stylesheet id: —",
+          "url: —",
+          "generated: —",
+          "source: —",
+          "original: —",
+          "Inline style attribute: no stylesheet and no source map. Edit the JSX style prop instead."
+        ]
+      ]
+    },
+    "screenshot": {
+      "name": "direct_inline_style",
+      "file": "C:/Users/navadeep/Documents/projects/kryth/benchmarks/ui_quality/evidence/visual_source_intelligence/direct_inline_style.png",
+      "bytes": 162100
+    }
+  },
+  "open": {
+    "clicked": "Open CSS source .responsive-title"
+  },
+  "editor": {
+    "tabs": [
+      "theme.css"
+    ],
+    "currentLineText": ".responsive-title {",
+    "currentLineNumber": 14,
+    "currentLines": [
+      13,
+      13
+    ],
+    "visible": [
+      "",
+      ".external-card {",
+      "  border: 1px solid  #d0d5dd;",
+      "  padding: var(--space);",
+      "  border-radius: 10px;",
+      "  background:  #ffffff;",
+      "}",
+      "",
+      ".external-card h3 {",
+      "  color:  #101828;",
+      "  font-size: 18px;",
+      "}",
+      "",
+      ".responsive-title {",
+      "  color:  #175cd3;",
+      "  font-size: 22px;",
+      "}",
+      "",
+      "@media (max-width: 600px) {",
+      "  .external-card {",
+      "    padding: 6px;",
+      "  }",
+      "",
+      "  .external-card h3,",
+      "  .responsive-title {",
+      "    font-size: 15px;"
+    ]
+  },
+  "openScreenshot": {
+    "name": "direct_open_css",
+    "file": "C:/Users/navadeep/Documents/projects/kryth/benchmarks/ui_quality/evidence/visual_source_intelligence/direct_open_css.png",
+    "bytes": 153687
+  }
+}

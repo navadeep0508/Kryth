@@ -9,6 +9,7 @@ import time
 from typing import Any
 import uuid
 
+from tools.browser.sensitivity import CRITICAL_BROWSER_KEYWORDS, is_critical_browser_action
 from tools.mcp.client import MCPClient, MCPServerStatus
 
 
@@ -76,10 +77,7 @@ class BrowserPlanResult:
     error: str | None = None
 
 
-_SENSITIVE_ACTION_KEYWORDS = (
-    "purchase", "checkout", "payment", "credit card", "cvv", "password",
-    "delete account", "transfer", "wire", "billing", "buy now",
-)
+_SENSITIVE_ACTION_KEYWORDS = CRITICAL_BROWSER_KEYWORDS
 
 
 def compute_plan_hash(plan: BrowserTaskPlan) -> str:
@@ -249,8 +247,8 @@ class BrowserOrchestrator:
     def _is_sensitive_step(step: BrowserTaskStep) -> bool:
         if step.sensitive or step.requires_approval:
             return True
-        blob = f"{step.description} {step.params}".lower()
-        return any(kw in blob for kw in _SENSITIVE_ACTION_KEYWORDS)
+        action = str((step.params or {}).get("action") or "")
+        return is_critical_browser_action(action, params=step.params, extra_text=step.description)
 
     async def execute_plan(
         self,
@@ -260,6 +258,7 @@ class BrowserOrchestrator:
         plan_approved: bool = False,
         approved_plan_hash: str | None = None,
         timeout_sec: float = 30.0,
+        task_id: str | None = None,
     ) -> BrowserPlanResult:
         """Execute a bounded sequence of low-risk, deterministic browser actions."""
         import asyncio
@@ -376,6 +375,7 @@ class BrowserOrchestrator:
                         params=step.params,
                         is_mutating=True,
                         affected_paths=[],
+                        task_id=task_id,
                     )
                 )
                 if decision == ApprovalDecision.REJECTED:

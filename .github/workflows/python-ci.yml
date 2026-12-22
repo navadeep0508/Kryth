@@ -1,0 +1,46 @@
+name: Python quality gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test,lint]"
+
+      - name: Compile
+        run: python -m compileall -q agent config context hooks kryth safety tools utils
+
+      - name: Ruff (correctness rules only)
+        run: ruff check .
+
+      - name: Mypy (critical runtime modules)
+        run: mypy
+
+      - name: Protocol types are in sync with the Pydantic envelopes
+        run: |
+          python scripts/generate_protocol_types.py
+          git diff --exit-code -- apps/desktop/src/bridge/types.ts docs/protocol-schema.json
+
+      - name: Pytest
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m pytest -q --tb=short

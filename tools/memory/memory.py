@@ -33,6 +33,10 @@ class MemoryTool(Tool):
     kind = ToolKind.MEMORY
     schema = MemoryParams
 
+    def is_mutating(self, params: dict[str, Any]) -> bool:
+        action = str((params or {}).get("action") or "").strip().lower()
+        return action not in {"get", "list"}
+
     def _load_memory(self) -> dict:
 
         data_dir = get_data_dir()
@@ -60,22 +64,26 @@ class MemoryTool(Tool):
             }
     
     def _save_memory(self, memory: dict) -> None:
+        import os
+        import tempfile
 
         data_dir = get_data_dir()
-
-        data_dir.mkdir(
-            parents=True,
-            exist_ok=True
-        )
-
+        data_dir.mkdir(parents=True, exist_ok=True)
         path = data_dir / 'user_memory.json'
-
-        path.write_text(json.dumps(
-            memory,
-            indent=2,
-            ensure_ascii=False
-            )
-        )
+        payload = json.dumps(memory, indent=2, ensure_ascii=False)
+        fd, temp_path = tempfile.mkstemp(prefix='user_memory_', suffix='.tmp', dir=str(data_dir))
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp_path, path)
+        finally:
+            try:
+                if os.path.exists(temp_path):
+                    os.unlink(temp_path)
+            except OSError:
+                pass
 
     def _snapshot(
         self,
@@ -99,57 +107,87 @@ class MemoryTool(Tool):
         params = MemoryParams(**invocation.params)
 
         try:
-            if params.action.lower() == "set":
-                if not params.key or not params.value:
+            action = params.action.strip().lower()
+            key = params.key.strip() if isinstance(params.key, str) else None
+
+            if action == "set":
+                if not key or params.value is None:
                     return ToolResult.error_result(
                         "Key and value are required for set action."
                     )
                 memory = self._load_memory()
-                memory['entries'][params.key] = params.value
+                memory.setdefault('entries', {})[key] = params.value
                 self._save_memory(memory)
-
+                verified = self._load_memory()
+                actual = verified.get('entries', {}).get(key)
+                if actual != params.value:
+                    return ToolResult.error_result(
+                        f"Memory read-after-write verification failed for key: {key}",
+                        metadata=self._snapshot(verified, "set", key),
+                        verification={"verified": False, "state_changed": False},
+                    )
                 return ToolResult.success_result(
-                    f"Set memory: {params.key}",
-                    metadata=self._snapshot(memory, "set", params.key),
+                    f"Set memory: {key}",
+                    metadata=self._snapshot(verified, "set", key),
+                    verification={
+                        "verified": True,
+                        "state_changed": True,
+                        "expected_state_verified": True,
+                    },
                 )
 
-            elif params.action.lower() == "get":
-                if not params.key:
+            elif action == "get":
+                if not key:
                     return ToolResult.error_result(
                         "Key required for: 'get' action"
                     )
 
                 memory = self._load_memory()
-                if params.key not in memory.get('entries', {}):
+                if key not in memory.get('entries', {}):
                     return ToolResult.success_result(
-                        f"Memory not found: {params.key}",
-                        metadata=self._snapshot(memory, "get", params.key),
+                        f"Memory not found: {key}",
+                        metadata={**self._snapshot(memory, "get", key), "found": False},
                     )
                 return ToolResult.success_result(
-                        f"Memory found: {params.key}: {memory['entries'][params.key]}",
-                        metadata=self._snapshot(memory, "get", params.key),
-                    )
-            
-            elif params.action == "delete":
-                if not params.key:
+                    f"Memory found: {key}: {memory['entries'][key]}",
+                    metadata={**self._snapshot(memory, "get", key), "found": True},
+                )
+
+            elif action == "delete":
+                if not key:
                     return ToolResult.error_result(
                         "Key required for: 'delete' action"
                     )
                 memory = self._load_memory()
-                if params.key not in memory.get('entries', {}):
+                existed = key in memory.get('entries', {})
+                if not existed:
                     return ToolResult.success_result(
-                        f"Memory not found: {params.key}"
+                        f"Memory not found: {key}",
+                        metadata={**self._snapshot(memory, "delete", key), "deleted": False},
+                        verification={"verified": True, "state_changed": False},
                     )
-                
-                del memory['entries'][params.key]
+
+                del memory['entries'][key]
                 self._save_memory(memory)
+                verified = self._load_memory()
+                if key in verified.get('entries', {}):
+                    return ToolResult.error_result(
+                        f"Memory deletion verification failed for key: {key}",
+                        metadata=self._snapshot(verified, "delete", key),
+                        verification={"verified": False, "state_changed": False},
+                    )
 
                 return ToolResult.success_result(
-                    f"Deleted memory: {params.key}",
-                    metadata=self._snapshot(memory, "delete", params.key),
+                    f"Deleted memory: {key}",
+                    metadata={**self._snapshot(verified, "delete", key), "deleted": True},
+                    verification={
+                        "verified": True,
+                        "state_changed": True,
+                        "expected_state_verified": True,
+                    },
                 )
 
-            elif params.action == "list":
+            elif action == "list":
 
                 memory = self._load_memory()
                 entries = memory.get('entries', {})
@@ -161,15 +199,15 @@ class MemoryTool(Tool):
                     )
 
                 lines = [f"Stored memories:"]
-                for key, value in sorted(entries.items()):
-                    lines.append(f" {key}: {value}")
+                for k, value in sorted(entries.items()):
+                    lines.append(f" {k}: {value}")
 
                 return ToolResult.success_result(
                     "\n".join(lines),
                     metadata=self._snapshot(memory, "list"),
                 )
 
-            elif params.action == "clear":
+            elif action == "clear":
 
                 memory = self._load_memory()
                 count = len(memory.get('entries', {}))

@@ -194,6 +194,11 @@ async def test_typed_diff_and_terminal_attachments_emitted(tmp_path: Path):
     async def fake_chat(self, messages, tools=None, stream=True):
         turn_idx["n"] += 1
         if turn_idx["n"] == 1:
+            # The harness requires a read before an edit, so the agent reads first.
+            yield StreamEvent(
+                type=StreamEventType.TOOL_CALL_COMPLETE,
+                tool_call=ToolCall(call_id="call-read-1", name="read", arguments={"path": "sample.py"}),
+            )
             yield StreamEvent(
                 type=StreamEventType.TOOL_CALL_COMPLETE,
                 tool_call=ToolCall(
@@ -352,8 +357,8 @@ async def test_http_rpc_health_discovery_lock_and_stale_recovery(tmp_path: Path)
 
 
 @pytest.mark.asyncio
-async def test_desktop_http_rpc_shared_session_approvals_and_concurrency_protection(tmp_path: Path):
-    """Phase 5 #6, #7, #8: approvals reach real ApprovalManager, CLI & Desktop share sessions, concurrent turns blocked."""
+async def test_desktop_http_rpc_shared_session_direct_tools_and_concurrency_protection(tmp_path: Path):
+    """Phase 5 #6, #7, #8: tools run directly, CLI & Desktop share sessions, concurrent turns blocked."""
     (tmp_path / "target.py").write_text("x = 1\n", encoding="utf-8")
     data_root = tmp_path / "desktop-data"
     cfg = _cfg(tmp_path)
@@ -439,7 +444,7 @@ async def test_desktop_http_rpc_shared_session_approvals_and_concurrency_protect
             )
             assert st == 200 and json.loads(b)["ok"] is True
 
-            # Phase 5 #6: Submit prompt triggers ApprovalManager gating -> respond allow_once via HTTP RPC
+            # Phase 5 #6: Submit prompt runs the write tool directly without an approval prompt.
             st, _ = await _http_request(
                 port,
                 "POST",
@@ -449,8 +454,8 @@ async def test_desktop_http_rpc_shared_session_approvals_and_concurrency_protect
             )
             assert st == 200
 
-            pending_id = None
-            for _ in range(80):
+            created = tmp_path / "created_by_desktop.txt"
+            for _ in range(100):
                 _, sb = await _http_request(
                     port,
                     "POST",
@@ -458,28 +463,15 @@ async def test_desktop_http_rpc_shared_session_approvals_and_concurrency_protect
                     headers=auth,
                     body=json.dumps({"id": "st1", "method": "get_state", "params": {}}).encode(),
                 )
-                pa = json.loads(sb)["result"].get("pending_approval")
-                if pa:
-                    pending_id = pa["request_id"]
+                snapshot = json.loads(sb)["result"]
+                assert "pending_approval" not in snapshot
+                if created.exists():
                     break
                 await asyncio.sleep(0.05)
-            assert pending_id is not None
+            assert created.read_text(encoding="utf-8") == "hi\n"
 
-            # Approve once via HTTP RPC -> reaches real ApprovalManager future
-            st, ab = await _http_request(
-                port,
-                "POST",
-                "/rpc",
-                headers=auth,
-                body=json.dumps(
-                    {
-                        "id": "ap1",
-                        "method": "approval_response",
-                        "params": {"request_id": pending_id, "action": "allow_once"},
-                    }
-                ).encode(),
-            )
-            assert st == 200 and json.loads(ab)["ok"] is True
+            # The first turn continues to its next LLM call and blocks on the gate.
+            await asyncio.sleep(0.05)
 
             # Phase 5 #8: While second turn blocks on gate, concurrent submit_prompt from another client fails cleanly
             await asyncio.sleep(0.05)
