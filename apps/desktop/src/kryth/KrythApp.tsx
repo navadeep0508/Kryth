@@ -52,6 +52,8 @@ import { KrythConnectionScreen } from "@/kryth/KrythConnectionScreen";
 import { KrythGuidedTour } from "@/kryth/KrythGuidedTour";
 import type { ConnectionState } from "@/kryth/ConnectionStatus";
 import { useKrythLifecycle } from "@/services/useKrythLifecycle";
+import { useAppUpdater } from "@/services/useAppUpdater";
+import { KrythUpdateBanner } from "@/kryth/KrythUpdateBanner";
 import { useAutoUpdater } from "@/services/useAutoUpdater";
 import { lifecycleStatusLabel } from "@/services/lifecycle";
 import { markStartupMilestone, measureStartupSpan } from "@/services/startupTrace";
@@ -105,6 +107,7 @@ export function KrythApp() {
     stepIndexOf(onboarding.currentStep),
   );
   const lifecycle = useKrythLifecycle(onboarding.completed);
+  const updater = useAppUpdater();
   useAutoUpdater(lifecycle.ready && tauriEnv);
   const initializedProviderRef = React.useRef<string | null>(null);
   const [obWorkspace, setObWorkspace] = React.useState<string>(() => cwd || "");
@@ -1281,6 +1284,7 @@ export function KrythApp() {
 
   return (
     <div className="flex h-screen w-screen min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--bg-main)] text-[var(--text-primary)]">
+      <KrythUpdateBanner updater={updater} />
       <div
         className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--bg-main)] text-[var(--text-primary)]"
         data-testid="kryth-desktop-root"
