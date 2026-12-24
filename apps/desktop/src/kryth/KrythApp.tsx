@@ -108,7 +108,7 @@ export function KrythApp() {
   );
   const lifecycle = useKrythLifecycle(onboarding.completed);
   const updater = useAppUpdater();
-  useAutoUpdater(lifecycle.ready && tauriEnv);
+  useAutoUpdater(lifecycle.bridgeReady && tauriEnv);
   const initializedProviderRef = React.useRef<string | null>(null);
   const [obWorkspace, setObWorkspace] = React.useState<string>(() => cwd || "");
   const [obProvider, setObProvider] = React.useState<string>(() => provider || "nvidia");
