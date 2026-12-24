@@ -36,6 +36,7 @@ MANIFEST
 
 # PyInstaller
 *.manifest
+!apps/desktop/src-tauri/kryth.manifest
 *.spec
 
 # Installer logs
