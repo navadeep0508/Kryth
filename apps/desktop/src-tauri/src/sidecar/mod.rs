@@ -612,7 +612,8 @@ impl SidecarManager {
                     }
                 }
             }
-            tokio::time::sleep(Duration::from_millis(100)).await;
+            let poll_delay = if attempt < 40 { 25 } else { 75 };
+            tokio::time::sleep(Duration::from_millis(poll_delay)).await;
         }
 
         let stderr_tail = stderr_lines

@@ -269,7 +269,12 @@ export function KrythRightPanel({
   }, [messages]);
 
   React.useEffect(() => {
-    setViewMode(activeTab?.kind === "browser" || activeTab?.kind === "tasks" ? "source" : "split");
+    const canSplitPreview =
+      activeTab?.kind !== "browser" &&
+      activeTab?.kind !== "tasks" &&
+      !activeFileDiff &&
+      (isMarkdown(activeTab?.path) || isHtml(activeTab?.path) || isMermaid(activeTab?.path));
+    setViewMode(canSplitPreview ? "split" : "source");
     setFileContent("");
     setFileBase64("");
     if (!activeTab?.path) return;
@@ -459,17 +464,17 @@ export function KrythRightPanel({
                 <div
                   key={tab.id}
                   className={cn(
-                    "group flex h-7 shrink-0 items-center rounded-lg transition-colors",
-                    isActive ? "bg-[var(--bg-selected)]" : "hover:bg-[var(--bg-hover)]",
+                    "group flex h-7 shrink-0 items-center rounded-[6px] transition-colors",
+                    isActive ? "bg-[var(--bg-hover)] border border-[var(--border-default)]" : "hover:bg-[var(--bg-hover)]",
                   )}
                 >
                   <button
                     type="button"
                     onClick={() => onSelectTab(tab.id)}
                     className={cn(
-                      "inline-flex h-7 min-w-0 items-center rounded-l-lg pl-2.5 pr-1 text-[11px] font-medium transition-colors",
+                      "inline-flex h-7 min-w-0 items-center rounded-l-[6px] pl-2.5 pr-1 text-[11px] font-medium transition-colors",
                       isActive
-                        ? "text-[var(--kryth-brand-link)]"
+                        ? "text-[var(--text-primary)]"
                         : "text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]",
                     )}
                     data-testid={`tab-${tab.id}`}
@@ -511,10 +516,10 @@ export function KrythRightPanel({
                 type="button"
                 onClick={() => setViewMode(mode)}
                 className={cn(
-                  "t-press rounded-md px-2.5 py-1 text-[11px] font-medium capitalize transition-colors",
+                  "t-press rounded-[6px] px-2.5 py-1 text-[11px] font-medium capitalize transition-colors",
                   viewMode === mode
-                    ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)]"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]",
+                    ? "bg-[var(--bg-hover)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                 )}
               >
                 {mode}

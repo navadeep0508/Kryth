@@ -48,16 +48,6 @@ export function KrythSplashScreen({
       transition={{ duration: 0.25 }}
       className="relative flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--bg-main)] text-[var(--text-primary)]"
     >
-      {/* Subtle 5% ambient accent glow behind the emblem */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 46% 38% at 50% 42%, rgba(22,93,255,0.055) 0%, rgba(22,93,255,0.015) 48%, transparent 74%)",
-        }}
-      />
-
       <div className="relative flex flex-1 flex-col items-center justify-center px-6 pb-16">
         <div className="flex flex-col items-center gap-5 text-center">
           <KrythLogoAnimation size="large" animate />

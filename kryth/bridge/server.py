@@ -136,26 +136,41 @@ def _is_pid_alive(pid: int) -> bool:
         return False
 
 
+_HARDENED_DIRS: set[Path] = set()
+
+
 def _harden_private_permissions(path: Path, *, is_dir: bool = False) -> None:
     """Restrict file or directory access to the current OS user only."""
     try:
         os.chmod(path, 0o700 if is_dir else 0o600)
     except OSError:
         pass
-    if os.name == "nt":
+    if os.name == "nt" and is_dir:
+        resolved = path.resolve()
+        if resolved in _HARDENED_DIRS:
+            return
+        marker = resolved / ".acl_hardened"
+        if marker.exists():
+            _HARDENED_DIRS.add(resolved)
+            return
+        _HARDENED_DIRS.add(resolved)
         username = os.environ.get("USERNAME") or ""
         icacls = shutil.which("icacls")
         if username and icacls:
-            perm = "(OI)(CI)F" if is_dir else "F"
             try:
-                subprocess.run(
-                    [icacls, str(path), "/inheritance:r", "/grant:r", f"{username}:{perm}"],
+                res = subprocess.run(
+                    [icacls, str(resolved), "/inheritance:r", "/grant:r", f"{username}:(OI)(CI)F"],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                     timeout=5,
                     check=False,
                 )
+                if res.returncode == 0:
+                    try:
+                        marker.write_text("1", encoding="utf-8")
+                    except OSError:
+                        pass
             except Exception:
                 pass
 
@@ -945,6 +960,7 @@ class WebSocketBridgeServer:
                 snap = make_event("session_ready", service._build_state_snapshot(), seq=service._seq)
                 await ws.send_text(snap.to_json())
 
+            conn_tasks: set[asyncio.Task[Any]] = set()
             while True:
                 msg = await ws.read_text()
                 if msg is None:
@@ -960,10 +976,18 @@ class WebSocketBridgeServer:
                     await ws.send_text(err_ev.to_json())
                     continue
 
-                keep_going = await service.handle_command(cmd)
-                if not keep_going:
-                    asyncio.create_task(self.stop())
-                    break
+                if cmd.type in {"submit_prompt", "send_message"}:
+                    # Run long agent turns as background tasks so the WebSocket
+                    # reader continues processing `cancel`, `approval_response`,
+                    # `browser_action_response`, and `get_state` immediately.
+                    task = asyncio.create_task(service.handle_command(cmd))
+                    conn_tasks.add(task)
+                    task.add_done_callback(conn_tasks.discard)
+                else:
+                    keep_going = await service.handle_command(cmd)
+                    if not keep_going:
+                        asyncio.create_task(self.stop())
+                        break
         finally:
             self._clients.discard(ws)
             writer.close()
@@ -1063,14 +1087,15 @@ def run_bridge_cli(
     gui_launch: bool = False,
 ) -> None:
     if describe:
-        sys.stdout.write(
-            json.dumps(
-                describe_bridge_service(cwd=cwd, data_root=data_root),
-                ensure_ascii=False,
-            )
-            + "\n"
-        )
-        sys.stdout.flush()
+        desc = json.dumps(
+            describe_bridge_service(cwd=cwd, data_root=data_root),
+            ensure_ascii=False,
+        ) + "\n"
+        if sys.stdout is not None:
+            sys.stdout.write(desc)
+            sys.stdout.flush()
+        else:
+            logger.info("describe %s", desc.strip())
         return
 
     logging.basicConfig(
@@ -1106,20 +1131,22 @@ def run_bridge_cli(
             bound,
             (time.perf_counter() - t0) * 1000,
         )
-        sys.stdout.write(
-            json.dumps(
-                {
-                    "port": bound,
-                    "type": "bridge_listening",
-                    "host": host,
-                    "protocol": PROTOCOL_VERSION,
-                    "service_epoch": server.service_epoch,
-                    "discovery_path": str(resolved_data_root / DISCOVERY_FILENAME),
-                }
-            )
-            + "\n"
-        )
-        sys.stdout.flush()
+        ready_line = json.dumps(
+            {
+                "port": bound,
+                "type": "bridge_listening",
+                "host": host,
+                "protocol": PROTOCOL_VERSION,
+                "service_epoch": server.service_epoch,
+                "discovery_path": str(resolved_data_root / DISCOVERY_FILENAME),
+            }
+        ) + "\n"
+        if sys.stdout is not None:
+            sys.stdout.write(ready_line)
+            sys.stdout.flush()
+        else:
+            # In windowed/PyInstaller builds stdout may be None; log instead
+            logger.info("bridge_listening %s", ready_line.strip())
         await server.serve_forever()
 
     try:

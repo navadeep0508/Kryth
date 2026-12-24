@@ -161,7 +161,7 @@ export function ThinkingLoader({
       </style>
 
       <span className="ui-tlc__icon" aria-hidden="true">
-        <svg className="ui-tlc__spinner" viewBox="0 0 16 16">
+        <svg className="ui-tlc__spinner" width={16} height={16} fill="none" viewBox="0 0 16 16">
           {RAYS.map((i) => (
             <line
               key={i}
@@ -174,7 +174,7 @@ export function ThinkingLoader({
             />
           ))}
         </svg>
-        <svg className="ui-tlc__check" viewBox="0 0 16 16">
+        <svg className="ui-tlc__check" width={16} height={16} fill="none" viewBox="0 0 16 16">
           <path d="M3.5 8.4 6.6 11.3 12.5 4.9" pathLength={1} />
         </svg>
       </span>
@@ -276,6 +276,7 @@ const css = /* css */ `
   stroke-linecap: round;
   opacity: 0.2;
   animation: ui-tlc-ray 800ms linear infinite;
+  animation-fill-mode: both;
 }
 .ui-tlc__check {
   opacity: 0;

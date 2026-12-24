@@ -53,6 +53,70 @@ def _resolve_selector(selector: str | None, ref: str | None) -> str:
     )
 
 
+# JavaScript that reports whether an element is truly visible and interactable
+# in the current viewport.  Playwright's built-in actionability catches the most
+# common cases (display:none, visibility:hidden, zero-size boxes) but not every
+# collapsed/responsive state — e.g. YouTube's narrow header collapses its search
+# <input> behind a magnifying-glass icon while the input still reports a rect.
+# We run our own check so fill/click fail loudly instead of silently succeeding
+# on a hidden element.
+_VISIBLE_CHECK_SCRIPT = """
+(el) => {
+  if (!el) return { visible: false, reason: 'not_found' };
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) {
+    return { visible: false, reason: 'zero_size', width: rect.width, height: rect.height };
+  }
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none') return { visible: false, reason: 'display_none' };
+  if (style.visibility === 'hidden' || style.visibility === 'collapse') {
+    return { visible: false, reason: 'visibility_hidden' };
+  }
+  // offsetParent is null for display:none and for some collapsed containers,
+  // but position:fixed elements legitimately have no offset parent.
+  if (el.offsetParent === null && style.position !== 'fixed') {
+    return { visible: false, reason: 'collapsed_container' };
+  }
+  if (el.getAttribute('aria-hidden') === 'true') return { visible: false, reason: 'aria_hidden' };
+  if (el.type === 'hidden') return { visible: false, reason: 'type_hidden' };
+  return { visible: true, width: rect.width, height: rect.height };
+}
+"""
+
+
+async def _assert_visible(page: Any, target: str, operation: str) -> None:
+    """Raise a clear error when the target element is not visible/interactable."""
+    try:
+        info = await page.locator(target).first.evaluate(_VISIBLE_CHECK_SCRIPT)
+    except Exception as exc:
+        raise BrowserError(
+            BrowserErrorCode.SELECTOR_NOT_FOUND,
+            f"Could not inspect element '{target}' for visibility: {exc}",
+            operation=operation,
+            recoverable=True,
+        ) from exc
+    if not isinstance(info, dict) or not info.get("visible"):
+        reason = info.get("reason", "unknown") if isinstance(info, dict) else "unknown"
+        extra = ""
+        if isinstance(info, dict):
+            parts = []
+            for key in ("width", "height"):
+                if info.get(key) is not None:
+                    parts.append(f"{key}={info[key]}")
+            if parts:
+                extra = " (" + ", ".join(parts) + ")"
+        raise BrowserError(
+            BrowserErrorCode.ELEMENT_NOT_VISIBLE,
+            (
+                f"Element '{target}' is hidden or collapsed in the current viewport "
+                f"(reason: {reason}{extra}). Click the toggle/search icon first or "
+                f"scroll it into view before filling or clicking."
+            ),
+            operation=operation,
+            recoverable=True,
+        )
+
+
 async def snapshot(page: Any) -> dict[str, Any]:
     try:
         elements = await page.evaluate(_SNAPSHOT_SCRIPT)
@@ -67,7 +131,11 @@ async def snapshot(page: Any) -> dict[str, Any]:
     for element in elements:
         label = element.get("text") or ""
         lines.append(f"{element['ref']} {element['tag']} \"{label}\"")
-    return {"elements": elements, "lines": lines, "count": len(elements), "url": page.url}
+    try:
+        title = await page.title()
+    except Exception:
+        title = ""
+    return {"elements": elements, "lines": lines, "count": len(elements), "url": page.url, "title": title}
 
 
 async def click(
@@ -91,6 +159,7 @@ async def click(
             ) from exc
         return {"clicked": True, "x": float(x), "y": float(y), "url": page.url}
     target = _resolve_selector(selector, ref)
+    await _assert_visible(page, target, "interaction.click")
     try:
         await page.locator(target).first.click(timeout=timeout_ms)
     except Exception as exc:
@@ -109,6 +178,7 @@ async def type_text(
     timeout_ms: int = 15_000,
 ) -> dict[str, Any]:
     target = _resolve_selector(selector, ref)
+    await _assert_visible(page, target, "interaction.type")
     try:
         locator = page.locator(target).first
         if clear:

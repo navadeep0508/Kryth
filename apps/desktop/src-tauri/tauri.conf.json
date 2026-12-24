@@ -51,10 +51,12 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
+        "compression": "zlib",
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
         "headerImage": "icons/nsis-header.bmp",
-        "sidebarImage": "icons/nsis-sidebar.bmp"
+        "sidebarImage": "icons/nsis-sidebar.bmp",
+        "installerHooks": "nsis/hooks.nsh"
       }
     }
   }

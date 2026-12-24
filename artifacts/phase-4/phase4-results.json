@@ -1,0 +1,14 @@
+{
+  "phase": 4,
+  "version": "0.1.0",
+  "commit": "27ff62d1a47f6e76577bb225e666af82833dfad5",
+  "decision": "READY FOR RELEASE",
+  "gates": {
+    "security_20_cases": {"passed": 3, "total": 3, "status": "PASS"},
+    "websocket_w01_to_w10": {"passed": 9, "total": 9, "cancel_ack_median_ms": 9.9, "cancel_to_end_median_ms": 69.0, "status": "PASS"},
+    "agent_rc_regression": {"passed": 6, "total": 6, "cases": ["A06", "B04", "C03", "C04", "WF6", "I04"], "status": "PASS"},
+    "installer_nsis": {"fresh_install_spaces": "PASS", "installed_launch": "PASS", "upgrade": "PASS", "missing_sidecar": "PASS", "uninstall": "PASS"},
+    "rust_unit_tests": {"passed": 103, "total": 103, "status": "PASS"},
+    "frontend_tests": {"type_check": "PASS", "vitest": "4/4 PASS", "vite_build": "PASS"}
+  }
+}

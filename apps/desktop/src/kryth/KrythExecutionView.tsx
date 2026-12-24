@@ -40,154 +40,39 @@ import { MessageActions } from "@/components/ui/message-actions-clean";
 import { ThinkingLoader } from "@/components/ui/thinking-loader-clean";
 import { KrythComposer } from "@/kryth/KrythComposer";
 import { KrythMarkdown } from "@/kryth/KrythMarkdown";
-import { KrythModals } from "@/kryth/KrythModals";
-import { KrythRightPanel, RightTab } from "@/kryth/KrythRightPanel";
+import type { RightTab } from "@/kryth/KrythRightPanel";
+import { KrythPlanChecklist } from "@/kryth/KrythPlanChecklist";
+
+const KrythRightPanel = React.lazy(() =>
+  import("@/kryth/KrythRightPanel").then((m) => ({ default: m.KrythRightPanel })),
+);
+const KrythModals = React.lazy(() =>
+  import("@/kryth/KrythModals").then((m) => ({ default: m.KrythModals })),
+);
+import { KrythFileChangesSummary } from "@/kryth/KrythFileChangesSummary";
+import { KrythRunSummaryFooter } from "@/kryth/KrythRunSummaryFooter";
+import {
+  basename,
+  extractToolPath,
+  formatDuration,
+  formatReadableArgs,
+  groupToolActivities,
+  isBackgroundTool,
+  isBrowserTool,
+  isEditTool,
+  type ToolActivityGroup,
+} from "@/services/agentActivity";
 import { isTauriEnvironment, krythClient, krythNative } from "@/services/krythClient";
-import { useKrythStore } from "@/services/krythStore";
+import { useKrythStore, type KrythToolCallItem } from "@/services/krythStore";
 import { toast } from "sonner";
 
-function formatDuration(ms: number | null): string {
-  if (!ms) return "";
-  if (ms < 1000) return `${ms}ms`;
-  return `${(ms / 1000).toFixed(1)}s`;
-}
-
-function basename(path: string): string {
-  return path.split(/[\\/]+/).filter(Boolean).pop() || path;
-}
-
-function isBackgroundTool(name: string, toolKind: string): boolean {
-  const normalized = name.trim().toLowerCase();
-  return (
-    toolKind === "task" ||
-    /subagent|background|terminal_(start|list|output|stop|restart|spawn)|process/.test(normalized)
-  );
-}
-
-function isBrowserTool(name: string, toolKind: string): boolean {
-  return toolKind === "browser" || /browser/.test(name.toLowerCase());
-}
-
-function isEditTool(toolKind: string): boolean {
-  return toolKind === "edit" || toolKind === "write" || toolKind === "apply_patch" || toolKind === "multi_write";
-}
-
-type ToolItem = {
-  callId: string;
-  name: string;
-  toolKind: string;
-  arguments: Record<string, unknown>;
-  status: "running" | "completed" | "error";
-  output: string | null;
-  error: string | null;
-  diff: { path: string } | null;
-  durationMs: number | null;
-  metadata: Record<string, unknown>;
-};
-
-type ToolCategory = "explore" | "edit" | "run" | "plan" | "other";
-
-function toolCategory(call: ToolItem): ToolCategory {
-  if (call.toolKind === "read" || call.toolKind === "glob" || call.toolKind === "grep" || call.toolKind === "lsp") {
-    return "explore";
-  }
-  if (isEditTool(call.toolKind)) return "edit";
-  if (call.toolKind === "bash") return "run";
-  if (call.toolKind === "todowrite" || call.name === "plan") return "plan";
-  return "other";
-}
-
-function toolPath(call: ToolItem): string {
-  const args = call.arguments || {};
-  return (
-    (typeof args.path === "string" && args.path) ||
-    (typeof args.file_path === "string" && args.file_path) ||
-    (call.diff && call.diff.path) ||
-    (typeof call.metadata?.path === "string" && (call.metadata.path as string)) ||
-    (typeof call.metadata?.filePath === "string" && (call.metadata.filePath as string)) ||
-    ""
-  );
-}
-
-type ToolGroup =
-  | { kind: "single"; call: ToolItem }
-  | { kind: "group"; category: ToolCategory; calls: ToolItem[]; summary: string; hints: string[] };
-
-function summarizeGroup(category: ToolCategory, calls: ToolItem[]): { summary: string; hints: string[] } {
-  if (category === "explore") {
-    const searchCalls = calls.filter((c) => c.toolKind === "glob" || c.toolKind === "grep").length;
-    const readPaths = new Set(
-      calls
-        .filter((c) => c.toolKind === "read")
-        .map((c) => toolPath(c))
-        .filter(Boolean),
-    );
-    const readCount = readPaths.size || calls.filter((c) => c.toolKind === "read").length;
-    const parts: string[] = [];
-    if (readCount > 0) parts.push(`Read ${readCount} file${readCount === 1 ? "" : "s"}`);
-    if (searchCalls > 0) parts.push(`Searched ${searchCalls} time${searchCalls === 1 ? "" : "s"}`);
-    const hints = Array.from(
-      new Set(
-        Array.from(readPaths)
-          .map((p) => {
-            const norm = p.replace(/\\/g, "/");
-            const idx = norm.indexOf("/");
-            return idx > 0 ? `${norm.slice(0, idx)}/` : "";
-          })
-          .filter(Boolean),
-      ),
-    ).slice(0, 3);
-    return { summary: parts.join(" · ") || `Explored ${calls.length} steps`, hints };
-  }
-  if (category === "edit") {
-    const paths = new Set(calls.map((c) => toolPath(c)).filter(Boolean));
-    const count = paths.size || calls.length;
-    return { summary: `Updated ${count} file${count === 1 ? "" : "s"}`, hints: [] };
-  }
-  if (category === "plan") {
-    return { summary: "Updated plan", hints: [] };
-  }
-  const failed = calls.filter((c) => c.status === "error" || (c.diff == null && c.error)).length;
-  const total = calls.length;
-  const failures = calls.filter((c) => c.status === "error").length;
-  return {
-    summary: `Ran ${total} check${total === 1 ? "" : "s"}${failures > 0 ? ` · ${failures} failed` : failed > 0 ? ` · ${failed} failed` : ""}`,
-    hints: [],
-  };
-}
-
-function groupToolCalls(calls: ToolItem[]): ToolGroup[] {
-  const groups: ToolGroup[] = [];
-  let index = 0;
-  while (index < calls.length) {
-    const current = calls[index];
-    const category = toolCategory(current);
-    if (category === "other") {
-      groups.push({ kind: "single", call: current });
-      index += 1;
-      continue;
-    }
-    let end = index + 1;
-    while (end < calls.length && toolCategory(calls[end]) === category) end += 1;
-    const run = calls.slice(index, end);
-    if (run.length === 1) {
-      groups.push({ kind: "single", call: current });
-    } else {
-      const { summary, hints } = summarizeGroup(category, run);
-      groups.push({ kind: "group", category, calls: run, summary, hints });
-    }
-    index = end;
-  }
-  return groups;
-}
-
-function toolDisplayMeta(call: ToolItem): {
+function toolDisplayMeta(call: KrythToolCallItem): {
   title: string;
   detail: string;
   Icon: React.ComponentType<{ className?: string }>;
 } {
   const args = call.arguments || {};
-  const path = toolPath(call);
+  const path = extractToolPath(call);
   const name = (call.name || "").toLowerCase();
 
   if (call.toolKind === "browser" || isBrowserTool(call.name, call.toolKind)) {
@@ -214,25 +99,25 @@ function toolDisplayMeta(call: ToolItem): {
     };
   }
   if (call.toolKind === "read") {
-    return { title: "Read", detail: path ? basename(path) : name, Icon: FileText };
+    return { title: "Read", detail: path ? basename(path) : "", Icon: FileText };
   }
   if (isEditTool(call.toolKind)) {
     return {
       title: call.toolKind === "write" ? "Write" : "Edit",
-      detail: path ? basename(path) : name,
+      detail: path ? basename(path) : "",
       Icon: FileCode2,
     };
+  }
+  if (name === "list_directories") {
+    return { title: "List dir", detail: path || ".", Icon: FolderOpen };
   }
   if (call.toolKind === "glob" || call.toolKind === "grep") {
     const pat = typeof args.pattern === "string" ? args.pattern : "";
     return {
       title: call.toolKind === "glob" ? "Find files" : "Search",
-      detail: pat || (path ? basename(path) : name),
+      detail: pat || (path ? basename(path) : ""),
       Icon: Search,
     };
-  }
-  if (name === "list_directories") {
-    return { title: "List dir", detail: path || ".", Icon: FolderOpen };
   }
   if (call.toolKind === "network" || name === "search" || name === "fetch") {
     const detail =
@@ -276,7 +161,7 @@ function ToolGroupRow({
   onFocusBrowser,
   onFocusTasks,
 }: {
-  group: Extract<ToolGroup, { kind: "group" }>;
+  group: Extract<ToolActivityGroup, { kind: "group" }>;
   onOpenFile: (path: string) => void;
   onFocusBrowser: () => void;
   onFocusTasks: () => void;
@@ -291,7 +176,7 @@ function ToolGroupRow({
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="group flex h-[30px] w-full max-w-full items-center gap-2 rounded-md px-1.5 text-left text-[12px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+        className="group flex h-[30px] w-full max-w-full items-center gap-2 rounded-md px-1.5 text-left text-[12px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kryth-brand)]"
       >
         {running ? (
           <Loader2 className="size-3.5 shrink-0 animate-spin text-[var(--kryth-brand-link)]" />
@@ -337,15 +222,16 @@ const ActivityRow = React.memo(function ActivityRow({
   onFocusBrowser,
   onFocusTasks,
 }: {
-  call: ToolItem;
+  call: KrythToolCallItem;
   onOpenFile: (path: string) => void;
   onFocusBrowser: () => void;
   onFocusTasks: () => void;
 }) {
   const [expanded, setExpanded] = React.useState(false);
+  const [showFullOutput, setShowFullOutput] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const args = call.arguments || {};
-  const path = toolPath(call);
+  const path = extractToolPath(call);
   const { title, detail, Icon } = toolDisplayMeta(call);
   const durationLabel = formatDuration(call.durationMs);
   const exitCode =
@@ -405,7 +291,7 @@ const ActivityRow = React.memo(function ActivityRow({
           type="button"
           onClick={() => hasDetails && setExpanded((v) => !v)}
           aria-expanded={hasDetails ? expanded : undefined}
-          className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-[12px] leading-snug"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left text-[12px] leading-snug focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kryth-brand)]"
         >
           <Icon
             className={cn(
@@ -478,21 +364,46 @@ const ActivityRow = React.memo(function ActivityRow({
               <span>{copied ? "Copied" : "Copy"}</span>
             </button>
           </div>
-          {Object.keys(args).length > 0 ? (
-            <pre className="max-h-[120px] overflow-auto rounded-md bg-[var(--bg-subtle)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-              {JSON.stringify(args, null, 2)}
-            </pre>
-          ) : null}
+          {(() => {
+            const readableArgs = formatReadableArgs(args);
+            if (readableArgs.length === 0) return null;
+            return (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-[6px] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-[11px]">
+                {readableArgs.map((entry) => (
+                  <div key={entry.key} className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="text-[var(--text-muted)]">{entry.key}:</span>
+                    <span className="truncate font-mono text-[var(--text-primary)]">{entry.value}</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
           {call.error ? (
-            <pre className="max-h-[200px] overflow-auto rounded-md border border-[var(--status-error)]/30 bg-[var(--status-error-bg)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--status-error-text)] whitespace-pre-wrap break-words">
+            <pre className="max-h-[200px] overflow-auto rounded-[6px] border border-[var(--status-error)]/30 bg-[var(--status-error-bg)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--status-error-text)] whitespace-pre-wrap break-words">
               {call.error}
             </pre>
           ) : null}
-          {showOutput ? (
-            <pre className="max-h-[200px] overflow-auto rounded-md bg-[var(--bg-subtle)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-primary)] whitespace-pre-wrap break-words">
-              {trimmedOutput}
-            </pre>
-          ) : null}
+          {showOutput ? (() => {
+            const lines = trimmedOutput.split(/\r?\n/);
+            const isLong = lines.length > 12;
+            const visibleOutput = isLong && !showFullOutput ? lines.slice(0, 12).join("\n") : trimmedOutput;
+            return (
+              <div className="space-y-1">
+                <pre className="max-h-[260px] overflow-auto rounded-[6px] bg-[var(--bg-subtle)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                  {visibleOutput}
+                </pre>
+                {isLong ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowFullOutput((v) => !v)}
+                    className="text-[11px] font-medium text-[var(--kryth-brand)] hover:underline"
+                  >
+                    {showFullOutput ? "Show less" : `Show full output (${lines.length} lines)`}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })() : null}
         </div>
       ) : null}
     </div>
@@ -601,9 +512,14 @@ export function KrythExecutionView({
         activeAssistant.toolCalls.length === 0));
 
   const latestRunningCall = [...allToolCalls].reverse().find((call) => call.status === "running");
-  const latestError = [...messages]
-    .reverse()
-    .find((m) => m.role === "system" || m.toolCalls.some((c) => c.status === "error"));
+  const lastMsg = messages[messages.length - 1];
+  const runFailed = Boolean(
+    store.lastRunSummary?.interrupted ||
+      lastMsg?.role === "system" ||
+      (!activeAssistant?.text?.trim() &&
+        allToolCalls.length > 0 &&
+        allToolCalls[allToolCalls.length - 1]?.status === "error"),
+  );
   const executionPhase = agentRunning
     ? latestRunningCall
       ? latestRunningCall.toolKind === "bash"
@@ -621,15 +537,15 @@ export function KrythExecutionView({
       : activeAssistant?.reasoning && !activeAssistant?.text
         ? "Thinking"
         : "Planning"
-    : messages.length === 0
+    : !activeAssistant && !store.lastRunSummary && lastMsg?.role !== "system"
       ? null
-      : latestError && (latestError.role === "system" || latestError.toolCalls.some((c) => c.status === "error"))
+      : runFailed
         ? "Failed"
         : "Completed";
   const summaryStatus = agentRunning ? "Running" : executionPhase === "Failed" ? "Failed" : executionPhase === "Completed" ? "Completed" : "Ready";
 
   const renderToolCalls = (calls: typeof allToolCalls) =>
-    groupToolCalls(calls).map((group) =>
+    groupToolActivities(calls).map((group) =>
       group.kind === "single" ? (
         <ActivityRow
           key={group.call.callId}
@@ -788,7 +704,27 @@ export function KrythExecutionView({
     };
   }, []);
 
+  const isNearBottomRef = React.useRef(true);
+  const [showJumpToBottom, setShowJumpToBottom] = React.useState(false);
+
+  const handleMessagesScroll = React.useCallback(() => {
+    const el = messagesScrollRef.current;
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+    isNearBottomRef.current = nearBottom;
+    setShowJumpToBottom(!nearBottom && messages.length > 0);
+  }, [messages.length]);
+
+  const scrollToLatest = React.useCallback(() => {
+    const el = messagesScrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    isNearBottomRef.current = true;
+    setShowJumpToBottom(false);
+  }, []);
+
   React.useEffect(() => {
+    if (!isNearBottomRef.current) return;
     const el = messagesScrollRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
@@ -1036,9 +972,9 @@ export function KrythExecutionView({
                 aria-pressed={showReasoning}
                 data-testid="reasoning-toggle"
                 className={cn(
-                  "t-press inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[11px] transition-colors",
+                  "t-press inline-flex h-7 items-center gap-1.5 rounded-[6px] border px-2.5 text-[11.5px] transition-colors",
                   showReasoning
-                    ? "border-[var(--border-default)] bg-[var(--bg-selected)] text-[var(--kryth-brand-link)]"
+                    ? "border-[var(--border-strong)] bg-[var(--bg-hover)] font-medium text-[var(--text-primary)]"
                     : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                 )}
                 title={showReasoning ? "Hide reasoning" : "Show reasoning"}
@@ -1049,7 +985,7 @@ export function KrythExecutionView({
               <button
                 type="button"
                 onClick={handleToggleRightPanel}
-                className="t-press flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="t-press flex h-7 w-7 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                 title={rightPanelOpen ? "Close right panel" : "Open right panel"}
               >
                 {rightPanelOpen ? (
@@ -1061,8 +997,14 @@ export function KrythExecutionView({
             </div>
           </div>
 
-          <div ref={messagesScrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-5 pb-6 md:px-6 lg:px-8">
+          <div
+            ref={messagesScrollRef}
+            onScroll={handleMessagesScroll}
+            className="relative flex-1 min-h-0 overflow-y-auto px-4 py-5 pb-6 md:px-6 lg:px-8"
+          >
             <div className="mx-auto w-full min-w-0 max-w-3xl">
+              <KrythPlanChecklist steps={planSteps} />
+              <KrythFileChangesSummary changedFiles={store.changedFiles} onOpenFile={handleOpenFile} />
             {messages.length === 0 ? (
               <div className="flex min-h-[320px] items-center justify-center py-16">
                 <EmptyState
@@ -1086,7 +1028,7 @@ export function KrythExecutionView({
                 return (
                 <div key={message.id} className="mb-6" data-ui-message>
                   {message.role === "user" ? (
-                    <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3 text-[13px] leading-[1.55] text-[var(--text-primary)]">
+                    <div className="ml-auto max-w-[85%] rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-[13px] leading-[1.55] text-[var(--text-primary)]">
                       {message.text}
                     </div>
                   ) : message.role === "system" ? (
@@ -1163,20 +1105,20 @@ export function KrythExecutionView({
               </>
             )}
 
-            {executionPhase ? (
+            {executionPhase && (agentRunning || executionPhase !== "Completed") ? (
               agentRunning && showWorking ? (
-                <div className="mb-3 inline-flex" data-testid="execution-phase">
+                <div className="mb-3 inline-flex items-center" data-testid="execution-phase">
                   <ThinkingLoader size="sm" phases={["Thinking", "Planning"]} />
                 </div>
               ) : (
                 <div
                   className={cn(
-                    "mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium",
+                    "mb-3 inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11px] font-medium",
                     agentRunning
                       ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)]"
                       : executionPhase === "Failed"
-                        ? "bg-[var(--status-error)]/10 text-[var(--status-error-text)]"
-                        : "bg-[var(--status-success)]/10 text-[var(--status-success-text)]",
+                        ? "bg-[var(--status-error-bg)] text-[var(--status-error-text)]"
+                        : "bg-[var(--status-success-bg)] text-[var(--status-success-text)]",
                   )}
                   data-testid="execution-phase"
                 >
@@ -1193,8 +1135,31 @@ export function KrythExecutionView({
             ) : null}
 
 
+            {!agentRunning && messages.length > 0 ? (
+              <KrythRunSummaryFooter
+                summary={store.lastRunSummary}
+                changedFileCount={changedFileList.length}
+                onViewChanges={
+                  changedFileList.length > 0
+                    ? () => handleOpenFile(changedFileList[0].path)
+                    : undefined
+                }
+              />
+            ) : null}
+
             <div ref={timelineEndRef} />
             </div>
+            {showJumpToBottom ? (
+              <div className="sticky bottom-3 flex justify-center pointer-events-none">
+                <button
+                  type="button"
+                  onClick={scrollToLatest}
+                  className="pointer-events-auto inline-flex items-center gap-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 py-1 text-[11.5px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)] hover:bg-[var(--bg-hover)]"
+                >
+                  Jump to latest
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <div className="shrink-0 border-t border-[var(--border-default)] bg-[var(--bg-main)] px-4 py-3 md:px-6 lg:px-8">
@@ -1241,12 +1206,14 @@ export function KrythExecutionView({
                   : { width: `${rightPanelWidth}px`, minWidth: RIGHT_PANEL_MIN_WIDTH }
               }
             >
-              <KrythRightPanel
-                tabs={tabs}
-                activeTabId={activeTabId}
-                onSelectTab={setActiveTabId}
-                onCloseTab={handleCloseTab}
-              />
+              <React.Suspense fallback={<div className="flex h-full items-center justify-center text-[12px] text-[var(--text-secondary)]">Loading panel...</div>}>
+                <KrythRightPanel
+                  tabs={tabs}
+                  activeTabId={activeTabId}
+                  onSelectTab={setActiveTabId}
+                  onCloseTab={handleCloseTab}
+                />
+              </React.Suspense>
             </div>
           </>
         ) : null}
@@ -1260,7 +1227,9 @@ export function KrythExecutionView({
         />
       ) : null}
 
-      <KrythModals />
+      <React.Suspense fallback={null}>
+        <KrythModals />
+      </React.Suspense>
     </div>
   );
 }

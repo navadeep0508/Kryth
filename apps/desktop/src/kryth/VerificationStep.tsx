@@ -249,11 +249,11 @@ export function VerificationStep({
         </p>
       </header>
 
-      <ul className="space-y-1.5" data-testid="verification-checks">
+      <ul className="divide-y divide-[var(--border-default)] rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)]" data-testid="verification-checks">
         {checks.map((check) => (
           <li
             key={check.id}
-            className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 py-2"
+            className="flex items-center justify-between gap-3 px-3.5 py-2"
           >
             <span className="min-w-0">
               <span className="block truncate text-[12px] font-medium text-[var(--text-primary)]">
@@ -326,8 +326,8 @@ export function VerificationStep({
           onClick={() => void finish()}
           disabled={!mandatoryReady || finishing}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg bg-[var(--kryth-brand-link)] px-4 py-2 text-[12px] font-medium text-white transition-colors hover:bg-[var(--kryth-brand-hover)]",
-            (!mandatoryReady || finishing) && "cursor-not-allowed opacity-50 hover:bg-[var(--kryth-brand-link)]",
+            "inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--kryth-brand)] px-4 py-2 text-[12px] font-medium text-white transition-colors hover:bg-[var(--kryth-brand-hover)]",
+            (!mandatoryReady || finishing) && "cursor-not-allowed opacity-50 hover:bg-[var(--kryth-brand)]",
           )}
         >
           {finishing ? <Loader2 className="size-3.5 animate-spin" /> : null}

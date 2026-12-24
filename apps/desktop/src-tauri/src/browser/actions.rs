@@ -1,4 +1,4 @@
-use crate::{AppState, BrowserResult, BrowserRuntime};
+use crate::{AppState, BrowserResult, BrowserRuntime, validate_generation};
 use serde_json::{json, Value};
 use std::sync::Arc;
 use std::time::Duration;
@@ -14,8 +14,10 @@ pub async fn browser_hover(
     browser_id: String,
     tab_id: Option<String>,
     selector: String,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let selector = crate::browser::selector::normalize(&selector)?;
@@ -53,8 +55,10 @@ pub async fn browser_double_click(
     browser_id: String,
     tab_id: Option<String>,
     selector: String,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let selector = crate::browser::selector::normalize(&selector)?;
@@ -81,8 +85,10 @@ pub async fn browser_press(
     tab_id: Option<String>,
     key: String,
     selector: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     if let Some(sel) = selector.as_deref().filter(|s| !s.is_empty()) {
@@ -101,8 +107,10 @@ pub async fn browser_wait(
     browser_id: String,
     tab_id: Option<String>,
     ms: Option<i64>,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let _ = crate::session_of(&runtime, tab_id.as_deref())?;
     let duration = ms.unwrap_or(1000).clamp(0, 30000);
@@ -119,8 +127,10 @@ pub async fn browser_wait_for(
     selector: Option<String>,
     url_contains: Option<String>,
     timeout_ms: Option<i64>,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let timeout = timeout_ms.unwrap_or(5000).clamp(100, 30000);
@@ -289,8 +299,10 @@ pub async fn browser_select_option(
     tab_id: Option<String>,
     selector: String,
     value: String,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let css = match crate::browser::selector::normalize(&selector) {
@@ -399,8 +411,10 @@ pub async fn browser_focus(
     browser_id: String,
     tab_id: Option<String>,
     selector: String,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let selector = crate::browser::selector::normalize(&selector)?;
@@ -418,15 +432,84 @@ pub async fn browser_get_elements(
     state: State<'_, Arc<AppState>>,
     browser_id: String,
     tab_id: Option<String>,
+    wait_for_selector: Option<String>,
+    include_shadow_dom: Option<bool>,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (_target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
-    let script = r#"() => {
-        const sel = 'a,button,input,textarea,select,[role="button"],[role="link"],[role="textbox"],[contenteditable="true"]';
-        const nodes = Array.from(document.querySelectorAll(sel)).filter((el)=>{const r=el.getBoundingClientRect(); if(r.width<=0||r.height<=0) return false; const st=window.getComputedStyle(el); if(st.visibility==='hidden'||st.display==='none') return false; if(st.pointerEvents==='none') return false; if(el.getAttribute('aria-hidden')==='true') return false; if(el.type==='hidden') return false; return true;}).slice(0,200);
-        return nodes.map((el,i)=>{const ref='@e'+(i+1); el.setAttribute('data-kryth-ref',ref); const label=(el.getAttribute('aria-label')||el.innerText||el.value||el.getAttribute('placeholder')||'').trim().slice(0,120); return {ref,tag:el.tagName.toLowerCase(),role:el.getAttribute('role')||'',text:label,name:el.getAttribute('name')||'',type:el.getAttribute('type')||'',id:el.id||'',bounds:{x:Math.round(el.getBoundingClientRect().x),y:Math.round(el.getBoundingClientRect().y),width:Math.round(el.getBoundingClientRect().width),height:Math.round(el.getBoundingClientRect().height)}};});
-    }"#;
+
+    // If wait_for_selector is provided, wait for the element to appear
+    if let Some(selector) = wait_for_selector {
+        let wait_script = format!(
+            r#"(function() {{
+                const sel = {};
+                return new Promise((resolve) => {{
+                    const check = () => {{
+                        const el = document.querySelector(sel);
+                        if (el) {{ resolve(true); return; }}
+                        requestAnimationFrame(check);
+                    }};
+                    check();
+                    setTimeout(() => resolve(false), 10000);
+                }});
+            }})()"#,
+            serde_json::to_string(&selector).unwrap_or_default()
+        );
+        let _ = runtime
+            .cdp
+            .send_session(
+                crate::browser::cdp::runtime::EVALUATE,
+                json!({ "expression": wait_script, "returnByValue": true, "awaitPromise": true }),
+                &session,
+            )
+            .await;
+    }
+
+    let include_shadow = include_shadow_dom.unwrap_or(false);
+    let script = if include_shadow {
+        r#"() => {
+            const sel = 'a,button,input,textarea,select,[role="button"],[role="link"],[role="textbox"],[contenteditable="true"],ytd-video-renderer a#video-title,ytd-video-renderer a#thumbnail,ytd-rich-item-renderer a#video-title,ytd-rich-grid-media a#video-title';
+            const nodes = Array.from(document.querySelectorAll(sel)).filter((el)=>{
+                const r=el.getBoundingClientRect();
+                if(r.width<=0||r.height<=0) return false;
+                const st=window.getComputedStyle(el);
+                if(st.visibility==='hidden'||st.display==='none') return false;
+                if(st.pointerEvents==='none') return false;
+                if(el.getAttribute('aria-hidden')==='true') return false;
+                if(el.type==='hidden') return false;
+                return true;
+            }).slice(0,200);
+            return nodes.map((el,i)=>{
+                const ref='@e'+(i+1);
+                el.setAttribute('data-kryth-ref',ref);
+                const label=(el.getAttribute('aria-label')||el.innerText||el.value||el.getAttribute('placeholder')||'').trim().slice(0,120);
+                return {ref,tag:el.tagName.toLowerCase(),role:el.getAttribute('role')||'',text:label,name:el.getAttribute('name')||'',type:el.getAttribute('type')||'',id:el.id||'',bounds:{x:Math.round(el.getBoundingClientRect().x),y:Math.round(el.getBoundingClientRect().y),width:Math.round(el.getBoundingClientRect().width),height:Math.round(el.getBoundingClientRect().height)}};
+            });
+        }"#
+    } else {
+        r#"() => {
+            const sel = 'a,button,input,textarea,select,[role="button"],[role="link"],[role="textbox"],[contenteditable="true"]';
+            const nodes = Array.from(document.querySelectorAll(sel)).filter((el)=>{
+                const r=el.getBoundingClientRect();
+                if(r.width<=0||r.height<=0) return false;
+                const st=window.getComputedStyle(el);
+                if(st.visibility==='hidden'||st.display==='none') return false;
+                if(st.pointerEvents==='none') return false;
+                if(el.getAttribute('aria-hidden')==='true') return false;
+                if(el.type==='hidden') return false;
+                return true;
+            }).slice(0,200);
+            return nodes.map((el,i)=>{
+                const ref='@e'+(i+1);
+                el.setAttribute('data-kryth-ref',ref);
+                const label=(el.getAttribute('aria-label')||el.innerText||el.value||el.getAttribute('placeholder')||'').trim().slice(0,120);
+                return {ref,tag:el.tagName.toLowerCase(),role:el.getAttribute('role')||'',text:label,name:el.getAttribute('name')||'',type:el.getAttribute('type')||'',id:el.id||'',bounds:{x:Math.round(el.getBoundingClientRect().x),y:Math.round(el.getBoundingClientRect().y),width:Math.round(el.getBoundingClientRect().width),height:Math.round(el.getBoundingClientRect().height)}};
+            });
+        }"#
+    };
     let expr = format!("({})()", script);
     let result = runtime.cdp.send_session(crate::browser::cdp::runtime::EVALUATE, json!({"expression": expr, "returnByValue": true}), &session).await?;
     let value = result.get("result").and_then(|r| r.get("value")).cloned().unwrap_or(Value::Null);
@@ -438,8 +521,10 @@ pub async fn browser_get_accessibility_tree(
     state: State<'_, Arc<AppState>>,
     browser_id: String,
     tab_id: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (_target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let _ = runtime.cdp.send_session("Accessibility.enable", json!({}), &session).await;
@@ -455,8 +540,10 @@ pub async fn browser_get_computed_styles(
     tab_id: Option<String>,
     script: Option<String>,
     selector: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (_target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
 
@@ -573,8 +660,10 @@ pub async fn browser_element_screenshot(
     browser_id: String,
     tab_id: Option<String>,
     selector: String,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let selector = crate::browser::selector::normalize(&selector)?;
     let (_target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
@@ -602,8 +691,10 @@ pub async fn browser_verify(
     text: Option<String>,
     selector: Option<String>,
     url_contains: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (_target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let mut checks: Vec<String> = Vec::new();
@@ -633,8 +724,10 @@ pub async fn browser_resize_viewport(
     tab_id: Option<String>,
     width: f64,
     height: f64,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let target_w = width.round() as i64;
@@ -724,8 +817,10 @@ pub async fn browser_upload_file_native(
     tab_id: Option<String>,
     selector: String,
     path: String,
+    _generation: Option<u64>,
 ) -> Result<Value, String> {
     let runtime = rt(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = crate::session_of(&runtime, tab_id.as_deref())?;
     let selector = match crate::browser::selector::normalize(&selector) {

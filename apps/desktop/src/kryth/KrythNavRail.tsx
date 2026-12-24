@@ -182,7 +182,7 @@ export function KrythNavRail({
           type="button"
           onClick={onNewTask}
           className={cn(
-            "t-press inline-flex h-8 w-full items-center justify-start gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]",
+            "t-press inline-flex h-8 w-full items-center justify-start gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-panel)] px-2.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]",
             collapsed && "h-8 w-8 justify-center gap-0 px-0",
           )}
           title="New Task"
@@ -210,14 +210,14 @@ export function KrythNavRail({
                 aria-label={item.label}
                 data-testid={`nav-${item.id}`}
                 className={cn(
-                  "group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[12.5px] transition-colors",
+                  "group flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-[12.5px] transition-colors",
                   active
-                    ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)] font-medium"
+                    ? "bg-[var(--bg-selected)] text-[var(--text-primary)] font-medium"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                   collapsed && "justify-center px-0",
                 )}
               >
-                <item.Icon className="size-[18px] shrink-0" strokeWidth={active ? 2 : 1.75} />
+                <item.Icon className={cn("size-[16px] shrink-0", active ? "text-[var(--kryth-brand)]" : "text-[var(--text-secondary)]")} strokeWidth={active ? 2 : 1.75} />
                 {!collapsed ? <span className="truncate">{item.label}</span> : null}
               </button>
             );
@@ -262,14 +262,14 @@ export function KrythNavRail({
                       }
                     }}
                     className={cn(
-                      "flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-[12px] transition-colors",
+                      "flex h-8 w-full items-center gap-2 rounded-[6px] px-2.5 text-[12px] transition-colors",
                       projectActive
-                        ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)] font-medium"
+                        ? "bg-[var(--bg-selected)] text-[var(--text-primary)] font-medium"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                     )}
                     title={project}
                   >
-                    <FolderOpen className="size-3.5 shrink-0" />
+                    <FolderOpen className={cn("size-3.5 shrink-0", projectActive && "text-[var(--kryth-brand)]")} />
                     <span className="truncate">{project.split(/[\\/]+/).filter(Boolean).pop() || project}</span>
                   </button>
                   );
@@ -289,7 +289,7 @@ export function KrythNavRail({
             <button
               type="button"
               onClick={onOpenExecution}
-              className="t-press flex h-8 w-full items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 text-[12px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-xs)] hover:border-[var(--border-strong)]"
+              className="t-press flex h-8 w-full items-center gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-panel)] px-2.5 text-[12px] font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
               data-testid="active-session-indicator"
             >
               {agentRunning ? (
@@ -412,9 +412,9 @@ export function KrythNavRail({
           type="button"
           onClick={() => openView("settings")}
           className={cn(
-            "flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[12.5px] transition-colors",
+            "flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-[12.5px] transition-colors",
             view === "settings"
-                ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)] font-medium"
+                ? "bg-[var(--bg-selected)] text-[var(--text-primary)] font-medium"
                 : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
             collapsed && "justify-center px-0",
           )}
@@ -422,14 +422,14 @@ export function KrythNavRail({
           aria-label={collapsed ? `Settings, ${connected ? "Connected" : connecting ? "Reconnecting" : "Disconnected"}` : "Settings"}
           data-testid="nav-settings"
         >
-          <Settings className="size-[18px] shrink-0" strokeWidth={view === "settings" ? 2 : 1.75} />
+          <Settings className={cn("size-[16px] shrink-0", view === "settings" ? "text-[var(--kryth-brand)]" : "text-[var(--text-secondary)]")} strokeWidth={view === "settings" ? 2 : 1.75} />
           {!collapsed ? <span>Settings</span> : null}
         </button>
         {!collapsed ? (
-          <div className="mt-2 flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 py-1.5">
+          <div className="mt-1 flex items-center gap-2 px-2.5 py-1">
             <span
               className={cn(
-                "size-2 rounded-full",
+                "size-1.5 rounded-full",
                 connected
                   ? "bg-[var(--status-success)]"
                   : connecting
@@ -438,7 +438,7 @@ export function KrythNavRail({
               )}
               data-testid="connection-status-dot"
             />
-            <span className="text-[11px] text-[var(--text-secondary)]">
+            <span className="text-[11px] text-[var(--text-muted)]">
               {connected ? "Connected" : connecting ? "Reconnecting..." : "Disconnected"}
             </span>
             {!connected ? (
@@ -449,7 +449,7 @@ export function KrythNavRail({
                     (err) => toast.error(err instanceof Error ? err.message : String(err)),
                   );
                 }}
-                className="ml-auto text-[11px] font-medium text-[var(--kryth-brand-link)]"
+                className="ml-auto text-[11px] font-medium text-[var(--kryth-brand)] hover:underline"
               >
                 Retry
               </button>

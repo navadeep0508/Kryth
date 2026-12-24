@@ -4,8 +4,12 @@ import { KrythHomeScreen } from "@/kryth/KrythHomeScreen";
 import { KrythNavRail } from "@/kryth/KrythNavRail";
 import { KrythPanelDivider } from "@/kryth/KrythPanelDivider";
 import { KrythExecutionView } from "@/kryth/KrythExecutionView";
-import { KrythManagementViews } from "@/kryth/KrythManagementViews";
-import { KrythModals } from "@/kryth/KrythModals";
+const KrythManagementViews = React.lazy(() =>
+  import("@/kryth/KrythManagementViews").then((m) => ({ default: m.KrythManagementViews })),
+);
+const KrythModals = React.lazy(() =>
+  import("@/kryth/KrythModals").then((m) => ({ default: m.KrythModals })),
+);
 import { assistantModeBackend, AssistantModeId } from "@/kryth/KrythComposer";
 import { cn } from "@/lib/utils";
 import { isTauriEnvironment, krythClient, krythNative, pickProjectFolder, type KrythProviderInfo } from "@/services/krythClient";
@@ -49,6 +53,7 @@ import { KrythGuidedTour } from "@/kryth/KrythGuidedTour";
 import type { ConnectionState } from "@/kryth/ConnectionStatus";
 import { useKrythLifecycle } from "@/services/useKrythLifecycle";
 import { lifecycleStatusLabel } from "@/services/lifecycle";
+import { markStartupMilestone, measureStartupSpan } from "@/services/startupTrace";
 import { getInitialThemeMode, setThemeMode, type ThemeMode } from "@/app/theme";
 import { toast } from "sonner";
 
@@ -276,10 +281,12 @@ export function KrythApp() {
   const showExecution = view === "execution" || agentRunning || store.messages.length > 0;
 
   React.useEffect(() => {
-    if (!connected) {
+    // In Tauri, `useKrythLifecycle` owns the single startup `connect()` call.
+    // Only trigger auto-connect here for non-Tauri browser preview mode.
+    if (!tauriEnv && !connected && !connecting && !connectionError) {
       void connect().catch(() => undefined);
     }
-  }, [connected, connect]);
+  }, [tauriEnv, connected, connecting, connectionError, connect]);
 
   React.useEffect(() => {
     if (onboarding.completed) return;
@@ -357,17 +364,27 @@ export function KrythApp() {
   // Returning users leave the splash as soon as initialization completes.
   // On failure, keep the splash visible with recovery actions.
   React.useEffect(() => {
+    markStartupMilestone("react_mounted");
+  }, []);
+
+  React.useEffect(() => {
     if (!tauriEnv || !onboarding.completed || splashDone) return;
     if (connectionError) return;
-    const elapsed = Date.now() - splashMountedAtRef.current;
-    const wait = Math.max(0, 450 - elapsed);
-    if (connected) {
-      const timer = window.setTimeout(() => setSplashDone(true), wait);
-      return () => window.clearTimeout(timer);
+    if (connected && lifecycle.canRenderWorkspace) {
+      setSplashDone(true);
+      return;
     }
+    const elapsed = Date.now() - splashMountedAtRef.current;
     const safety = window.setTimeout(() => setSplashDone(true), Math.max(0, 8000 - elapsed));
     return () => window.clearTimeout(safety);
-  }, [tauriEnv, onboarding.completed, connected, connectionError, splashDone]);
+  }, [tauriEnv, onboarding.completed, connected, lifecycle.canRenderWorkspace, connectionError, splashDone]);
+
+  React.useEffect(() => {
+    if (!lifecycle.canRenderWorkspace || (tauriEnv && !splashDone)) return;
+    markStartupMilestone("workspace_ready");
+    markStartupMilestone("composer_interactive");
+    measureStartupSpan("boot_to_interactive", "js_boot", "workspace_ready");
+  }, [lifecycle.canRenderWorkspace, tauriEnv, splashDone]);
 
   React.useEffect(() => {
     if ((agentRunning || store.messages.length > 0) && (view === "guid" || view === "execution")) {
@@ -376,9 +393,15 @@ export function KrythApp() {
   }, [agentRunning, store.messages.length, view]);
 
   const handleNewTask = async () => {
-    await startNewSession();
     setComposerValue("");
     setView("guid");
+    try {
+      await startNewSession();
+    } catch (err) {
+      if (connected) {
+        toast.error(err instanceof Error ? err.message : String(err));
+      }
+    }
   };
 
   const closeSearch = React.useCallback(() => {
@@ -404,8 +427,8 @@ export function KrythApp() {
         handleOpenSearch();
       }
     };
-    window.addEventListener("keydown", onGlobalKeyDown);
-    return () => window.removeEventListener("keydown", onGlobalKeyDown);
+    window.addEventListener("keydown", onGlobalKeyDown, true);
+    return () => window.removeEventListener("keydown", onGlobalKeyDown, true);
   }, [handleOpenSearch]);
 
   React.useEffect(() => {
@@ -752,32 +775,42 @@ export function KrythApp() {
     );
   };
 
+  const managementFallback = (
+    <div className="flex h-full items-center justify-center bg-[var(--bg-main)] text-[13px] text-[var(--text-muted)]">
+      Loading view…
+    </div>
+  );
+
   const renderMain = () => {
     if (view === "settings") {
       return (
-        <KrythManagementViews
-          activeProvider={provider}
-          activeModel={model}
-          onModeChange={() => undefined}
-          onModelChange={(m) => {
-            useKrythStore.setState({ model: m });
-            void krythClient.setModel(m);
-          }}
-          onRefresh={() => void refreshCollections()}
-        />
+        <React.Suspense fallback={managementFallback}>
+          <KrythManagementViews
+            activeProvider={provider}
+            activeModel={model}
+            onModeChange={() => undefined}
+            onModelChange={(m) => {
+              useKrythStore.setState({ model: m });
+              void krythClient.setModel(m);
+            }}
+            onRefresh={() => void refreshCollections()}
+          />
+        </React.Suspense>
       );
     }
 
     if (view === "automations") {
       return withActiveTaskBreadcrumb(
-        <KrythManagementViews
-          activeProvider={provider}
-          activeModel={model}
-          onModeChange={() => undefined}
-          onModelChange={() => undefined}
-          onRefresh={() => undefined}
-          initialTab="automations"
-        />,
+        <React.Suspense fallback={managementFallback}>
+          <KrythManagementViews
+            activeProvider={provider}
+            activeModel={model}
+            onModeChange={() => undefined}
+            onModelChange={() => undefined}
+            onRefresh={() => undefined}
+            initialTab="automations"
+          />
+        </React.Suspense>,
         "Automations",
       );
     }
@@ -793,8 +826,9 @@ export function KrythApp() {
           <div
             role="tablist"
             aria-label="Plugins"
-            className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--border-default)] px-6"
+            className="shrink-0 border-b border-[var(--border-default)]"
           >
+            <div className="mx-auto flex h-11 w-full max-w-6xl items-center gap-1 px-5 sm:px-7">
             {pluginsTabs.map((tab) => (
               <button
                 key={tab.id}
@@ -807,7 +841,7 @@ export function KrythApp() {
                   setView(tab.id);
                 }}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-[12px] transition-colors",
+                  "rounded-[6px] px-3 py-1.5 text-[12px] transition-colors",
                   pluginsTabActive === tab.id
                     ? "bg-[var(--bg-hover)] font-medium text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
@@ -816,16 +850,19 @@ export function KrythApp() {
                 {tab.label}
               </button>
             ))}
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <KrythManagementViews
-              activeProvider={provider}
-              activeModel={model}
-                  onModeChange={() => undefined}
-                  onModelChange={() => undefined}
-              onRefresh={() => undefined}
-              initialTab={pluginsTabActive}
-            />
+            <React.Suspense fallback={managementFallback}>
+              <KrythManagementViews
+                activeProvider={provider}
+                activeModel={model}
+                onModeChange={() => undefined}
+                onModelChange={() => undefined}
+                onRefresh={() => undefined}
+                initialTab={pluginsTabActive}
+              />
+            </React.Suspense>
           </div>
         </div>
       );
@@ -833,14 +870,16 @@ export function KrythApp() {
 
     if (view === "memory") {
       return withActiveTaskBreadcrumb(
-        <KrythManagementViews
-          activeProvider={provider}
-          activeModel={model}
-          onModeChange={() => undefined}
-          onModelChange={() => undefined}
-          onRefresh={() => undefined}
-          initialTab="memory"
-        />,
+        <React.Suspense fallback={managementFallback}>
+          <KrythManagementViews
+            activeProvider={provider}
+            activeModel={model}
+            onModeChange={() => undefined}
+            onModelChange={() => undefined}
+            onRefresh={() => undefined}
+            initialTab="memory"
+          />
+        </React.Suspense>,
         "Memory & Checkpoints",
       );
     }
@@ -1278,7 +1317,7 @@ export function KrythApp() {
       ) : null}
       </div>
 
-      {!onboarding.tourCompleted && view === "guid" ? (
+      {!onboarding.tourCompleted && view === "guid" && !searchOpen ? (
         <KrythGuidedTour
           onComplete={() => {
             setOnboarding((prev) => {
@@ -1301,7 +1340,7 @@ export function KrythApp() {
             role="dialog"
             aria-modal="true"
             aria-label="Search"
-            className="w-full max-w-[720px] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-panel)] shadow-xl"
+            className="w-full max-w-[680px] overflow-hidden rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-panel)] shadow-[var(--shadow-popover)]"
             onMouseDown={(event) => event.stopPropagation()}
             onKeyDown={(event) => {
               if (event.key === "ArrowDown") {
@@ -1333,9 +1372,13 @@ export function KrythApp() {
                 aria-label="Search"
                 className="h-9 flex-1 bg-transparent text-[13px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
               />
-              <kbd className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+              <button
+                type="button"
+                onClick={closeSearch}
+                className="rounded border border-[var(--border-default)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              >
                 Esc
-              </kbd>
+              </button>
             </div>
             <div className="flex items-center gap-1.5 border-b border-[var(--border-default)] px-3 py-2">
               {(["all", "files", "memory", "chats", "skills"] as const).map((scope) => (
@@ -1345,9 +1388,9 @@ export function KrythApp() {
                   aria-pressed={searchScope === scope}
                   onClick={() => setSearchScope(scope)}
                   className={cn(
-                    "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    "rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition-colors",
                     searchScope === scope
-                      ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)]"
+                      ? "bg-[var(--bg-selected)] text-[var(--kryth-brand)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                   )}
                 >
@@ -1438,7 +1481,9 @@ export function KrythApp() {
         </div>
       ) : null}
 
-      <KrythModals />
+      <React.Suspense fallback={null}>
+        <KrythModals />
+      </React.Suspense>
     </div>
   );
 }

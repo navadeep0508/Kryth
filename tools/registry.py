@@ -380,8 +380,6 @@ class ToolRegistry:
                     f"Path is outside the working directory: {outside_paths[0]} "
                     "(no approval manager available)"
                 )
-            for path in outside_paths:
-                invocation.approved_outside_paths.add(path)
 
             # A cancelled task authorization blocks further mutating work.
             if approval_manager is not None and task_id:
@@ -482,8 +480,8 @@ class ToolRegistry:
                         affected_paths=affected_paths,
                         command=command,
                         is_dangerous=bool(getattr(confirmation, "is_dangerous", False)),
-                        pre_approved_paths=list(outside_paths),
-                        crosses_workspace_boundary=False,
+                        pre_approved_paths=[],
+                        crosses_workspace_boundary=bool(outside_paths),
                         task_id=task_id,
                     )
                     decision = await approval_manager.check_approval(context)
@@ -506,6 +504,22 @@ class ToolRegistry:
                         )
                         await hook_system.trigger_after_tool(name, params, result)
                         return result
+                    if decision == ApprovalDecision.NEEDS_CONFIRMATION and outside_paths:
+                        result = ToolResult.error_result(
+                            "Operation rejected: path is outside the working directory "
+                            f"and requires explicit user approval: {outside_paths[0]}",
+                            metadata={
+                                "tool_name": name,
+                                "denied": True,
+                                "blocked": True,
+                                "error_category": ErrorCategory.PERMISSION_DENIED.value,
+                                "error_retryable": False,
+                            },
+                        )
+                        await hook_system.trigger_after_tool(name, params, result)
+                        return result
+                    for path in outside_paths:
+                        invocation.approved_outside_paths.add(path)
 
             limit = self._tool_timeout(tool, params)
             cancel_event = getattr(invocation, "cancel_event", None)

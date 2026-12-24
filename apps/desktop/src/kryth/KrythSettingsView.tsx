@@ -79,16 +79,16 @@ function StatusPill({ provider }: { provider: KrythProviderInfo | undefined }) {
   if (!provider) return null;
   if (isProviderConnected(provider)) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-success)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--status-success-text)]">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[var(--status-success-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-success-text)]">
         <span className="size-1.5 rounded-full bg-[var(--status-success)]" />
-        {provider.key_source === "env" ? "Connected via environment" : "Connected"}
+        {provider.key_source === "env" ? "Connected (env)" : "Connected"}
       </span>
     );
   }
   if (provider.status === "error") {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full bg-[var(--status-error)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--status-error-text)]"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[var(--status-error-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--status-error-text)]"
         title={provider.connection?.error || "The last connection check failed."}
       >
         <span className="size-1.5 rounded-full bg-[var(--status-error)]" />
@@ -99,7 +99,7 @@ function StatusPill({ provider }: { provider: KrythProviderInfo | undefined }) {
   if (provider.status === "untested" || provider.hasKey || provider.configured) {
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
         title="Credentials saved — run Test Connection to verify them."
       >
         <span className="size-1.5 rounded-full bg-[var(--border-strong)]" />
@@ -108,7 +108,7 @@ function StatusPill({ provider }: { provider: KrythProviderInfo | undefined }) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
       <span className="size-1.5 rounded-full bg-[var(--border-strong)]" />
       {provider.is_local ? "Local" : "Not connected"}
     </span>
@@ -586,9 +586,9 @@ export function KrythSettingsView() {
             </div>
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium",
+                "inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11px] font-medium",
                 connected
-                  ? "bg-[var(--status-success)]/10 text-[var(--status-success-text)]"
+                  ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
                   : "bg-[var(--bg-subtle)] text-[var(--text-secondary)]",
               )}
             >
@@ -611,9 +611,9 @@ export function KrythSettingsView() {
                 aria-selected={settingsTab === tab.id}
                 onClick={() => setSettingsTab(tab.id)}
                 className={cn(
-                  "t-press rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors",
+                  "t-press rounded-[6px] px-3 py-1.5 text-[12px] font-medium transition-colors",
                   settingsTab === tab.id
-                    ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)]"
+                    ? "bg-[var(--bg-hover)] text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                 )}
               >
@@ -642,9 +642,9 @@ export function KrythSettingsView() {
           ) : null}
 
           {settingsTab === "general" ? (
-            <section className="space-y-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
+            <section className="space-y-4 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text-primary)]">
-                <FolderOpen className="size-4 text-[var(--kryth-brand-link)]" />
+                <FolderOpen className="size-4 text-[var(--text-secondary)]" />
                 Workspace &amp; Startup
               </div>
               <div className="space-y-1.5">
@@ -692,10 +692,10 @@ export function KrythSettingsView() {
 
           {settingsTab === "models" ? (
             <div
-              className="grid grid-cols-1 gap-4 lg:grid-cols-[236px_minmax(0,1fr)]"
+              className="grid grid-cols-1 gap-4 md:grid-cols-[224px_minmax(0,1fr)]"
               data-testid="provider-model-settings"
             >
-              <aside className="flex min-h-0 flex-col rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-2">
+              <aside className="flex min-h-0 flex-col rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-2">
                 <div className="relative mb-2">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-secondary)]" />
                   <input
@@ -728,9 +728,9 @@ export function KrythSettingsView() {
                                   setStatusMessage(null);
                                 }}
                                 className={cn(
-                                  "flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-[12px] transition-colors",
+                                  "flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[12px] transition-colors",
                                   active
-                                    ? "bg-[var(--bg-selected)] font-medium text-[var(--kryth-brand-link)]"
+                                    ? "bg-[var(--bg-selected)] font-medium text-[var(--text-primary)]"
                                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                                 )}
                               >
@@ -744,15 +744,15 @@ export function KrythSettingsView() {
                                 />
                                 <span className="min-w-0 flex-1 truncate">{provider.name}</span>
                                 {provider.active ? (
-                                  <span className="shrink-0 rounded-full bg-[var(--kryth-brand-link)]/10 px-1.5 py-0.5 text-[9px] font-medium text-[var(--kryth-brand-link)]">
+                                  <span className="shrink-0 rounded-[4px] bg-[var(--bg-panel)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--kryth-brand)] border border-[var(--kryth-brand)]/20">
                                     Active
                                   </span>
                                 ) : provider.configured ?? isProviderConnected(provider) ? (
-                                  <span className="shrink-0 rounded-full bg-[var(--status-success)]/10 px-1.5 py-0.5 text-[9px] font-medium text-[var(--status-success-text)]">
-                                    Configured
+                                  <span className="shrink-0 rounded-[4px] bg-[var(--status-success-bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--status-success-text)]">
+                                    Ready
                                   </span>
                                 ) : provider.is_local ? (
-                                  <span className="shrink-0 text-[9px] font-medium  tracking-wide text-[var(--text-secondary)]">
+                                  <span className="shrink-0 text-[10px] font-medium text-[var(--text-muted)]">
                                     Local
                                   </span>
                                 ) : null}
@@ -793,7 +793,7 @@ export function KrythSettingsView() {
                 </button>
               </aside>
 
-              <div className="min-w-0 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)]">
+              <div className="min-w-0 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)]">
                 {showCustomProvider ? (
                   <div className="space-y-3 border-b border-[var(--border-default)] p-4">
                     <div className="text-[13px] font-semibold text-[var(--text-primary)]">Custom provider</div>
@@ -854,25 +854,20 @@ export function KrythSettingsView() {
                     <div className="flex flex-wrap items-start justify-between gap-3 p-5">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="truncate text-[17px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+                          <h2 className="truncate text-[16px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
                             {currentProvider.name}
                           </h2>
-                          <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                          <span className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                             {currentProvider.protocol || currentProvider.type || "openai-compat"}
                           </span>
                           {currentProvider.has_free_tier ? (
-                            <span className="rounded-full bg-[var(--status-success)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--status-success-text)]">
-                              Free tier
+                            <span className="text-[11px] font-medium text-[var(--status-success-text)]">
+                              · Free tier
                             </span>
                           ) : null}
                           {isActiveProvider ? (
-                            <span className="rounded-full bg-[var(--bg-selected)] px-2 py-0.5 text-[10px] font-medium text-[var(--kryth-brand-link)]">
-                              Active provider
-                            </span>
-                          ) : null}
-                          {connectedNow ? (
-                            <span className="rounded-full bg-[var(--status-success)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--status-success-text)]">
-                              Configured
+                            <span className="rounded-[4px] bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--kryth-brand)]">
+                              Active
                             </span>
                           ) : null}
                         </div>
@@ -887,7 +882,7 @@ export function KrythSettingsView() {
                             <span
                               data-testid="provider-masked-key"
                               title="Saved API key (masked)"
-                              className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]"
+                              className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]"
                             >
                               {maskedKey}
                             </span>
@@ -917,7 +912,7 @@ export function KrythSettingsView() {
 
                     <form onSubmit={saveProviderConfig} className="space-y-4 border-t border-[var(--border-default)] p-5">
                       <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--text-primary)]">
-                        <KeyRound className="size-3.5 text-[var(--kryth-brand-link)]" />
+                        <KeyRound className="size-3.5 text-[var(--text-secondary)]" />
                         Connection &amp; key
                       </div>
 
@@ -1022,7 +1017,7 @@ export function KrythSettingsView() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button type="submit" size="sm" disabled={busy === "save_provider" || !canSaveProvider}>
+                        <Button type="submit" variant="primary" size="sm" disabled={busy === "save_provider" || !canSaveProvider}>
                           {busy === "save_provider" ? (
                             <Loader2 className="mr-1.5 size-3.5 animate-spin" />
                           ) : null}
@@ -1053,9 +1048,9 @@ export function KrythSettingsView() {
                     <div className="space-y-3 border-t border-[var(--border-default)] p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--text-primary)]">
-                          <Server className="size-3.5 text-[var(--kryth-brand-link)]" />
+                          <Server className="size-3.5 text-[var(--text-secondary)]" />
                           Models
-                          <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                          <span className="text-[11px] font-normal tabular-nums text-[var(--text-muted)]">
                             {enabledModelCount} enabled
                           </span>
                         </div>
@@ -1148,15 +1143,17 @@ export function KrythSettingsView() {
                                       {model.name || model.model_id}
                                     </span>
                                     {isActive ? (
-                                      <span className="shrink-0 rounded-full bg-[var(--kryth-brand-link)] px-1.5 py-0.5 text-[10px] font-medium text-white">
+                                      <span className="shrink-0 rounded-[4px] bg-[var(--kryth-brand)] px-1.5 py-0.5 text-[10px] font-medium text-white">
                                         Active
                                       </span>
                                     ) : null}
                                     {applying ? <Loader2 className="size-3 animate-spin text-[var(--text-secondary)]" /> : null}
                                   </div>
-                                  <div className="truncate font-mono text-[10px] text-[var(--text-secondary)]">
-                                    {model.model_id}
-                                  </div>
+                                  {model.name && model.name !== model.model_id ? (
+                                    <div className="truncate font-mono text-[10px] text-[var(--text-secondary)]">
+                                      {model.model_id}
+                                    </div>
+                                  ) : null}
                                 </button>
                                 {model.context_limit ? (
                                   <span className="shrink-0 rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] tabular-nums text-[var(--text-secondary)]">
@@ -1240,14 +1237,13 @@ export function KrythSettingsView() {
           ) : null}
 
           {settingsTab === "agent" ? (
-            <section className="space-y-4 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
+            <section className="space-y-4 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
               <div className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text-primary)]">
-                <Shield className="size-4 text-[var(--kryth-brand-link)]" />
+                <Shield className="size-4 text-[var(--text-secondary)]" />
                 Agent Runtime &amp; Approval Policy
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-[11px] text-[var(--text-secondary)]">Execution Mode</label>
+              <div className="max-w-lg space-y-1.5">
+                  <label className="text-[11px] font-medium text-[var(--text-secondary)]">Execution Mode</label>
                   <select
                     value={executionMode}
                     onChange={(event) => {
@@ -1267,7 +1263,7 @@ export function KrythSettingsView() {
                           setError(err instanceof Error ? err.message : String(err));
                         });
                     }}
-                    className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-[12px] text-[var(--text-primary)]"
+                    className="w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 py-2 text-[12px] text-[var(--text-primary)]"
                   >
                     <option value="auto">Autonomous Agent</option>
                     <option value="accept-edits">Code &amp; Diff</option>
@@ -1277,7 +1273,6 @@ export function KrythSettingsView() {
                   <p className="text-[11px] text-[var(--text-muted)]">
                     Controls how freely KRYTH plans, edits files, and runs tools.
                   </p>
-                </div>
               </div>
               <div className="flex items-center justify-between gap-4 border-t border-[var(--border-default)] pt-3">
                 <div className="min-w-0">
@@ -1335,7 +1330,7 @@ export function KrythSettingsView() {
 
           {settingsTab === "advanced" ? (
             <div className="space-y-4">
-              <section className="space-y-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
+              <section className="space-y-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
                 <div className="text-[14px] font-semibold text-[var(--text-primary)]">Developer / Debug</div>
                 <label className="flex items-center gap-2 text-[12px] text-[var(--text-primary)]">
                   <input
@@ -1346,10 +1341,10 @@ export function KrythSettingsView() {
                   Show raw DOM / ref inspector
                 </label>
               </section>
-              <section className="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
+              <section className="space-y-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text-primary)]">
-                    <Activity className="size-4 text-[var(--kryth-brand-link)]" />
+                    <Activity className="size-4 text-[var(--text-secondary)]" />
                     Runtime Diagnostics &amp; Tool Registry
                   </div>
                   <div className="flex gap-2">

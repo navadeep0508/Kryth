@@ -207,6 +207,7 @@ pub mod dom {
     pub const GET_BOX_MODEL: &str = "DOM.getBoxModel";
     pub const RESOLVE_NODE: &str = "DOM.resolveNode";
     pub const DESCRIBE_NODE: &str = "DOM.describeNode";
+    pub const GET_FRAME_OWNER: &str = "DOM.getFrameOwner";
 }
 
 pub mod input {
@@ -227,6 +228,22 @@ pub mod page {
     pub const LOAD_EVENT_FIRED: &str = "Page.loadEventFired";
     pub const CAPTURE_SCREENSHOT: &str = "Page.captureScreenshot";
     pub const GET_LAYOUT_METRICS: &str = "Page.getLayoutMetrics";
+    pub const ADD_SCRIPT_TO_EVALUATE_ON_NEW_DOCUMENT: &str = "Page.addScriptToEvaluateOnNewDocument";
+    pub const HANDLE_JAVASCRIPT_DIALOG: &str = "Page.handleJavaScriptDialog";
+    pub const GET_FRAME_TREE: &str = "Page.getFrameTree";
+    pub const CREATE_ISOLATED_WORLD: &str = "Page.createIsolatedWorld";
+}
+
+pub mod network {
+    pub const GET_COOKIES: &str = "Network.getCookies";
+    pub const SET_COOKIES: &str = "Network.setCookies";
+    pub const DELETE_COOKIES: &str = "Network.deleteCookies";
+}
+
+pub mod storage {
+    pub const GET_DOM_STORAGE_ITEMS: &str = "Storage.getDOMStorageItems";
+    pub const SET_DOM_STORAGE_ITEM: &str = "Storage.setDOMStorageItem";
+    pub const REMOVE_DOM_STORAGE_ITEM: &str = "Storage.removeDOMStorageItem";
 }
 
 pub mod target {
@@ -249,4 +266,13 @@ pub mod runtime {
     pub const CALL_FUNCTION_ON: &str = "Runtime.callFunctionOn";
     pub const GET_PROPERTIES: &str = "Runtime.getProperties";
     pub const ENABLE: &str = "Runtime.enable";
+}
+
+pub mod accessibility {
+    pub const ENABLE: &str = "Accessibility.enable";
+    pub const GET_FULL_AX_TREE: &str = "Accessibility.getFullAXTree";
+}
+
+pub mod dom_snapshot {
+    pub const CAPTURE_SNAPSHOT: &str = "DOMSnapshot.captureSnapshot";
 }

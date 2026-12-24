@@ -1,195 +1,114 @@
-<p align="center">
-  <img src="docs/media/showcase/kryth-hero-showcase.png" alt="KRYTH — Think. Build. Execute. Verify." width="920" />
-</p>
-
-<h1 align="center">KRYTH</h1>
-
-<p align="center">
-  <strong>Think. Build. Execute. Verify.</strong>
-</p>
-
-<p align="center">
-  Your calm, all-in-one Windows AI workspace.<br />
-  Ask for what you need in plain English—KRYTH reads your files, browses the web right beside your chat, shows every step it takes, and lets you undo anything safely.
-</p>
-
-<p align="center">
-  <a href="#get-started-in-3-minutes"><strong>Download for Windows</strong></a> ·
-  <a href="#see-kryth-in-action">Product Tour</a> ·
-  <a href="#what-you-can-do">Features</a> ·
-  <a href="#privacy--safety">Privacy &amp; Safety</a> ·
-  <a href="#faq">FAQ</a>
-</p>
+<div align="center">
+  <img src="assets/brand/kryth-horizontal.svg" alt="KRYTH" width="240" />
+  <p><strong>An AI-powered Windows desktop agent designed to plan, execute, observe, and verify real computer workflows.</strong></p>
+  <p>Version <code>0.1.0</code> · Windows 10/11 (x64) · Tauri 2 + React + Python Bridge + WebView2</p>
+</div>
 
 ---
 
-## See KRYTH in Action
+## Overview
 
-<p align="center">
-  <img src="docs/media/showcase/kryth-product-tour.gif" alt="KRYTH Interactive Product Tour" width="900" />
-</p>
+KRYTH is a native Windows desktop AI coding and browser-automation agent. Unlike a stateless chat window, KRYTH connects directly to a supervised Python agent runtime, inspects your workspace, executes file edits and terminal commands, drives an isolated internal WebView2 browser, and verifies results before reporting completion.
 
-<p align="center">
-  <a href="docs/media/videos/kryth-launch-video.mp4"><strong>Watch the 20s Launch Film (HD + Sound)</strong></a> ·
-  <a href="docs/media/videos/kryth-social-teaser.mp4">Watch the Short Teaser</a>
-</p>
+Every operation is gated by truthful backend readiness: the workspace only unlocks after the Rust shell verifies IPC, sidecar process health, authenticated WebSocket transport, and protocol `1.0` handshakes.
 
 ---
 
-## One Desktop App. Zero Tab Chaos.
+## Screenshots
 
-Most AI tools make you copy and paste between a browser, a chat window, and your folders. **KRYTH brings them all together in one quiet Windows app**—so you stay focused on your work instead of juggling windows.
+| Main Workspace | Agent Tool Execution |
+|---|---|
+| ![Main Workspace](assets/screenshots/main-workspace.png) | ![Agent Execution](assets/screenshots/agent-execution.png) |
 
-<p align="center">
-  <img src="docs/media/showcase/kryth-showcase-overview.png" alt="KRYTH Overview: Focused Workspace, Built-in Browser, One-Click Skills, and Memory & Safe Rewind" width="900" />
-</p>
-
----
-
-## What You Can Do
-
-### Start with a sentence
-
-Open a project folder, type what you want to do, and hit send. KRYTH reads the right files, breaks big jobs into clear steps, and keeps the side panel tucked out of your way until you actually need it.
-
-<p align="center">
-  <img src="docs/media/showcase/home-workspace.png" alt="KRYTH Home Workspace" width="880" />
-</p>
+| Internal WebView2 Browser | Provider & Model Settings |
+|---|---|
+| ![Internal Browser](assets/screenshots/internal-browser.png) | ![Settings](assets/screenshots/settings.png) |
 
 ---
 
-### Always know what happened — no guesswork
+## Core Capabilities
 
-KRYTH shows clean, readable summaries of every step instead of overwhelming you with raw logs. If something fails, you see it clearly—**never** disguised as a success.
+- **Structured Agent Execution:** 3-layer execution view with compact single-line tool pills, expandable arguments/diffs/output, plan checklists, and token/completion summaries.
+- **Workspace & Code Workflows:** Canonical path-bounded `read`, `write`, `edit`, `multi_write`, `apply_patch`, `grep`, `glob`, `list_directories`, `bash`, and `test_runner` (`pytest`, `unittest`, `vitest`, `jest`, `cargo`).
+- **Internal WebView2 Browser:** Embedded Edge/WebView2 panel with multi-tab isolation, URL navigation, DOM snapshots, evaluation, and isolated virtual-pointer actions without hijacking your physical mouse or keyboard.
+- **Non-Blocking Cancellation:** Active generations and long-running tool calls can be cancelled mid-flight via `agent_cancel` (`9.9 ms` median ack in Phase 4 testing) without wedging the session.
+- **Provider Flexibility:** Works with OpenAI-compatible APIs (including NVIDIA NIM, OpenRouter, Groq, DeepSeek, Mistral), Anthropic, Google Gemini, and local servers (Ollama, LM Studio).
+- **Persistent Sessions & Checkpoints:** Conversation history, workspace selection, and checkpoints persist locally across restarts.
 
-<p align="center">
-  <img src="docs/media/showcase/task-execution.png" alt="KRYTH Task Execution and Clear Answers" width="880" />
-</p>
-
-Want to double-check a specific step? Click to expand it anytime and copy the exact details in one click.
-
-<p align="center">
-  <img src="docs/media/showcase/tool-details.png" alt="KRYTH Expandable Tool Step Details" width="880" />
-</p>
+*Experimental / Limited in `0.1.0`:* Automations view is currently a placeholder (`Automations are not available yet`), and Linux/macOS desktop installers are not yet packaged.
 
 ---
 
-### A real browser, right beside your conversation
+## Architecture
 
-When a task calls for looking something up or checking a live page, KRYTH opens its built-in browser right next to your chat. Switch tabs, go back and forward, resize the pane, or click **Ask KRYTH** on any page—and websites always keep their own natural look.
+```text
+Tauri 2 / Rust Shell (apps/desktop/src-tauri)
+  ├── Native window, ConPTY terminal, scoped workspace/git, WebView2 CDP browser
+  └── SidecarManager ──► kryth-bridge (PyInstaller sidecar, loopback WS + token auth)
+                           ├── Agent orchestrator, loop detector, session store
+                           ├── ApprovalManager & canonical workspace boundary checks
+                           └── Tool registry (fs, bash, test_runner, web, browser, MCP)
+```
 
-<p align="center">
-  <img src="docs/media/showcase/kryth-browser-spotlight.gif" alt="KRYTH Built-in Browser Opening Dynamically" width="880" />
-</p>
-
-<p align="center">
-  <img src="docs/media/showcase/browser-panel.png" alt="KRYTH Live Built-in Browser Beside Chat" width="880" />
-</p>
-
----
-
-### Add new skills & tools in one click
-
-Toggle specialized **Skills** on or off from a single clean page, and browse community **MCP Integrations** right inside the app whenever you want KRYTH to connect with more apps and services.
-
-<p align="center">
-  <img src="docs/media/showcase/kryth-extensions-tour.gif" alt="KRYTH Skills, MCP Servers, and Checkpoints Tour" width="880" />
-</p>
-
-| Custom Skills | Connected Apps &amp; Tools |
-| --- | --- |
-| <img src="docs/media/showcase/skills.png" alt="KRYTH Skills Manager" width="440" /> | <img src="docs/media/showcase/mcp-servers.png" alt="KRYTH MCP Servers Catalog" width="440" /> |
+- **Desktop & Native Layer:** Rust + Tauri 2 (`apps/desktop/src-tauri/`)
+- **Frontend UI:** React 19, TypeScript, Tailwind CSS, Zustand, `@xterm/xterm`, `@pierre/diffs`, `shiki` (`apps/desktop/src/`)
+- **Agent Engine:** Python 3.11+ (`agent/`, `kryth/bridge/`, `tools/`, `safety/`, `config/`)
 
 ---
 
-### Undo anything safely with Memory &amp; Checkpoints
+## Installation (Windows x64)
 
-Try bold ideas without worrying about breaking your work. KRYTH remembers helpful context and saves **Checkpoints** so you can compare what changed and rewind both your conversation and files in one click.
+1. Obtain `KRYTH_0.1.0_x64-setup.exe` from the [v0.1.0 Release Notes](docs/release/release-notes-v0.1.0.md) and verify its hash against [`SHA256SUMS.txt`](SHA256SUMS.txt).
+2. Run the NSIS installer (per-user install; paths with spaces supported).
+3. Launch **KRYTH**, open **Settings → Models & Keys** (or complete first-run setup), add your provider API key, and click **Test & Save**.
+4. Select a folder under **Projects** and submit your first task.
 
-<p align="center">
-  <img src="docs/media/showcase/memory-checkpoints.png" alt="KRYTH Memory and Checkpoints" width="880" />
-</p>
-
----
-
-### Your folder. Your favorite AI.
-
-Pick where KRYTH works and switch between cloud or local AI providers whenever you like—no lock-in.
-
-<p align="center">
-  <img src="docs/media/showcase/settings.png" alt="KRYTH General Settings" width="880" />
-</p>
-
-**Supported AI providers include:** OpenAI, Anthropic (Claude), Google Gemini, OpenRouter, Groq, NVIDIA, DeepSeek, Mistral, Together, Fireworks, Cerebras—plus **free offline local models** via Ollama or LM Studio.
+See the full [Installation & First-Launch Guide](docs/getting-started/installation.md) and [Troubleshooting](docs/getting-started/troubleshooting.md).
 
 ---
 
-## Why People Choose KRYTH
+## Security & Privacy
 
-| Benefit | What It Means for You |
-| --- | --- |
-| **Calm, clutter-free layout** | Clean light workspace that only opens the side panel when a task needs it. |
-| **Honest status &amp; smart recovery** | Failed steps are clearly marked, and KRYTH stops repeating the same mistake. |
-| **Built-in browser** | Research docs and check pages right beside your chat with real tabs. |
-| **Safe undo** | Save Checkpoints, review diffs, and rewind anytime. |
-| **Your choice of AI** | Bring your own API key—or run completely offline with local models. |
-| **No bloated copy-paste** | Works directly inside the project folder you choose. |
+- **Workspace Boundary:** Mutating file operations outside the active workspace fail closed at both `ToolRegistry` and `ToolInvocation.resolve_path()` — including `../` traversals, UNC paths, and NTFS junctions.
+- **Credential Storage:** API keys are stored in Windows Credential Manager (`keyring`) with user-only ACL-hardened TOML fallback. Keys are never serialized to frontend `BridgeInfo` or logged in startup traces.
+- **External Data:** KRYTH collects **no telemetry**. Prompts, workspace context, and tool/browser outputs inspected during a task are sent only to your configured model provider.
+
+See [Security & Privacy Model](docs/architecture/security-and-privacy.md).
 
 ---
 
-## Get Started in 3 Minutes
+## Development Setup
 
-1. **Download the Windows installer** (`KRYTH-Setup-v0.1.0-x64.exe`) from the [Releases page](https://github.com/navadeep0508/Kryth/releases).
-2. **Run the installer** — installs for your user account on Windows 10 or 11 (no administrator rights needed).
-3. **Open KRYTH** and follow the quick welcome setup:
-   - Choose the folder you want to work in.
-   - Connect your preferred AI provider (or point to a local Ollama / LM Studio server).
-4. **Type your first task** — try *"Explain what's in this folder"* or *"Help me organize this project."*
+```powershell
+git clone https://github.com/navadeep0508/Kryth.git
+cd kryth
+uv venv .venv --python 3.11
+uv pip install --python .venv/Scripts/python.exe -e ".[test]"
+cd apps/desktop && npm ci
+npm run tauri:dev
+```
 
-### System Requirements
-
-- **Operating System:** Windows 10 or Windows 11 (64-bit)
-- **WebView2 Runtime:** Built into Windows 11 (automatically supported on Windows 10)
-- **Internet:** Needed only for cloud AI models and browsing (local models work offline)
+Full build, test, and NSIS packaging instructions are in [Development Setup, Testing & Packaging](docs/development/setup-and-building.md).
 
 ---
 
-## Privacy &amp; Safety
+## Documentation
 
-- **Your keys stay yours:** API keys are stored safely in your system keychain—never exposed inside the chat interface or written to plain-text logs.
-- **Stay inside your chosen folder:** KRYTH works in the workspace folder you select.
-- **Transparent actions:** You can see and expand every step KRYTH runs.
-- **Websites stay untouched:** The built-in browser never alters third-party website styling.
-- **Safe experimentation:** Checkpoints let you compare changes and undo whenever you want.
-
----
-
-## FAQ
-
-**Is KRYTH free?**
-Yes, KRYTH itself is open-source. If you connect a paid cloud AI provider (like OpenAI or Anthropic), you only pay that provider directly—or use free/local models with Ollama or LM Studio.
-
-**Why does Windows SmartScreen show a warning on local builds?**
-Current local `v0.1.0` installer builds are not yet code-signed with a commercial Authenticode certificate. Only install builds downloaded from the official repository or built yourself.
-
-**Can I use KRYTH offline?**
-Yes—pair it with a local model server such as **Ollama** or **LM Studio** to work without an internet connection.
-
-**What if I want to undo something KRYTH changed?**
-Open **Memory &amp; Checkpoints** in the sidebar to inspect changes or rewind to an earlier snapshot.
-
-**Where can I get help?**
-Start with [Getting Started](docs/getting-started.md), [Installation](docs/installation.md), [Configuration](docs/configuration.md), or [Troubleshooting](docs/troubleshooting.md).
+- [Documentation Index](docs/README.md)
+- [Installation & First Launch](docs/getting-started/installation.md)
+- [Architecture Overview](docs/architecture/overview.md)
+- [Security & Privacy](docs/architecture/security-and-privacy.md)
+- [Contributing](CONTRIBUTING.md)
+- [Release Candidate Certification (Phase 4)](docs/kryth-phase4-release-candidate-certification.md)
 
 ---
 
-## More Guides &amp; Links
+## License
 
-- **User Guides:** [Getting Started](docs/getting-started.md) · [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Browser Guide](docs/browser.md) · [Skills &amp; Integrations](docs/skills-and-mcp.md) · [Memory &amp; Checkpoints](docs/memory.md) · [Troubleshooting](docs/troubleshooting.md)
-- **Media:** [Launch Film (MP4)](docs/media/videos/kryth-launch-video.mp4) · [Short Teaser (MP4)](docs/media/videos/kryth-social-teaser.mp4) · [Video Index](docs/demos/video-index.md)
-- **For Developers:** [Architecture](docs/architecture.md) · [Contributing Guide](docs/contributing.md) · [Security Overview](docs/security.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [Release Checklist](docs/release/release-checklist.md)
+**Copyright © 2026 Navadeep Pullagura. All Rights Reserved.**
 
-## License &amp; Credits
+KRYTH is proprietary software. Public visibility of this repository does **not** grant permission to copy, modify, redistribute, sublicense, or use the KRYTH codebase, in whole or in part, without prior written authorization from the copyright holder. See [`LICENSE`](LICENSE).
 
-See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md), [LICENSE-AIONUI](LICENSE-AIONUI), and [LICENSE-OPENWORK](LICENSE-OPENWORK).
-Launch film created with [`/brag`](https://github.com/latent-spaces/brag) and [Hyperframes](https://hyperframes.heygen.com/). Music by [ende.app](https://ende.app/en) (CC BY 4.0); sound effects by [Kenney](https://kenney.nl/) (CC0).
+### Third-Party Components
+
+All third-party libraries, frameworks, open-source UI components, fonts, icons, and external AI models used or referenced by KRYTH remain the property of their respective owners and retain their own licenses. No ownership is claimed over third-party dependencies. See [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md), [`LICENSE-OPENWORK`](LICENSE-OPENWORK), and [`LICENSE-AIONUI`](LICENSE-AIONUI).

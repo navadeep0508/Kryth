@@ -103,9 +103,17 @@ const FILE_REF_REGEX =
   /(?<!`)\b((?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+\.(?:ts|tsx|js|jsx|py|rs|json|md|css|html|yml|yaml|toml|sql|sh|ps1|java|go|php|xml|cpp|c|h)(?::\d+(?:-\d+)?)?)\b/g;
 
 function preprocessFileRefs(markdown: string): string {
-  return markdown.replace(FILE_REF_REGEX, (match) => {
-    return `[${match}](kryth-file:${encodeURIComponent(match)})`;
-  });
+  // Skip inline code spans (`...`) and existing markdown links ([...](...))
+  // so file paths inside commands or already-linked references are never double-wrapped.
+  return markdown.replace(/(`[^`\n]+`|\[[^\]]+\]\([^)]+\))/g, "\u0000$1\u0000")
+    .split("\u0000")
+    .map((segment, index) => {
+      if (index % 2 === 1) return segment;
+      return segment.replace(FILE_REF_REGEX, (match) => {
+        return `[${match}](kryth-file:${encodeURIComponent(match)})`;
+      });
+    })
+    .join("");
 }
 
 function extractCodeBlocks(markdown: string): { markdown: string; blocks: { lang: string; code: string }[] } {

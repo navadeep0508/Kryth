@@ -1,10 +1,13 @@
-import tiktoken
 import json
 import math
 from dataclasses import dataclass
 from typing import Any
 
 def get_tokenizer(model: str):
+    try:
+        import tiktoken
+    except Exception:
+        return None
     try:
         return tiktoken.encoding_for_model(model)
     except Exception:
@@ -99,6 +102,7 @@ def estimate_serialized_request(
     serialized = json.dumps(sanitized_payload, ensure_ascii=False, separators=(",", ":"), default=str)
     serialized_bytes = len(serialized.encode("utf-8"))
     try:
+        import tiktoken
         if tokenizer_encoding:
             tokenizer = tiktoken.get_encoding(tokenizer_encoding)
             estimator = f"tiktoken:{tokenizer_encoding}"
@@ -108,7 +112,7 @@ def estimate_serialized_request(
         else:
             tokenizer = None
             estimator = "utf8-byte-upper-bound"
-    except (KeyError, ValueError):
+    except Exception:
         tokenizer = None
         estimator = "utf8-byte-upper-bound"
 

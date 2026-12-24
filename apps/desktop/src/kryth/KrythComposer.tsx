@@ -428,8 +428,7 @@ export function KrythComposer({
   return (
     <div
       className={cn(
-        "kryth-composer-shell w-full min-w-0 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-1.5 shadow-[var(--shadow-composer)]",
-        variant === "hero" && "max-w-[620px]",
+        "kryth-composer-shell w-full min-w-0 rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-2 shadow-[var(--shadow-xs)]",
       )}
       data-testid="kryth-composer"
     >
@@ -628,9 +627,9 @@ export function KrythComposer({
                   key={`memory-${memory.id}`}
                   type="button"
                   onClick={() => insertMention(memory.text)}
-                  className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
+                  className="flex w-full items-start gap-2 rounded-[6px] px-2 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
                 >
-                  <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[var(--kryth-brand-link)]" />
+                  <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[var(--text-secondary)]" />
                   <span className="line-clamp-2 text-[var(--text-primary)]">{memory.text}</span>
                 </button>
               ))}
@@ -700,9 +699,9 @@ export function KrythComposer({
                       attachmentsApi.addBrowserTab(null);
                       setAttachMenuOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] hover:bg-[var(--bg-hover)]"
+                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-[12px] hover:bg-[var(--bg-hover)]"
                   >
-                    <Globe className="size-3.5 shrink-0 text-[var(--kryth-brand-link)]" />
+                    <Globe className="size-3.5 shrink-0 text-[var(--text-secondary)]" />
                     <span>Browser tab</span>
                   </button>
                   {memories.length > 0 ? (
@@ -716,9 +715,9 @@ export function KrythComposer({
                             attachmentsApi.addMemory(memory);
                             setAttachMenuOpen(false);
                           }}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
+                          className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
                         >
-                          <Sparkles className="size-3.5 shrink-0 text-[var(--kryth-brand-link)]" />
+                          <Sparkles className="size-3.5 shrink-0 text-[var(--text-secondary)]" />
                           <span className="truncate">{memory.text.slice(0, 48)}</span>
                         </button>
                       ))}
@@ -738,9 +737,9 @@ export function KrythComposer({
                               attachmentsApi.addSkill({ slug: skill.slug, name: skill.name });
                               setAttachMenuOpen(false);
                             }}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
+                            className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
                           >
-                            <BookOpen className="size-3.5 shrink-0 text-[var(--kryth-brand-link)]" />
+                            <BookOpen className="size-3.5 shrink-0 text-[var(--text-secondary)]" />
                             <span className="truncate">{skill.name}</span>
                           </button>
                         ))}
@@ -760,9 +759,9 @@ export function KrythComposer({
                               attachmentsApi.addMcp({ name: server.name });
                               setAttachMenuOpen(false);
                             }}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
+                            className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
                           >
-                            <Plug className="size-3.5 shrink-0 text-[var(--kryth-brand-link)]" />
+                            <Plug className="size-3.5 shrink-0 text-[var(--text-secondary)]" />
                             <span className="truncate">{server.name}</span>
                           </button>
                         ))}
@@ -783,7 +782,7 @@ export function KrythComposer({
             <button
               type="button"
               onClick={onChooseProject}
-              className="t-press inline-flex h-8 min-w-0 max-w-[180px] shrink items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-panel)] hover:text-[var(--text-primary)]"
+              className="t-press inline-flex h-7 min-w-0 max-w-[180px] shrink items-center gap-1.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 text-[11.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-panel)] hover:text-[var(--text-primary)]"
               title={cwd || "Choose project"}
             >
               <span className="truncate">{workspaceName || "Choose project"}</span>
@@ -805,7 +804,7 @@ export function KrythComposer({
                   setModelPickerPosition(null);
                   setModelPickerOpen((open) => !open);
                 }}
-                className="t-press inline-flex h-8 max-w-[260px] min-w-0 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-panel)]"
+                className="t-press inline-flex h-7 max-w-[260px] min-w-0 items-center gap-1.5 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 text-[11.5px] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-panel)]"
                 title={
                   model
                     ? `${model} (${provider || "provider"})`
@@ -816,7 +815,7 @@ export function KrythComposer({
                 aria-haspopup="listbox"
                 aria-expanded={modelPickerOpen}
               >
-                <Sparkles className="size-3.5 shrink-0 text-[var(--kryth-brand-link)]" />
+                <Sparkles className="size-3.5 shrink-0 text-[var(--text-secondary)]" />
                 <span
                   className={`min-w-0 flex-1 truncate text-left${modelPickerLabel === "Select model" || modelPickerLabel === "Configure provider" ? " text-[var(--text-secondary)]" : ""}`}
                 >

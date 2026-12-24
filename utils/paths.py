@@ -282,12 +282,6 @@ def read_text_safe(path: str | Path) -> str:
 # Document text extraction (DOCX) — keeps raw binary out of LLM prompts
 # ---------------------------------------------------------------------------
 
-try:  # python-docx for DOCX extraction
-    from docx import Document as _DocxDocument
-except Exception:  # pragma: no cover
-    _DocxDocument = None
-
-
 def extract_docx_text(path: str | Path) -> str:
     """Extract readable text from a DOCX file using python-docx.
 
@@ -295,7 +289,9 @@ def extract_docx_text(path: str | Path) -> str:
     extraction fails.
     """
     path = Path(path)
-    if _DocxDocument is None:
+    try:  # python-docx for DOCX extraction (lazy import keeps CLI/bridge startup fast)
+        from docx import Document as _DocxDocument
+    except Exception:  # pragma: no cover
         return read_text_safe(path)
     try:
         doc = _DocxDocument(str(path))

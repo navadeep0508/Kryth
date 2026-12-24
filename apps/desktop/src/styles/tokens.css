@@ -6,45 +6,46 @@
 
   /* Canvas & surfaces */
   --bg-main: #FFFFFF;
-  --bg-subtle: #F5F6F8;
-  --bg-sidebar: #F5F6F8;
+  --bg-subtle: #F2F3F5;
+  --bg-sidebar: #F9FAFB;
   --bg-elevated: #FFFFFF;
   --bg-panel: #FFFFFF;
-  --bg-hover: #EDF0F5;
-  --bg-selected: #E8F1FF;
+  --bg-hover: #F2F3F5;
+  --bg-selected: #EEF4FF;
 
   /* Borders */
-  --border-default: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.16);
+  --border-default: #E5E6EB;
+  --border-strong: #D0D4DC;
 
   /* Text */
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
+  --text-primary: #111827;
+  --text-secondary: #454D5F;
+  --text-muted: #6B7280;
 
-  /* Brand identity (source of truth: docs/brand.md, assets/brand/) */
+  /* Brand identity */
   --kryth-brand: #165DFF;
-  --kryth-brand-hover: #1352E0;
-  --kryth-brand-active: #1148C7;
-  --kryth-brand-secondary: #7583B2;
+  --kryth-brand-hover: #0E4FD8;
+  --kryth-brand-active: #0B41B8;
+  --kryth-brand-subtle: #EEF4FF;
+  --kryth-brand-secondary: #454D5F;
   --kryth-brand-bg: #F9FAFB;
 
   /* Accent & status */
   --kryth-brand-link: var(--kryth-brand);
   --kryth-border-focus: var(--kryth-brand);
-  --status-success: #22C55E;
+  --status-success: #16A34A;
   --status-success-text: #15803D;
   --status-success-bg: #F0FDF4;
-  --status-warning: #F59E0B;
+  --status-warning: #D97706;
   --status-warning-text: #B45309;
   --status-warning-bg: #FFFBEB;
-  --status-error: #EF4444;
+  --status-error: #DC2626;
   --status-error-text: #B91C1C;
   --status-error-bg: #FEF2F2;
   --status-running: var(--kryth-brand);
-  --btn-primary-bg: #0F172A;
+  --btn-primary-bg: #111827;
   --btn-primary-fg: #FFFFFF;
-  --btn-new-task-bg: #0F172A;
+  --btn-new-task-bg: #111827;
   --btn-new-task-fg: #FFFFFF;
 
   /* Typography */
@@ -71,62 +72,62 @@
   /* Layout & radius */
   --rail-width: 240px;
   --rail-width-collapsed: 56px;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
   --radius-full: 9999px;
 
   /* Semantic mappings for UI primitives */
   --background: #FFFFFF;
-  --foreground: #1D1D1F;
+  --foreground: #111827;
   --card: #FFFFFF;
-  --card-foreground: #1D1D1F;
+  --card-foreground: #111827;
   --popover: #FFFFFF;
-  --popover-foreground: #1D1D1F;
-  --primary: #1D1D1F;
+  --popover-foreground: #111827;
+  --primary: #111827;
   --primary-foreground: #FFFFFF;
-  --secondary: #FFFFFF;
-  --secondary-foreground: #1D1D1F;
-  --muted: #FFFFFF;
-  --muted-foreground: #6E6E73;
+  --secondary: #F2F3F5;
+  --secondary-foreground: #111827;
+  --muted: #F2F3F5;
+  --muted-foreground: #6B7280;
   --accent: var(--kryth-brand);
   --accent-foreground: #FFFFFF;
-  --destructive: #FF3B30;
+  --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
-  --border: #E5E5EA;
-  --input: #E5E5EA;
+  --border: #E5E6EB;
+  --input: #E5E6EB;
   --ring: var(--kryth-brand);
 
-  --sidebar: #F7F7F8;
-  --sidebar-foreground: #1D1D1F;
-  --sidebar-primary: #1D1D1F;
+  --sidebar: #F9FAFB;
+  --sidebar-foreground: #111827;
+  --sidebar-primary: #111827;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F0F0F3;
-  --sidebar-accent-foreground: #1D1D1F;
-  --sidebar-border: #E5E5EA;
+  --sidebar-accent: #F2F3F5;
+  --sidebar-accent-foreground: #111827;
+  --sidebar-border: #E5E6EB;
   --sidebar-ring: var(--kryth-brand);
 
   --dls-surface: #FFFFFF;
-  --dls-sidebar: #F7F7F8;
+  --dls-sidebar: #F9FAFB;
   --dls-app-bg: #FFFFFF;
   --dls-background: #FFFFFF;
   --dls-canvas: #FFFFFF;
-  --dls-surface-muted: #F0F0F3;
-  --dls-border: #E5E5EA;
+  --dls-surface-muted: #F2F3F5;
+  --dls-border: #E5E6EB;
   --dls-accent: var(--kryth-brand);
   --dls-accent-hover: var(--kryth-brand-hover);
   --dls-accent-fg: #FFFFFF;
-  --dls-text-primary: #1D1D1F;
-  --dls-text-secondary: #6E6E73;
-  --dls-hover: #F0F0F3;
-  --dls-active: #E8F2FF;
+  --dls-text-primary: #111827;
+  --dls-text-secondary: #454D5F;
+  --dls-hover: #F2F3F5;
+  --dls-active: #EEF4FF;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(29, 29, 31, 0.04);
-  --shadow-sm: 0 0 0 0.5px rgba(29, 29, 31, 0.06), 0 1px 2px rgba(29, 29, 31, 0.05);
-  --shadow-composer: 0 1px 2px rgba(29, 29, 31, 0.04), 0 10px 28px -14px rgba(29, 29, 31, 0.18);
-  --shadow-popover: 0 12px 40px -12px rgba(29, 29, 31, 0.22), 0 2px 6px rgba(29, 29, 31, 0.06);
+  --shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --shadow-composer: 0 1px 3px rgba(17, 24, 39, 0.06), 0 6px 18px -10px rgba(17, 24, 39, 0.12);
+  --shadow-popover: 0 8px 24px -8px rgba(17, 24, 39, 0.16), 0 1px 4px rgba(17, 24, 39, 0.05);
 
   /* Desktop shell constants */
   --titlebar-height: 32px;

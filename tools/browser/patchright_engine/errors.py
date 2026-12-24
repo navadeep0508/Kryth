@@ -16,6 +16,7 @@ class BrowserErrorCode:
     ACTION_FAILED = "browser_action_failed"
     ACTION_TIMEOUT = "browser_action_timeout"
     SELECTOR_NOT_FOUND = "browser_selector_not_found"
+    ELEMENT_NOT_VISIBLE = "browser_element_not_visible"
     UPLOAD_PATH_NOT_ALLOWED = "browser_upload_path_not_allowed"
     UPLOAD_FILE_NOT_FOUND = "browser_upload_file_not_found"
     UPLOAD_FAILED = "browser_upload_failed"

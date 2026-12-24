@@ -75,7 +75,7 @@ export function ProviderSetup({
           <div
             role="listbox"
             aria-label="AI provider"
-            className="grid max-h-[176px] grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2"
+            className="grid max-h-[196px] grid-cols-1 gap-1.5 overflow-y-auto pb-1 pr-1 sm:grid-cols-2"
           >
             {providers.map((provider) => {
               const key = providerKey(provider);
@@ -89,9 +89,9 @@ export function ProviderSetup({
                   aria-selected={active}
                   onClick={() => onSelect(key)}
                   className={cn(
-                    "flex h-9 items-center gap-2 rounded-lg border px-2.5 text-left text-[12px] transition-colors",
+                    "flex h-9 items-center gap-2 rounded-[6px] border px-2.5 text-left text-[12px] transition-colors",
                     active
-                      ? "border-[var(--kryth-brand-link)] bg-[var(--bg-selected)] text-[var(--text-primary)]"
+                      ? "border-[var(--kryth-brand)] bg-[var(--bg-selected)] text-[var(--text-primary)]"
                       : "border-[var(--border-default)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
                   )}
                 >
@@ -103,15 +103,15 @@ export function ProviderSetup({
                   />
                   <span className="min-w-0 flex-1 truncate font-medium">{provider.name}</span>
                   {provider.is_local ? (
-                    <span className="shrink-0 text-[9px] font-medium  tracking-wide text-[var(--text-secondary)]">
+                    <span className="shrink-0 text-[10px] font-medium text-[var(--text-muted)]">
                       Local
                     </span>
                   ) : provider.has_free_tier ? (
-                    <span className="shrink-0 text-[9px] font-medium  tracking-wide text-[var(--status-success-text)]">
+                    <span className="shrink-0 text-[10px] font-medium text-[var(--status-success-text)]">
                       Free
                     </span>
                   ) : null}
-                  {active ? <Check className="size-3.5 shrink-0 text-[var(--kryth-brand-link)]" /> : null}
+                  {active ? <Check className="size-3.5 shrink-0 text-[var(--kryth-brand)]" /> : null}
                 </button>
               );
             })}
@@ -122,7 +122,7 @@ export function ProviderSetup({
       </div>
 
       {meta ? (
-        <div className="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/50 p-3.5">
+        <div className="space-y-3 border-t border-[var(--border-default)] pt-4">
           {!isLocal ? (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -150,7 +150,7 @@ export function ProviderSetup({
                   spellCheck={false}
                   autoComplete="off"
                   placeholder={connected ? "Configured — leave blank to keep" : "Paste your API key"}
-                  className="h-10 w-full rounded-lg border border-transparent bg-[var(--bg-panel)] pl-9 pr-10 text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand-link)]"
+                  className="h-9 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-main)] pl-9 pr-10 text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand)]"
                 />
                 <button
                   type="button"
@@ -173,7 +173,7 @@ export function ProviderSetup({
                 onChange={(event) => onBaseUrl(event.target.value)}
                 spellCheck={false}
                 placeholder={meta.base_url}
-                className="h-10 w-full rounded-lg border border-transparent bg-[var(--bg-panel)] px-3 font-mono text-[11px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand-link)]"
+                className="h-9 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-main)] px-3 font-mono text-[11px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand)]"
               />
             </label>
 
@@ -183,7 +183,7 @@ export function ProviderSetup({
                 <select
                   value={model}
                   onChange={(event) => onModel(event.target.value)}
-                  className="h-10 w-full rounded-lg border border-transparent bg-[var(--bg-panel)] px-3 text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand-link)]"
+                  className="h-9 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-main)] px-3 text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand)]"
                 >
                   <option value="">Provider default</option>
                   {model && !models.some((item) => item.model_id === model) ? (
@@ -201,7 +201,7 @@ export function ProviderSetup({
                   onChange={(event) => onModel(event.target.value)}
                   spellCheck={false}
                   placeholder="Provider default"
-                  className="h-10 w-full rounded-lg border border-transparent bg-[var(--bg-panel)] px-3 font-mono text-[11px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand-link)]"
+                  className="h-9 w-full rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-main)] px-3 font-mono text-[11px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--kryth-brand)]"
                 />
               )}
             </label>

@@ -12,7 +12,7 @@ function checkLabel(status: BridgeCheck["status"]): string {
 function CheckRow({ check }: { check: BridgeCheck }) {
   return (
     <li
-      className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 py-2"
+      className="flex items-center justify-between gap-3 px-3.5 py-2.5"
       data-testid={`runtime-check-${check.id}`}
     >
       <span className="min-w-0">
@@ -111,7 +111,7 @@ export function KrythConnectionScreen({
           <div className="mb-2 text-[11px] font-medium text-[var(--text-secondary)]">
             Connection checklist
           </div>
-          <ul className="space-y-1.5">
+          <ul className="divide-y divide-[var(--border-default)] rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)]">
             {checks.map((check) => (
               <CheckRow key={check.id} check={check} />
             ))}

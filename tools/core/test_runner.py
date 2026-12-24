@@ -2,10 +2,35 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import sys
 import time
 from pathlib import Path
 from typing import Any
+
+
+def _resolve_python_executable(project_dir: Path | None = None) -> str:
+    """Resolve a real Python interpreter, never a PyInstaller-frozen sidecar exe."""
+    if not getattr(sys, "frozen", False):
+        return sys.executable
+    if project_dir is not None:
+        for base in (project_dir, *project_dir.parents):
+            for rel in (
+                (".venv", "Scripts", "python.exe"),
+                (".venv", "bin", "python"),
+                ("venv", "Scripts", "python.exe"),
+                ("venv", "bin", "python"),
+            ):
+                candidate = base.joinpath(*rel)
+                if candidate.is_file():
+                    return str(candidate)
+            if base == base.parent:
+                break
+    for name in ("python", "python3", "py"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return "python"
 
 from pydantic import BaseModel, Field
 
@@ -198,7 +223,7 @@ def _detect_for_file(root: Path, selector: str) -> _ProjectContext | None:
                 ecosystem="python",
                 framework="pytest",
                 cwd=project_dir,
-                command=[sys.executable, "-m", "pytest"],
+                command=[_resolve_python_executable(project_dir), "-m", "pytest"],
                 reason="Python test file resolved to nearest pytest project",
             )
     if suffix in _JS_EXTENSIONS:
@@ -267,7 +292,7 @@ def _detect_root(root: Path) -> _ProjectContext:
                 ecosystem="python",
                 framework="pytest",
                 cwd=root,
-                command=[sys.executable, "-m", "pytest"],
+                command=[_resolve_python_executable(project_dir), "-m", "pytest"],
                 reason="pytest configuration found at workspace root",
             )
     if (root / "Cargo.toml").exists():
@@ -343,7 +368,7 @@ class TestRunnerTool(Tool):
             elif target_framework == "unittest":
                 ctx.ecosystem = "python"
                 ctx.framework = "unittest"
-                ctx.command = [sys.executable, "-m", "unittest", "discover"]
+                ctx.command = [_resolve_python_executable(ctx.cwd or root), "-m", "unittest", "discover"]
             elif target_framework == "cargo":
                 rust_ctx = self._context_for_framework(root, params.files, "rust")
                 ctx = rust_ctx or ctx
@@ -355,7 +380,7 @@ class TestRunnerTool(Tool):
                 ctx = py_ctx or ctx
                 ctx.ecosystem = "python"
                 ctx.framework = "pytest"
-                ctx.command = [sys.executable, "-m", "pytest"]
+                ctx.command = [_resolve_python_executable(ctx.cwd or root), "-m", "pytest"]
 
         if requested_ecosystem:
             if requested_ecosystem not in {"python", "javascript", "typescript", "rust"}:

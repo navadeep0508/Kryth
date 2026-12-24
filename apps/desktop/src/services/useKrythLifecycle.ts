@@ -109,28 +109,43 @@ export function useKrythLifecycle(onboardingCompleted: boolean): KrythLifecycleR
       const states: Partial<Record<string, "pending" | "verified" | "failed">> = {};
       const details: Partial<Record<string, string>> = {};
 
+      // Run native status, state handshake, and config checks concurrently.
+      const [statusRes, stateRes, configRes] = await Promise.all([
+        krythNative.bridgeStatus().then(
+          (value) => ({ ok: true as const, value }),
+          (err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : String(err) }),
+        ),
+        krythClient.getState().then(
+          (value) => ({ ok: true as const, value }),
+          (err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : String(err) }),
+        ),
+        krythClient.getConfig().then(
+          (value) => ({ ok: true as const, value }),
+          (err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : String(err) }),
+        ),
+      ]);
+
       // 1. Native IPC + 2. runtime process.
-      let running = false;
-      try {
-        const status = await krythNative.bridgeStatus();
+      if (statusRes.ok) {
+        const status = statusRes.value;
         states.ipc = "verified";
-        running = Boolean(status.running);
+        const running = Boolean(status.running);
         states.runtimeProcess = running ? "verified" : "failed";
         details.runtimeProcess = running
           ? status.discovery?.port
             ? `Port ${status.discovery.port}`
             : "Process alive"
           : "Runtime process is not running";
-      } catch (err) {
+      } else {
         states.ipc = "failed";
         states.runtimeProcess = "failed";
-        details.ipc = err instanceof Error ? err.message : String(err);
+        details.ipc = statusRes.error;
       }
 
       // 3-5. Handshake, protocol compatibility, runtime health.
       let commandOk = false;
-      try {
-        const res = await krythClient.getState();
+      if (stateRes.ok) {
+        const res = stateRes.value;
         commandOk = res.ok;
         const protocol = res.data?.protocol;
         const protocolCompatible =
@@ -140,22 +155,23 @@ export function useKrythLifecycle(onboardingCompleted: boolean): KrythLifecycleR
         states.runtimeHealth = res.ok ? "verified" : "failed";
         if (!res.ok && res.message) details.handshake = res.message;
         if (!protocolCompatible) details.protocol = `Unsupported protocol: ${String(protocol)}`;
-      } catch (err) {
+      } else {
         states.handshake = "failed";
         states.protocol = "failed";
         states.runtimeHealth = "failed";
-        details.handshake = err instanceof Error ? err.message : String(err);
+        details.handshake = stateRes.error;
       }
 
       // 6. Agent service can accept requests.
       if (commandOk) {
-        try {
-          const configRes = await krythClient.getConfig();
-          states.agentService = configRes.ok ? "verified" : "failed";
-          if (!configRes.ok && configRes.message) details.agentService = configRes.message;
-        } catch (err) {
+        if (configRes.ok) {
+          states.agentService = configRes.value.ok ? "verified" : "failed";
+          if (!configRes.value.ok && configRes.value.message) {
+            details.agentService = configRes.value.message;
+          }
+        } else {
           states.agentService = "failed";
-          details.agentService = err instanceof Error ? err.message : String(err);
+          details.agentService = configRes.error;
         }
       } else {
         states.agentService = "failed";

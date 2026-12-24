@@ -29,7 +29,7 @@ use serde::Serialize;
 use sidecar::{BridgeInfo, DiscoveryFile, SidecarManager};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::Emitter;
@@ -99,8 +99,9 @@ fn detect_workspace_root() -> String {
     clean_path_string(&detect_workspace_root_path())
 }
 
-#[derive(Default)]
 pub struct AppState {
+    pub startup_started: std::time::Instant,
+    pub startup_trace_id: String,
     pub bridge_lifecycle: Mutex<()>,
     pub bridge_pid: Mutex<Option<u32>>,
     pub data_root: Mutex<Option<String>>,
@@ -119,6 +120,46 @@ pub struct AppState {
     pub browser_surface_lock: Mutex<()>,
     /// Scoped native attachment handles and temporary staging files.
     pub attachments: AttachmentManager,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        let trace_id = uuid::Uuid::new_v4().simple().to_string();
+        Self {
+            startup_started: std::time::Instant::now(),
+            startup_trace_id: trace_id[..12].to_string(),
+            bridge_lifecycle: Mutex::new(()),
+            bridge_pid: Mutex::new(None),
+            data_root: Mutex::new(None),
+            cwd: Mutex::new(None),
+            bridge_connection: BridgeConnectionManager::default(),
+            bridge_watchdog: Mutex::new(None),
+            bridge_watchdog_cancelled: Mutex::new(None),
+            terminal_manager: TerminalManager::default(),
+            browser_runtime: std::sync::RwLock::new(None),
+            browser_create_lock: Mutex::new(()),
+            browser_surface_lock: Mutex::new(()),
+            attachments: AttachmentManager::default(),
+        }
+    }
+}
+
+#[tauri::command]
+fn record_startup_milestone(
+    milestone: String,
+    detail: Option<String>,
+    state: State<'_, Arc<AppState>>,
+) -> u64 {
+    let elapsed = state.startup_started.elapsed().as_millis() as u64;
+    let detail_str = detail.unwrap_or_default();
+    tracing::info!(
+        "startup.milestone trace_id={} milestone={} elapsed_ms={} detail={}",
+        state.startup_trace_id,
+        milestone,
+        elapsed,
+        detail_str
+    );
+    elapsed
 }
 
 #[derive(Serialize)]
@@ -1224,6 +1265,7 @@ async fn create_browser_inner(
     let sessions: Arc<std::sync::RwLock<HashMap<String, String>>> =
         Arc::new(std::sync::RwLock::new(HashMap::new()));
     let active: Arc<std::sync::RwLock<Option<String>>> = Arc::new(std::sync::RwLock::new(None));
+    let active_generation = Arc::new(std::sync::atomic::AtomicU64::new(1));
     let next_seq = Arc::new(std::sync::atomic::AtomicU64::new(1));
     let last_tabs_emit: Arc<std::sync::Mutex<Option<String>>> =
         Arc::new(std::sync::Mutex::new(None));
@@ -1235,6 +1277,7 @@ async fn create_browser_inner(
         Arc::clone(&tabs),
         Arc::clone(&sessions),
         Arc::clone(&active),
+        Arc::clone(&active_generation),
         Arc::clone(&next_seq),
         Arc::clone(&last_tabs_emit),
     ));
@@ -1389,6 +1432,8 @@ async fn create_browser_inner(
         next_seq,
         tab_lock: tokio::sync::Mutex::new(()),
         last_tabs_emit,
+        active_generation: Arc::new(AtomicU64::new(1)),
+        interaction_owner: Arc::new(std::sync::RwLock::new("agent".to_string())),
     });
 
     {
@@ -1964,6 +2009,8 @@ async fn open_tab_pane(
         .active_target
         .write()
         .map_err(|_| "Browser state unavailable".to_string())? = Some(target_id.clone());
+    // Increment generation for active tab change
+    runtime.active_generation.fetch_add(1, Ordering::SeqCst);
 
     let _ = sync_pane_surface(&window, &runtime).await;
     browser::publish_tabs(app, &runtime);
@@ -1980,6 +2027,8 @@ async fn browser_ensure_ready(
     Ok(serde_json::json!({
         "browser_id": browser_id,
         "cdp_ws_url": runtime.ws_url,
+        "active_tab_id": runtime.active_target_id(),
+        "active_generation": runtime.active_generation.load(Ordering::SeqCst),
     }))
 }
 
@@ -2038,6 +2087,7 @@ async fn browser_new_tab(
         let cdp2 = Arc::clone(&runtime.cdp);
         let tabs2 = Arc::clone(&runtime.tabs);
         let active2 = Arc::clone(&runtime.active_target);
+        let active_gen2 = Arc::clone(&runtime.active_generation);
         let last2 = Arc::clone(&runtime.last_tabs_emit);
         let tid2 = target_id.clone();
         tokio::spawn(async move {
@@ -2048,6 +2098,7 @@ async fn browser_new_tab(
                 &cdp2,
                 &tabs2,
                 &active2,
+                &active_gen2,
                 &last2,
                 &tid2,
                 &session,
@@ -2266,12 +2317,15 @@ async fn browser_close_tab(
                 serde_json::json!({ "targetId": next_id }),
             )
             .await;
+        // Increment generation for active tab change
+        runtime.active_generation.fetch_add(1, Ordering::SeqCst);
         if let Some(session) = runtime.session_for(next_id) {
             let app2 = app.clone();
             let browser_id2 = runtime.browser_id.clone();
             let cdp2 = Arc::clone(&runtime.cdp);
             let tabs2 = Arc::clone(&runtime.tabs);
             let active2 = Arc::clone(&runtime.active_target);
+            let active_gen2 = Arc::clone(&runtime.active_generation);
             let last2 = Arc::clone(&runtime.last_tabs_emit);
             let next2 = next_id.to_string();
             tokio::spawn(async move {
@@ -2282,6 +2336,7 @@ async fn browser_close_tab(
                     &cdp2,
                     &tabs2,
                     &active2,
+                    &active_gen2,
                     &last2,
                     &next2,
                     &session,
@@ -2356,6 +2411,8 @@ async fn browser_switch_tab(
         .active_target
         .write()
         .map_err(|_| "Browser state unavailable".to_string())? = Some(tab_id.clone());
+    // Increment generation for active tab change
+    runtime.active_generation.fetch_add(1, Ordering::SeqCst);
     // Swap the visible pane to the newly active tab (hides the rest). A tab
     // without a pane hides every pane — honest blank instead of showing the
     // wrong page.
@@ -2368,6 +2425,7 @@ async fn browser_switch_tab(
     let cdp2 = Arc::clone(&runtime.cdp);
     let tabs2 = Arc::clone(&runtime.tabs);
     let active2 = Arc::clone(&runtime.active_target);
+    let active_gen2 = Arc::clone(&runtime.active_generation);
     let last2 = Arc::clone(&runtime.last_tabs_emit);
     let tid2 = tab_id.clone();
     tokio::spawn(async move {
@@ -2377,6 +2435,7 @@ async fn browser_switch_tab(
             &cdp2,
             &tabs2,
             &active2,
+            &active_gen2,
             &last2,
             &tid2,
             &session,
@@ -2394,6 +2453,21 @@ async fn browser_switch_tab(
     })
 }
 
+/// Validate the generation token against the runtime's active generation.
+/// Returns Ok(()) if the generation matches or is not provided, Err if it's stale.
+pub fn validate_generation(runtime: &BrowserRuntime, generation: Option<u64>) -> Result<(), String> {
+    if let Some(gen) = generation {
+        let current = runtime.active_generation.load(Ordering::SeqCst);
+        if gen != current {
+            return Err(format!(
+                "BROWSER_GENERATION_MISMATCH: expected generation {}, got {} (tab switched during command)",
+                current, gen
+            ));
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 async fn browser_navigate(
     app: tauri::AppHandle,
@@ -2401,8 +2475,12 @@ async fn browser_navigate(
     params: NavigateParams,
 ) -> Result<BrowserResult, String> {
     let runtime = runtime_of(&state)?;
+    // Validate generation token to prevent stale commands after tab switch
+    validate_generation(&runtime, params._generation)?;
     let _guard = runtime.tab_lock.lock().await;
     let (target_id, session) = session_of(&runtime, params.tab_id.as_deref())?;
+    
+    // Send navigation command
     runtime
         .cdp
         .send_session(
@@ -2412,6 +2490,7 @@ async fn browser_navigate(
         )
         .await?;
 
+    // Update tab state optimistically
     if let Ok(mut tabs) = runtime.tabs.write() {
         if let Some(tab) = tabs.get_mut(&target_id) {
             tab.url = params.url.clone();
@@ -2421,11 +2500,134 @@ async fn browser_navigate(
     }
     browser::publish_tabs(&app, &runtime);
 
+    // Wait for navigation to commit (FRAME_NAVIGATED for main frame)
+    // This handles redirects and same-document navigation
+    let nav_timeout = Duration::from_secs(30);
+    let nav_start = std::time::Instant::now();
+    let mut navigation_committed = false;
+    let mut final_url = params.url.clone();
+
+    while nav_start.elapsed() < nav_timeout {
+        // Check if FRAME_NAVIGATED has updated the URL (main frame navigation committed)
+        if let Ok(tabs) = runtime.tabs.read() {
+            if let Some(tab) = tabs.get(&target_id) {
+                if !tab.url.is_empty() && tab.url != "about:blank" {
+                    // Check if URL has changed from initial or is a redirect
+                    if tab.url != params.url || tab.url.contains(&params.url) || params.url.contains(&tab.url) {
+                        final_url = tab.url.clone();
+                        navigation_committed = true;
+                        break;
+                    }
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    if !navigation_committed {
+        // Fallback: navigation might have completed very quickly or to same URL
+        if let Ok(tabs) = runtime.tabs.read() {
+            if let Some(tab) = tabs.get(&target_id) {
+                if !tab.url.is_empty() && tab.url != "about:blank" {
+                    final_url = tab.url.clone();
+                }
+            }
+        }
+    }
+
+    // Wait for load event (LOAD_EVENT_FIRED)
+    let load_timeout = Duration::from_secs(30);
+    let load_start = std::time::Instant::now();
+    let mut load_completed = false;
+
+    while load_start.elapsed() < load_timeout {
+        if let Ok(tabs) = runtime.tabs.read() {
+            if let Some(tab) = tabs.get(&target_id) {
+                if !tab.is_loading {
+                    load_completed = true;
+                    break;
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+
+    if !load_completed {
+        return Err(format!(
+            "NAVIGATION_TIMEOUT: load event not fired within {}s for tab {}",
+            load_timeout.as_secs(),
+            target_id
+        ));
+    }
+
+    // SPA settle period - allow time for client-side routing and hydration
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    // Verify final URL by reading window.location.href from the active session
+    let verified_url = match runtime
+        .cdp
+        .send_session(
+            browser::cdp::runtime::EVALUATE,
+            serde_json::json!({
+                "expression": "window.location.href",
+                "returnByValue": true
+            }),
+            &session,
+        )
+        .await
+    {
+        Ok(result) => {
+            result
+                .get("result")
+                .and_then(|r| r.get("value"))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string())
+                .unwrap_or(final_url)
+        }
+        Err(_) => final_url,
+    };
+
+    // Check if navigation reached expected destination (allow redirects)
+    let expected_domain = url::Url::parse(&params.url)
+        .ok()
+        .and_then(|u| u.host_str().map(|h| h.to_string()));
+    let actual_domain = url::Url::parse(&verified_url)
+        .ok()
+        .and_then(|u| u.host_str().map(|h| h.to_string()));
+
+    // For same-domain redirects, consider it success
+    // For cross-domain, only succeed if we're on the expected domain or a known redirect target
+    let navigation_success = match (&expected_domain, &actual_domain) {
+        (Some(exp), Some(act)) => exp == act || act.ends_with(exp) || exp.ends_with(act),
+        _ => true, // If we can't parse URLs, assume success
+    };
+
+    if !navigation_success {
+        return Err(format!(
+            "NAVIGATION_MISMATCH: expected domain {:?}, got {:?} (url: {})",
+            expected_domain, actual_domain, verified_url
+        ));
+    }
+
+    // Refresh tab metadata (title, history) after navigation
+    browser::refresh_tab_meta(
+        &app,
+        &runtime.browser_id,
+        &runtime.cdp,
+        &runtime.tabs,
+        &runtime.active_target,
+        &runtime.active_generation,
+        &runtime.last_tabs_emit,
+        &target_id,
+        &session,
+    )
+    .await;
+
     Ok(BrowserResult {
         ok: true,
         browser_id: Some(runtime.browser_id.clone()),
         tab_id: Some(target_id),
-        url: Some(params.url),
+        url: Some(verified_url),
         title: None,
         error: None,
     })
@@ -2565,6 +2767,7 @@ async fn history_move(
     let cdp2 = Arc::clone(&runtime.cdp);
     let tabs2 = Arc::clone(&runtime.tabs);
     let active2 = Arc::clone(&runtime.active_target);
+    let active_gen2 = Arc::clone(&runtime.active_generation);
     let last2 = Arc::clone(&runtime.last_tabs_emit);
     let tid2 = target_id.clone();
     tokio::spawn(async move {
@@ -2575,6 +2778,7 @@ async fn history_move(
             &cdp2,
             &tabs2,
             &active2,
+            &active_gen2,
             &last2,
             &tid2,
             &session,
@@ -2596,7 +2800,10 @@ async fn browser_back(
     state: State<'_, Arc<AppState>>,
     browser_id: String,
     tab_id: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<serde_json::Value, String> {
+    let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     history_move(&app, &state, "back", tab_id.as_deref(), -1).await
 }
@@ -2607,7 +2814,10 @@ async fn browser_forward(
     state: State<'_, Arc<AppState>>,
     browser_id: String,
     tab_id: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<serde_json::Value, String> {
+    let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     history_move(&app, &state, "forward", tab_id.as_deref(), 1).await
 }
@@ -2617,9 +2827,11 @@ async fn browser_reload(
     state: State<'_, Arc<AppState>>,
     browser_id: String,
     tab_id: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = runtime_of(&state)?;
-    let _ = &browser_id; // single shared instance: any id refers to it
+    validate_generation(&runtime, _generation)?;
+    let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
     runtime
         .cdp
@@ -2644,9 +2856,11 @@ async fn browser_stop(
     state: State<'_, Arc<AppState>>,
     browser_id: String,
     tab_id: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = runtime_of(&state)?;
-    let _ = &browser_id; // single shared instance: any id refers to it
+    validate_generation(&runtime, _generation)?;
+    let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
     runtime
         .cdp
@@ -2675,13 +2889,26 @@ async fn browser_evaluate(
     browser_id: String,
     tab_id: Option<String>,
     script: String,
+    _generation: Option<u64>,
 ) -> Result<serde_json::Value, String> {
     let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
     let trimmed = script.trim();
+    let has_lexical_decl = trimmed.starts_with("const ")
+        || trimmed.starts_with("let ")
+        || trimmed.starts_with("class ")
+        || trimmed.contains("; const ")
+        || trimmed.contains("; let ")
+        || trimmed.contains("\nconst ")
+        || trimmed.contains("\nlet ");
     let expression = if trimmed.starts_with("return") {
         format!("(function() {{\n{script}\n}})()")
+    } else if has_lexical_decl {
+        // Block-scope repeated `const`/`let` statements so consecutive evaluate
+        // calls never throw "Identifier 'el' has already been declared".
+        format!("{{\n{script}\n}}")
     } else {
         script.clone()
     };
@@ -2785,8 +3012,10 @@ async fn browser_screenshot(
     tab_id: Option<String>,
     expected_width: Option<u32>,
     expected_height: Option<u32>,
+    _generation: Option<u64>,
 ) -> Result<serde_json::Value, String> {
     let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
 
@@ -2908,8 +3137,10 @@ async fn browser_click(
     browser_id: String,
     tab_id: Option<String>,
     selector: String,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
     let css_selector = browser::selector::normalize(&selector)?;
@@ -3025,8 +3256,10 @@ async fn browser_type(
     selector: String,
     text: String,
     clear: Option<bool>,
+    _generation: Option<u64>,
 ) -> Result<serde_json::Value, String> {
     let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
     let clear = clear.unwrap_or(false);
@@ -3047,7 +3280,7 @@ async fn browser_type(
     let expr = format!(
         r#"(function(){{
 {helper}
-var found=__krythFind({css});
+var found=__krythFind({css}, true);
 if(found.invalid) return {{ok:false,code:'INVALID_SELECTOR',error:'Element selector is not valid CSS.'}};
 var el=found.el;
 if(!el) return {{ok:false,code:'ELEMENT_NOT_FOUND',error:'Element not found.'}};
@@ -3148,8 +3381,10 @@ async fn browser_scroll(
     tab_id: Option<String>,
     direction: String,
     amount: i64,
+    _generation: Option<u64>,
 ) -> Result<BrowserResult, String> {
     let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
     let (dx, dy) = match direction.as_str() {
@@ -3205,14 +3440,16 @@ async fn browser_scroll(
     })
 }
 
-/// Get page content (outer HTML) from the shared WebView2.
+/// Get page content (rendered DOM) from the shared WebView2.
 #[tauri::command]
 async fn browser_get_content(
     state: State<'_, Arc<AppState>>,
     browser_id: String,
     tab_id: Option<String>,
+    _generation: Option<u64>,
 ) -> Result<serde_json::Value, String> {
     let runtime = runtime_of(&state)?;
+    validate_generation(&runtime, _generation)?;
     let _ = &browser_id;
     let (target_id, session) = session_of(&runtime, tab_id.as_deref())?;
     let result = runtime
@@ -3220,7 +3457,7 @@ async fn browser_get_content(
         .send_session(
             browser::cdp::runtime::EVALUATE,
             serde_json::json!({
-                "expression": "document.documentElement.outerHTML",
+                "expression": "document.body ? document.body.innerHTML : document.documentElement.outerHTML",
                 "returnByValue": true,
             }),
             &session,
@@ -3582,35 +3819,91 @@ async fn attachment_stage_abort(
 /// navigation to an http(s) URL that is not the app's own origin is cancelled.
 /// The child browser webview (label `kryth-browser-pane-*`) is exempt because
 /// it is driven by CDP.
+fn is_allowed_main_navigation(url: &tauri::Url) -> bool {
+    let scheme = url.scheme();
+    if scheme == "tauri" || scheme == "asset" || scheme == "file" || scheme == "about" {
+        return true;
+    }
+    if (scheme == "http" || scheme == "https")
+        && url.host_str().is_some_and(|host| {
+            matches!(
+                host,
+                "localhost" | "127.0.0.1" | "tauri.localhost" | "asset.localhost"
+            )
+        })
+    {
+        return true;
+    }
+    false
+}
+
 fn navigation_guard_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("kryth-nav-guard")
         .on_navigation(|webview, url| {
             if webview.label().starts_with("kryth-browser-pane") {
                 return true;
             }
-            let scheme = url.scheme();
-            if scheme == "tauri" || scheme == "asset" || scheme == "file" {
-                return true;
-            }
-            if let Some(host) = url.host_str() {
-                if host == "localhost" || host == "127.0.0.1" {
-                    return true;
-                }
-            }
-            false
+            is_allowed_main_navigation(url)
         })
         .build()
 }
 
+fn init_startup_logging() {
+    use tracing_subscriber::prelude::*;
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+
+    let log_file = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .map(|base| base.join("com.kryth.desktop").join("logs").join("startup.log"))
+        .and_then(|path| {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            // Keep startup.log bounded (truncate if > 1 MB).
+            let truncate = std::fs::metadata(&path)
+                .map(|m| m.len() > 1_048_576)
+                .unwrap_or(false);
+            std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .append(!truncate)
+                .truncate(truncate)
+                .open(&path)
+                .ok()
+        });
+
+    let stdout_layer = tracing_subscriber::fmt::layer().with_target(true);
+    if let Some(file) = log_file {
+        let file_mutex = std::sync::Mutex::new(file);
+        let file_layer = tracing_subscriber::fmt::layer()
+            .with_ansi(false)
+            .with_target(true)
+            .with_writer(file_mutex);
+        let _ = tracing_subscriber::registry()
+            .with(filter)
+            .with(stdout_layer)
+            .with(file_layer)
+            .try_init();
+    } else {
+        let _ = tracing_subscriber::registry()
+            .with(filter)
+            .with(stdout_layer)
+            .try_init();
+    }
+}
+
 pub fn run() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .init();
+    let app_started = std::time::Instant::now();
+    init_startup_logging();
+    tracing::info!("KRYTH Desktop starting (version={})", env!("CARGO_PKG_VERSION"));
 
     let app_state = Arc::new(AppState::default());
+    tracing::info!(
+        "startup.milestone trace_id={} milestone=app_state_ready elapsed_ms={}",
+        app_state.startup_trace_id,
+        app_state.startup_started.elapsed().as_millis()
+    );
     let cleanup_state = Arc::clone(&app_state);
     let drag_state = Arc::clone(&app_state);
 
@@ -3644,8 +3937,22 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
         .plugin(navigation_guard_plugin())
+        .setup(move |app| {
+            let resource_dir = app.path().resource_dir().ok();
+            let sidecar_exists = resource_dir
+                .as_ref()
+                .map(|d| d.join("binaries").join("kryth-bridge-x86_64-pc-windows-msvc.exe").exists())
+                .unwrap_or(false);
+            tracing::info!(
+                "Tauri setup complete elapsed_ms={} sidecar_present={}",
+                app_started.elapsed().as_millis(),
+                sidecar_exists
+            );
+            Ok(())
+        })
         .manage(app_state)
         .invoke_handler(tauri::generate_handler![
+            record_startup_milestone,
             get_default_workspace,
             start_bridge,
             stop_bridge,
@@ -3737,6 +4044,33 @@ pub fn run() {
             browser::actions::browser_upload_file_native,
             browser::picker::browser_picker_start,
             browser::picker::browser_picker_cancel,
+            browser::hybrid::browser_set_interaction_owner,
+            browser::hybrid::browser_snapshot_structured,
+            browser::hybrid::browser_mouse_move,
+            browser::hybrid::browser_mouse_click,
+            browser::hybrid::browser_mouse_scroll,
+            browser::hybrid::browser_mouse_drag,
+            browser::hybrid::browser_scroll_to,
+            browser::hybrid::browser_wait_network_idle,
+            browser::hybrid::browser_probe_dom,
+            browser::hybrid::browser_hover_ref,
+            browser::hybrid::browser_double_click_ref,
+            browser::hybrid::browser_handle_dialog,
+            browser::hybrid::browser_get_ax_elements,
+            browser::hybrid::browser_click_ax_node,
+            browser::hybrid::browser_list_frames,
+            browser::hybrid::browser_extract_frame_elements,
+            browser::hybrid::browser_click_frame_ref,
+            browser::hybrid::browser_get_cookies,
+            browser::hybrid::browser_set_cookies,
+            browser::hybrid::browser_delete_cookies,
+            browser::hybrid::browser_get_storage,
+            browser::hybrid::browser_set_storage,
+            browser::hybrid::browser_remove_storage,
+            browser::hybrid::browser_type_text,
+            browser::hybrid::browser_press_key,
+            browser::hybrid::browser_click_ref,
+            browser::hybrid::browser_screenshot_som,
             browser_set_surface,
             browser_destroy,
             pick_files,
@@ -3890,5 +4224,39 @@ mod history_tests {
         png[20..24].copy_from_slice(&768u32.to_be_bytes());
         assert_eq!(png_dimensions(&png).unwrap(), (1024, 768));
         assert!(png_dimensions(b"not a png").unwrap_err().contains("INVALID_PNG"));
+    }
+
+    #[test]
+    fn navigation_guard_allows_tauri_localhost_and_blocks_external_origins() {
+        let allowed = [
+            "http://tauri.localhost/",
+            "https://tauri.localhost/index.html",
+            "http://asset.localhost/favicon-32x32.png",
+            "http://localhost:1420/",
+            "http://127.0.0.1:54321/",
+            "tauri://localhost",
+            "asset://localhost/file.js",
+            "about:blank",
+        ];
+        for raw in allowed {
+            let url = tauri::Url::parse(raw).unwrap();
+            assert!(
+                super::is_allowed_main_navigation(&url),
+                "expected allowed URL: {raw}"
+            );
+        }
+        let blocked = [
+            "https://example.com/",
+            "http://evil.com/",
+            "https://tauri.localhost.evil.com/",
+            "javascript:alert(1)",
+        ];
+        for raw in blocked {
+            let url = tauri::Url::parse(raw).unwrap();
+            assert!(
+                !super::is_allowed_main_navigation(&url),
+                "expected blocked URL: {raw}"
+            );
+        }
     }
 }

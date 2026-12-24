@@ -6,8 +6,12 @@
 
 pub mod cdp;
 pub mod actions;
+pub mod hybrid;
 pub mod picker;
 pub mod selector;
+
+#[cfg(test)]
+mod integration_tests;
 
 use cdp::{CdpConnection, CdpEventHandler};
 use serde::{Deserialize, Serialize};
@@ -67,6 +71,10 @@ pub struct NavigateParams {
     pub browser_id: String,
     pub tab_id: Option<String>,
     pub url: String,
+    /// Generation token for active tab validation. Used to prevent stale
+    /// commands from executing after a tab switch.
+    #[serde(default)]
+    pub _generation: Option<u64>,
 }
 
 /// Browser action result.
@@ -296,6 +304,10 @@ pub struct BrowserTabsUpdatedPayload {
     pub browser_session_id: String,
     pub tabs: Vec<BrowserTabSnapshot>,
     pub active_tab_id: Option<String>,
+    /// Generation counter for the active tab. Incremented on every tab switch
+    /// so the bridge can detect stale commands during concurrent tab transitions.
+    #[serde(default)]
+    pub active_generation: u64,
 }
 
 /// One child WebView2 pane hosted in the main window: exactly one pane per
@@ -345,6 +357,11 @@ pub struct BrowserRuntime {
     pub tab_lock: tokio::sync::Mutex<()>,
     /// Last emitted normalized snapshot (serialized) to suppress duplicates.
     pub last_tabs_emit: Arc<std::sync::Mutex<Option<String>>>,
+    /// Generation counter for active tab changes. Incremented on every tab switch
+    /// so the bridge can detect stale commands during concurrent tab transitions.
+    pub active_generation: Arc<AtomicU64>,
+    /// Interaction ownership state: `"agent"` or `"user"` (when Ask KRYTH picker is active).
+    pub interaction_owner: Arc<RwLock<String>>,
 }
 
 impl BrowserRuntime {
@@ -360,10 +377,20 @@ impl BrowserRuntime {
     }
 
     pub fn active_target_id(&self) -> Option<String> {
-        self.active_target
+        let tabs = self.tabs.read().unwrap_or_else(|e| e.into_inner());
+        let active = self
+            .active_target
             .read()
             .unwrap_or_else(|e| e.into_inner())
-            .clone()
+            .clone();
+        if let Some(id) = active {
+            if tabs.contains_key(&id) {
+                return Some(id);
+            }
+        }
+        let mut list: Vec<&TabInfo> = tabs.values().collect();
+        list.sort_by_key(|tab| tab.seq);
+        list.first().map(|tab| tab.tab_id.clone())
     }
 
     pub fn session_for(&self, target_id: &str) -> Option<String> {
@@ -398,12 +425,14 @@ impl BrowserRuntime {
 /// Publish the current tab list to the UI (used by commands that change the
 /// active tab outside the CDP event stream).
 pub fn publish_tabs(app: &tauri::AppHandle, runtime: &BrowserRuntime) {
+    let generation = runtime.active_generation.load(Ordering::SeqCst);
     emit_tabs(
         app,
         &runtime.browser_id,
         &runtime.tabs,
         &runtime.active_target,
         &runtime.last_tabs_emit,
+        generation,
     );
 }
 
@@ -413,6 +442,7 @@ fn emit_tabs(
     tabs: &Arc<RwLock<HashMap<String, TabInfo>>>,
     active: &Arc<RwLock<Option<String>>>,
     last_emit: &Arc<std::sync::Mutex<Option<String>>>,
+    generation: u64,
 ) {
     let map = tabs.read().unwrap_or_else(|e| e.into_inner());
     let active_id = active.read().unwrap_or_else(|e| e.into_inner()).clone();
@@ -437,6 +467,7 @@ fn emit_tabs(
         browser_session_id: browser_id.to_string(),
         tabs: snapshots,
         active_tab_id: active_id,
+        active_generation: generation,
     };
     let serialized = serde_json::to_string(&payload).unwrap_or_default();
     if let Ok(mut last) = last_emit.lock() {
@@ -456,6 +487,7 @@ pub async fn refresh_tab_meta(
     cdp: &Arc<CdpConnection>,
     tabs: &Arc<RwLock<HashMap<String, TabInfo>>>,
     active: &Arc<RwLock<Option<String>>>,
+    active_generation: &Arc<AtomicU64>,
     last_emit: &Arc<std::sync::Mutex<Option<String>>>,
     target_id: &str,
     session: &str,
@@ -511,7 +543,7 @@ pub async fn refresh_tab_meta(
         tab.can_go_back = can_back;
         tab.can_go_forward = can_forward;
     }
-    emit_tabs(app, browser_id, tabs, active, last_emit);
+    emit_tabs(app, browser_id, tabs, active, last_emit, active_generation.load(Ordering::SeqCst));
 }
 
 /// Build the CDP event handler that keeps the tab registry and the UI in sync.
@@ -522,6 +554,7 @@ pub fn build_event_handler(
     tabs: Arc<RwLock<HashMap<String, TabInfo>>>,
     sessions: Arc<RwLock<HashMap<String, String>>>,
     active: Arc<RwLock<Option<String>>>,
+    active_generation: Arc<AtomicU64>,
     next_seq: Arc<AtomicU64>,
     last_emit: Arc<std::sync::Mutex<Option<String>>>,
 ) -> CdpEventHandler {
@@ -532,7 +565,8 @@ pub fn build_event_handler(
                            session_id: Option<&str>,
                            tabs: &Arc<RwLock<HashMap<String, TabInfo>>>,
                            sessions: &Arc<RwLock<HashMap<String, String>>>,
-                           active: &Arc<RwLock<Option<String>>>| {
+                           active: &Arc<RwLock<Option<String>>>,
+                           active_generation: &Arc<AtomicU64>| {
             let Some(target_id) = info.get("targetId").and_then(|v| v.as_str()) else {
                 return;
             };
@@ -585,6 +619,7 @@ pub fn build_event_handler(
                 let mut active = active.write().unwrap_or_else(|e| e.into_inner());
                 if active.is_none() {
                     *active = Some(target_id.to_string());
+                    active_generation.fetch_add(1, Ordering::SeqCst);
                 }
             }
         };
@@ -593,7 +628,23 @@ pub fn build_event_handler(
             target::ATTACHED_EVENT => {
                 let info = params.get("targetInfo").cloned().unwrap_or_default();
                 let session_id = params.get("sessionId").and_then(|v| v.as_str());
-                upsert_page(&info, session_id, &tabs, &sessions, &active);
+                let is_page = info.get("type").and_then(|v| v.as_str()) == Some("page");
+                // Check if this target was explicitly attached (user switched to it)
+                let is_attached = info.get("attached").and_then(|v| v.as_bool()).unwrap_or(false);
+                // Extract target_id before upsert_page consumes it
+                let target_id = info.get("targetId").and_then(|v| v.as_str()).map(|s| s.to_string());
+                upsert_page(&info, session_id, &tabs, &sessions, &active, &active_generation);
+                // Only page targets may become the active tab (never service workers, iframes, etc.).
+                if is_page && is_attached {
+                    if let Some(tid) = target_id {
+                        let exists = tabs.read().unwrap_or_else(|e| e.into_inner()).contains_key(&tid);
+                        if exists {
+                            let mut active = active.write().unwrap_or_else(|e| e.into_inner());
+                            *active = Some(tid);
+                            active_generation.fetch_add(1, Ordering::SeqCst);
+                        }
+                    }
+                }
                 if info.get("type").and_then(|v| v.as_str()) == Some("page") {
                     if let Some(sid) = session_id {
                         let cdp = Arc::clone(&cdp);
@@ -602,15 +653,26 @@ pub fn build_event_handler(
                             let _ = cdp
                                 .send_session(page::ENABLE, serde_json::json!({}), &sid)
                                 .await;
+                            // Install persistent Shadow DOM + iframe-aware DOM extractor
+                            // for all future documents in this page target.
+                            let _ = cdp
+                                .send_session(
+                                    page::ADD_SCRIPT_TO_EVALUATE_ON_NEW_DOCUMENT,
+                                    serde_json::json!({ "source": hybrid::DOM_EXTRACTOR_SCRIPT }),
+                                    &sid,
+                                )
+                                .await;
                         });
                     }
                 }
-                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit);
+                let generation = active_generation.load(Ordering::SeqCst);
+                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit, generation);
             }
             target::CREATED_EVENT => {
                 let info = params.get("targetInfo").cloned().unwrap_or_default();
-                upsert_page(&info, None, &tabs, &sessions, &active);
-                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit);
+                upsert_page(&info, None, &tabs, &sessions, &active, &active_generation);
+                let generation = active_generation.load(Ordering::SeqCst);
+                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit, generation);
             }
             target::INFO_CHANGED_EVENT => {
                 let info = params.get("targetInfo").cloned().unwrap_or_default();
@@ -639,7 +701,8 @@ pub fn build_event_handler(
                         }
                     }
                     if changed {
-                        emit_tabs(&app, &browser_id, &tabs, &active, &last_emit);
+                        let generation = active_generation.load(Ordering::SeqCst);
+                        emit_tabs(&app, &browser_id, &tabs, &active, &last_emit, generation);
                         let is_active = active
                             .read()
                             .ok()
@@ -684,9 +747,11 @@ pub fn build_event_handler(
                             .collect();
                         remaining.sort();
                         *active = remaining.first().map(|(_, id)| id.clone());
+                        active_generation.fetch_add(1, Ordering::SeqCst);
                     }
                 }
-                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit);
+                let generation = active_generation.load(Ordering::SeqCst);
+                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit, generation);
             }
             target::DETACHED_EVENT => {
                 // CDP omits `targetId` on detachedFromTarget for flattened
@@ -709,7 +774,8 @@ pub fn build_event_handler(
                 }
             }
             target::CRASHED_EVENT => {
-                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit);
+                let generation = active_generation.load(Ordering::SeqCst);
+                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit, generation);
             }
             page::FRAME_NAVIGATED => {
                 let frame = params.get("frame").cloned().unwrap_or_default();
@@ -737,7 +803,8 @@ pub fn build_event_handler(
                     tab.url = url.clone();
                     tab.is_loading = true;
                 }
-                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit);
+                let generation = active_generation.load(Ordering::SeqCst);
+                emit_tabs(&app, &browser_id, &tabs, &active, &last_emit, generation);
                 // Refresh title, URL and history availability shortly after
                 // the navigation commits so back/forward are accurate.
                 let app2 = app.clone();
@@ -747,6 +814,7 @@ pub fn build_event_handler(
                 let cdp2 = Arc::clone(&cdp);
                 let tabs2 = Arc::clone(&tabs);
                 let active2 = Arc::clone(&active);
+                let active_gen2 = Arc::clone(&active_generation);
                 let last2 = Arc::clone(&last_emit);
                 tokio::spawn(async move {
                     tokio::time::sleep(Duration::from_millis(150)).await;
@@ -756,6 +824,7 @@ pub fn build_event_handler(
                         &cdp2,
                         &tabs2,
                         &active2,
+                        &active_gen2,
                         &last2,
                         &target_id2,
                         &sid2,
@@ -773,7 +842,8 @@ pub fn build_event_handler(
                         {
                             tab.is_loading = false;
                         }
-                        emit_tabs(&app, &browser_id, &tabs, &active, &last_emit);
+                        let generation = active_generation.load(Ordering::SeqCst);
+                        emit_tabs(&app, &browser_id, &tabs, &active, &last_emit, generation);
                         let _ = app.emit(
                             "browser://loaded",
                             LoadedPayload {
@@ -787,6 +857,7 @@ pub fn build_event_handler(
                         let cdp2 = Arc::clone(&cdp);
                         let tabs2 = Arc::clone(&tabs);
                         let active2 = Arc::clone(&active);
+                        let active_gen2 = Arc::clone(&active_generation);
                         let last2 = Arc::clone(&last_emit);
                         tokio::spawn(async move {
                             tokio::time::sleep(Duration::from_millis(80)).await;
@@ -796,6 +867,7 @@ pub fn build_event_handler(
                                 &cdp2,
                                 &tabs2,
                                 &active2,
+                                &active_gen2,
                                 &last2,
                                 &target_id,
                                 &sid2,

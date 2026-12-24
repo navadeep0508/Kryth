@@ -37,7 +37,7 @@ BROWSER_UNAVAILABLE_GUIDANCE = (
 
 BROWSER_FAILURE_GUIDANCE = (
     "Do NOT retry the `browser` tool in a loop - repeated attempts will fail the same way. "
-    "If the managed Patchright browser is unavailable, open the browser panel in the "
+    "If the internal WebView2 browser is unavailable, open the browser panel in the "
     "KRYTH Desktop app to start it, then continue from there."
 )
 
@@ -116,24 +116,45 @@ def _action_failed_error(action: str, detail: str, **metadata: Any) -> ToolResul
 class InternalBrowserParams(BaseModel):
     action: Literal[
         "navigate", "back", "forward", "reload", "refresh",
-        "click", "type", "fill", "press_key", "scroll", "select_option",
-        "snapshot", "read_page", "get_elements", "get_accessibility_tree",
-        "read_state", "get_page_state", "screenshot", "capture_screenshot",
+        "click", "click_ref", "hover", "double_click",
+        "mouse_move", "mouse_click", "mouse_scroll", "drag",
+        "type", "fill", "press_key", "scroll", "scroll_to", "select_option",
+        "snapshot", "read_page", "get_elements", "get_accessibility_tree", "get_ax_elements",
+        "click_ax_node", "list_frames", "extract_frame_elements", "click_frame_ref",
+        "read_state", "get_page_state", "probe_dom",
+        "screenshot", "capture_screenshot",
         "get_computed_styles", "resize_viewport", "evaluate",
-        "create_tab", "close_tab", "switch_tab", "list_tabs", "wait",
-        "wait_for", "verify", "upload_file",
+        "create_tab", "close_tab", "switch_tab", "list_tabs",
+        "wait", "wait_for", "wait_network_idle", "verify", "handle_dialog",
+        "get_cookies", "set_cookies", "delete_cookies",
+        "get_storage", "set_storage", "remove_storage",
+        "upload_file",
     ] = Field(
         ...,
         description=(
-            "Browser action to execute in KRYTH's internal webview. "
+            "Browser action to execute in KRYTH's internal WebView2 pane using Hybrid DOM + Vision + "
+            "Independent Virtual Mouse (zero OS cursor interference). "
+            "Hybrid routing: prefer DOM fast path (navigate -> get_elements/snapshot -> click_ref -> type/fill). "
+            "Use 'probe_dom' if unsure whether a site exposes DOM, has closed Shadow DOM (use get_ax_elements -> click_ax_node), "
+            "or needs vision fallback (canvas/cross-origin iframes). "
+            "Immediately request screenshot(with_som=True) for unlabeled icons, video thumbnails, "
+            "canvas elements, cross-origin iframes, or after a single DOM action failure (max 2 vision retries "
+            "on the same page state). "
+            "'press_key' supports modifier chords like 'Control+a', 'Ctrl+Shift+T', 'Alt+ArrowLeft'. "
+            "Use 'handle_dialog' to accept/dismiss blocking JS alert/confirm/prompt dialogs. "
+            "Cookie/storage management: 'get_cookies', 'set_cookies', 'delete_cookies', "
+            "'get_storage', 'set_storage', 'remove_storage'. "
             "Valid values: 'navigate', 'back', 'forward', 'reload', 'refresh', "
-            "'click', 'type', 'fill', 'press_key', 'scroll', 'select_option', "
-            "'snapshot', 'read_page', 'get_elements', 'get_accessibility_tree', "
-            "'read_state', 'get_page_state', 'screenshot', "
-            "'capture_screenshot' (real PNG file), 'get_computed_styles' "
-            "(live computed styles + viewport metrics), 'resize_viewport', 'evaluate', "
-            "'create_tab', 'close_tab', 'switch_tab', 'list_tabs', 'wait', "
-            "'wait_for', 'verify', or 'upload_file'."
+            "'click', 'click_ref', 'hover', 'double_click', "
+            "'mouse_move', 'mouse_click', 'mouse_scroll', 'drag', "
+            "'type', 'fill', 'press_key', 'scroll', 'scroll_to', 'select_option', "
+            "'snapshot', 'read_page', 'get_elements', 'get_accessibility_tree', 'get_ax_elements', 'click_ax_node', "
+            "'read_state', 'get_page_state', 'probe_dom', 'screenshot', "
+            "'capture_screenshot' (real PNG file), 'get_computed_styles', 'resize_viewport', "
+            "'evaluate', 'create_tab', 'close_tab', 'switch_tab', 'list_tabs', "
+            "'wait', 'wait_for', 'wait_network_idle', 'verify', 'handle_dialog', "
+            "'get_cookies', 'set_cookies', 'delete_cookies', "
+            "'get_storage', 'set_storage', 'remove_storage', or 'upload_file'."
         ),
     )
     url: str | None = Field(default=None, description="Target URL for 'navigate' or 'create_tab'.")
@@ -145,7 +166,7 @@ class InternalBrowserParams(BaseModel):
     url_contains: str | None = Field(
         default=None, description="URL substring to wait for when action is 'wait_for'."
     )
-    key: str | None = Field(default=None, description="Key name for 'press_key' (e.g. 'Enter').")
+    key: str | None = Field(default=None, description="Key name or chord for 'press_key' (e.g. 'Enter', 'Control+a', 'Alt+ArrowLeft').")
     value: str | None = Field(default=None, description="Option value for 'select_option'.")
     submit: bool = Field(default=False, description="Press Enter / submit form after typing.")
     incognito: bool = Field(default=False, description="Open private/incognito tab.")
@@ -153,6 +174,32 @@ class InternalBrowserParams(BaseModel):
         default=False,
         description="Render numbered Set-of-Marks bounding boxes over visible interactive elements during 'screenshot'.",
     )
+    with_som: bool = Field(
+        default=False,
+        description="Alias for mark_elements: capture JPEG with temporary numbered Set-of-Mark badges and mapping.",
+    )
+    x: float | None = Field(default=None, description="Start X coordinate (0..1000 normalized by default) for mouse_move/mouse_click/mouse_scroll/drag.")
+    y: float | None = Field(default=None, description="Start Y coordinate (0..1000 normalized by default) for mouse_move/mouse_click/mouse_scroll/drag.")
+    x2: float | None = Field(default=None, description="End X coordinate (0..1000 normalized by default) for 'drag'.")
+    y2: float | None = Field(default=None, description="End Y coordinate (0..1000 normalized by default) for 'drag'.")
+    steps: int = Field(default=10, ge=1, le=40, description="Interpolation steps for 'drag'.")
+    idle_ms: int = Field(default=500, ge=100, le=10000, description="Quiet duration in ms for 'wait_network_idle'.")
+    accept: bool = Field(default=True, description="Whether to accept (true) or dismiss (false) a JS dialog for 'handle_dialog'.")
+    prompt_text: str | None = Field(default=None, description="Optional text to submit for a JS prompt() dialog in 'handle_dialog'.")
+    backend_node_id: int | None = Field(default=None, description="CDP backendDOMNodeId from 'get_ax_elements' for 'click_ax_node' (supports closed Shadow DOM).")
+    frame_id: str | None = Field(default=None, description="CDP frameId from 'list_frames' for 'extract_frame_elements' or 'click_frame_ref' (cross-origin iframes).")
+    urls: list[str] | None = Field(default=None, description="Optional list of URLs to filter cookies for 'get_cookies'.")
+    cookies: list[dict] | None = Field(default=None, description="List of cookie objects for 'set_cookies' (each: name, value, domain, path, secure, httpOnly, sameSite, expirationDate).")
+    name: str | None = Field(default=None, description="Cookie name for 'delete_cookies'.")
+    origin: str | None = Field(default=None, description="Origin (e.g. 'https://example.com') for 'get_storage'/'set_storage'/'remove_storage'.")
+    key: str | None = Field(default=None, description="Storage key for 'set_storage'/'remove_storage'.")
+    value: str | None = Field(default=None, description="Storage value for 'set_storage'.")
+    is_session: bool = Field(default=False, description="Whether to use sessionStorage (true) or localStorage (false) for storage actions.")
+    button: str = Field(default="left", description="Mouse button for 'mouse_click' ('left', 'right', 'middle').")
+    clicks: int = Field(default=1, ge=1, le=3, description="Click count for 'mouse_click'.")
+    delta_y: float | None = Field(default=None, description="Vertical scroll delta for 'mouse_scroll'.")
+    normalized: bool = Field(default=True, description="Whether x/y are normalized 0..1000 CSS viewport coordinates.")
+    expected_gen: int | None = Field(default=None, description="Expected element registry generation for 'click_ref' stale-ref protection.")
     direction: str = Field(
         default="down",
         description="Scroll direction for 'scroll': 'up', 'down', 'top', or 'bottom'.",
@@ -206,14 +253,19 @@ _READ_ONLY_ACTIONS = frozenset(
         "read_page",
         "get_elements",
         "get_accessibility_tree",
+        "get_ax_elements",
+        "list_frames",
+        "extract_frame_elements",
         "read_state",
         "get_page_state",
+        "probe_dom",
         "screenshot",
         "capture_screenshot",
         "get_computed_styles",
         "resize_viewport",
         "list_tabs",
         "wait_for",
+        "wait_network_idle",
         "verify",
     }
 )
@@ -226,16 +278,33 @@ _INTERACTIVE_ACTIONS = frozenset(
         "back",
         "forward",
         "click",
+        "click_ref",
+        "click_ax_node",
+        "click_frame_ref",
+        "hover",
+        "double_click",
+        "mouse_move",
+        "mouse_click",
+        "mouse_scroll",
+        "drag",
         "type",
         "fill",
         "press_key",
         "select_option",
         "scroll",
+        "scroll_to",
         "create_tab",
         "close_tab",
         "switch_tab",
         "wait",
         "evaluate",
+        "handle_dialog",
+        "get_cookies",
+        "set_cookies",
+        "delete_cookies",
+        "get_storage",
+        "set_storage",
+        "remove_storage",
         "upload_file",
     }
 )
@@ -250,10 +319,16 @@ class InternalBrowserTool(Tool):
 
     name = "browser"
     description = (
-        "Control KRYTH's managed browser pane (native WebView2) without any browser extension. "
-        "Supports navigation, multi-tab management, DOM/accessibility snapshots, "
-        "click, type/fill, press_key, select_option, scroll, wait, verify, "
-        "and upload_file."
+        "Control KRYTH's internal WebView2 browser pane with Hybrid DOM + Vision + Independent Virtual Mouse "
+        "(zero OS cursor/keyboard interference). "
+        "DOM fast path: navigate -> snapshot/get_elements -> click_ref(@eN) -> type/fill (with optional submit=True). "
+        "Computer-use / Vision fallback: screenshot(with_som=True) returns a JPEG with numbered Set-of-Mark badges "
+        "and an @eN-to-label mapping; pair it with mouse_move, mouse_click, mouse_scroll, or drag using normalized "
+        "0..1000 CSS viewport coordinates. "
+        "For tough sites, call probe_dom to detect closed Shadow DOM (AX tree), cross-origin iframes, or canvas "
+        "regions and get a recommended mode ('dom', 'ax_tree', 'hybrid', or 'vision_som'). "
+        "Also supports hover, double_click, scroll_to, wait_network_idle, press_key chords ('Control+a', 'Alt+ArrowLeft'), "
+        "select_option, multi-tab management, and upload_file."
     )
     kind = ToolKind.NETWORK
     schema = InternalBrowserParams
@@ -425,7 +500,7 @@ class InternalBrowserTool(Tool):
                     f"Browser action 'create_tab' failed: {exc}",
                     metadata={"error_kind": exc.kind, "error_retryable": False},
                 )
-        if action in {"click", "type", "fill", "select_option"} and not (
+        if action in {"click", "type", "fill", "select_option", "hover", "double_click", "scroll_to"} and not (
             params.selector and params.selector.strip()
         ):
             return ToolResult.error_result(f"'{action}' requires a non-empty 'selector'.")
@@ -490,8 +565,78 @@ class InternalBrowserTool(Tool):
             payload["ms"] = params.ms
         if action == "wait_for":
             payload["timeout_ms"] = params.timeout_ms if params.timeout_ms is not None else params.ms
-        if action == "screenshot" and params.mark_elements:
+        if action == "wait_network_idle":
+            payload["idle_ms"] = params.idle_ms
+            payload["timeout_ms"] = params.timeout_ms if params.timeout_ms is not None else 10000
+        if action == "screenshot" and (params.mark_elements or params.with_som):
             payload["mark_elements"] = True
+            payload["with_som"] = True
+        if action == "click_ax_node":
+            if params.backend_node_id is None:
+                return ToolResult.error_result("'click_ax_node' requires 'backend_node_id'.")
+            payload["backend_node_id"] = params.backend_node_id
+        if action in {"extract_frame_elements", "click_frame_ref"}:
+            if not (params.frame_id and params.frame_id.strip()):
+                return ToolResult.error_result(f"'{action}' requires a non-empty 'frame_id'.")
+            payload["frame_id"] = params.frame_id.strip()
+            if action == "click_frame_ref":
+                if not (params.selector and params.selector.strip()):
+                    return ToolResult.error_result("'click_frame_ref' requires a non-empty 'selector' (@eN ref).")
+                payload["ref"] = params.selector.strip()
+                if params.expected_gen is not None:
+                    payload["expected_gen"] = params.expected_gen
+        if action == "handle_dialog":
+            payload["accept"] = params.accept
+            if params.prompt_text is not None:
+                payload["prompt_text"] = params.prompt_text
+        if action == "get_cookies":
+            if params.urls is not None:
+                payload["urls"] = params.urls
+        if action == "set_cookies":
+            if params.cookies is not None:
+                payload["cookies"] = params.cookies
+        if action == "delete_cookies":
+            if params.name is not None:
+                payload["name"] = params.name
+            if params.url is not None:
+                payload["url"] = params.url
+            if params.domain is not None:
+                payload["domain"] = params.domain
+            if params.path is not None:
+                payload["path"] = params.path
+        if action == "get_storage":
+            if params.origin is not None:
+                payload["origin"] = params.origin
+        if action in {"set_storage", "remove_storage"}:
+            if params.origin is not None:
+                payload["origin"] = params.origin
+            if params.key is not None:
+                payload["key"] = params.key
+            if action == "set_storage" and params.value is not None:
+                payload["value"] = params.value
+            payload["is_session"] = params.is_session
+        if action == "click_ref":
+            if params.selector:
+                payload["ref"] = params.selector.strip()
+            if params.expected_gen is not None:
+                payload["expected_gen"] = params.expected_gen
+        if action in {"mouse_move", "mouse_click", "mouse_scroll", "drag"}:
+            if params.x is not None:
+                payload["x"] = params.x
+            if params.y is not None:
+                payload["y"] = params.y
+            payload["normalized"] = params.normalized
+            if action == "mouse_click":
+                payload["button"] = params.button
+                payload["clicks"] = params.clicks
+            if action == "mouse_scroll" and params.delta_y is not None:
+                payload["delta_y"] = params.delta_y
+            if action == "drag":
+                if params.x2 is not None:
+                    payload["x2"] = params.x2
+                if params.y2 is not None:
+                    payload["y2"] = params.y2
+                payload["steps"] = params.steps
         if action == "evaluate" and params.script:
             payload["script"] = params.script
         if action == "upload_file" and params.path:
@@ -677,6 +822,21 @@ class InternalBrowserTool(Tool):
             )
         if res.get("title"):
             lines.append(f"Title: {res['title']}")
+        if res.get("state_id"):
+            lines.append(f"State: {res['state_id']} (gen={res.get('generation', 0)})")
+        if res.get("recommended_mode"):
+            rec = f"Recommended mode: {res['recommended_mode']}"
+            if res.get("reason"):
+                rec += f" — {res['reason']}"
+            lines.append(rec)
+        if res.get("som_warning"):
+            lines.append(f"SoM warning: {res['som_warning']}")
+        if isinstance(res.get("mapping"), dict) and res["mapping"]:
+            mapping_items = list(res["mapping"].items())[:80]
+            mapping_text = ", ".join(f"{k}={v}" for k, v in mapping_items)
+            body_parts_prefix = f"SoM elements: {mapping_text}"
+        else:
+            body_parts_prefix = ""
         delta_parts: list[str] = []
         if res.get("url_changed") is not None:
             delta_parts.append(f"url_changed={str(bool(res['url_changed'])).lower()}")
@@ -687,6 +847,8 @@ class InternalBrowserTool(Tool):
         if delta_parts:
             lines.append("Delta: " + ", ".join(delta_parts))
         body_parts: list[str] = []
+        if body_parts_prefix:
+            body_parts.append(body_parts_prefix)
         if res.get("screenshot_path"):
             lines.append(
                 "Real screenshot: {path} ({width}x{height} px, {size} bytes, captured_at_ms={ts})".format(

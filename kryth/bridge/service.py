@@ -274,6 +274,16 @@ class KrythService:
         self._attachment_registry: Any = None
         self._last_attachment_manifest: list[dict[str, Any]] = []
 
+        # Track the active browser tab from frontend events
+        self._current_browser_tab_id: str | None = None
+        self._browser_tabs: list[dict[str, Any]] = []
+
+        # Authoritative active-tab registry: tab_id -> (target_id, session_id, generation)
+        # This is the single source of truth for which CDP session to use for browser commands.
+        self._active_tab_registry: dict[str, tuple[str, str, int]] = {}
+        self._active_tab_generation: int = 0
+        self._active_tab_lock = asyncio.Lock()
+
         # Timeline cycle tracking for the Antigravity-style activity view.
         self._cycle_counter = 0
         self._cycle_id: str | None = None
@@ -763,6 +773,10 @@ class KrythService:
 
             if t == "browser_action_response":
                 await self._handle_browser_action_response(p, rid)
+                return True
+
+            if t == "browser:tabs-updated":
+                await self._handle_browser_tabs_updated(p, rid)
                 return True
 
             if t == "register_browser_host":
@@ -1678,34 +1692,65 @@ class KrythService:
         # ``browser_action_request``, calls the appropriate Tauri command, and
         # replies with ``browser_action_response``.
         if getattr(self, "_desktop_browser_host", False):
-            request_id = uuid.uuid4().hex
-            future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
-            self._pending_browser_actions[request_id] = future
-            try:
-                await self.emit(
-                    "browser_action_request",
-                    {"request_id": request_id, "action": action, "params": params},
-                )
+            # Resolve the active session through the authoritative registry when
+            # available. If the registry is empty (for example, before the user
+            # opens the browser panel or before the first tabs-updated sync),
+            # still forward the request to the desktop frontend so it can call
+            # `browserEnsureReady()` and lazily create/attach the WebView2 pane.
+            caller_specified_tab = bool(params and params.get("tab_id"))
+            active_session = await self.get_active_session()
+
+            for attempt in range(2):
+                request_id = uuid.uuid4().hex
+                future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+                self._pending_browser_actions[request_id] = future
                 try:
-                    result = await asyncio.wait_for(future, timeout=30.0)
-                except asyncio.TimeoutError:
-                    logger.warning(
-                        "Desktop browser action timed out; action=%s request_id=%s",
-                        action,
-                        request_id,
+                    dispatch_params = dict(params) if params else {}
+                    used_target_id: str | None = None
+                    if attempt == 0 and active_session and not caller_specified_tab:
+                        target_id, session_id, generation = active_session
+                        used_target_id = target_id
+                        # Include the resolved target_id, session_id, and generation token
+                        # so the Rust side can validate against its own registry.
+                        dispatch_params["tab_id"] = target_id  # tab_id IS the CDP target_id
+                        dispatch_params["_generation"] = generation
+                        dispatch_params["_session_id"] = session_id
+
+                    await self.emit(
+                        "browser_action_request",
+                        {"request_id": request_id, "action": action, "params": dispatch_params},
                     )
-                    return {
-                        "ok": False,
-                        "action": str(action or ""),
-                        "request_id": request_id,
-                        "error": "Browser action timed out",
-                        "message": "Browser action timed out",
-                    }
-                if isinstance(result, dict):
+                    try:
+                        result = await asyncio.wait_for(future, timeout=30.0)
+                    except asyncio.TimeoutError:
+                        logger.warning(
+                            "Desktop browser action timed out; action=%s request_id=%s",
+                            action,
+                            request_id,
+                        )
+                        return {
+                            "ok": False,
+                            "action": str(action or ""),
+                            "request_id": request_id,
+                            "error": "Browser action timed out",
+                            "message": "Browser action timed out",
+                        }
+                    if not isinstance(result, dict):
+                        return {"ok": False, "error": "Invalid browser action response"}
+                    err_text = str(result.get("error") or result.get("message") or "")
+                    if (
+                        attempt == 0
+                        and not caller_specified_tab
+                        and used_target_id
+                        and not result.get("ok", False)
+                        and ("BROWSER_TAB_NOT_FOUND" in err_text or "BROWSER_GENERATION_MISMATCH" in err_text)
+                    ):
+                        await self.remove_tab(used_target_id)
+                        active_session = None
+                        continue
                     return result
-                return {"ok": False, "error": "Invalid browser action response"}
-            finally:
-                self._pending_browser_actions.pop(request_id, None)
+                finally:
+                    self._pending_browser_actions.pop(request_id, None)
 
         # Internal target: run through the managed Patchright engine owned by
         # this service when no native desktop browser host is attached.
@@ -1744,6 +1789,222 @@ class KrythService:
                 future.set_result(result)
             except Exception:
                 pass
+
+    async def _handle_browser_tabs_updated(
+        self, payload: dict[str, Any], rid: str | None
+    ) -> None:
+        """Update tracked browser tabs and active tab from frontend."""
+        if not isinstance(payload, dict):
+            return
+        tabs = payload.get("tabs")
+        if isinstance(tabs, list):
+            self._browser_tabs = tabs
+        active_tab_id = payload.get("active_tab_id")
+        if isinstance(active_tab_id, str) and active_tab_id:
+            self._current_browser_tab_id = active_tab_id
+            # Read the generation from the event payload (sent by Rust)
+            active_generation = payload.get("active_generation")
+            if isinstance(active_generation, int) and active_generation > 0:
+                # Sync the registry with the generation from Rust
+                async with self._active_tab_lock:
+                    self._active_tab_generation = active_generation
+                    # Find the tab in our tracked tabs to get target_id
+                    target_id = None
+                    for tab in self._browser_tabs:
+                        if tab.get("tab_id") == active_tab_id or tab.get("id") == active_tab_id:
+                            target_id = tab.get("tab_id") or tab.get("id")
+                            break
+                    if target_id:
+                        # Update or create registry entry with the authoritative generation
+                        existing = self._active_tab_registry.get(active_tab_id)
+                        if existing:
+                            _, session_id, _ = existing
+                            self._active_tab_registry[active_tab_id] = (target_id, session_id, active_generation)
+                        else:
+                            self._active_tab_registry[active_tab_id] = (target_id, "", active_generation)
+                        logger.debug(
+                            "Active tab registry synced from event: tab_id=%s target_id=%s generation=%d",
+                            active_tab_id,
+                            target_id,
+                            active_generation,
+                        )
+            else:
+                # Fallback: synchronize without generation (legacy)
+                await self._sync_active_tab_registry(active_tab_id)
+
+    # =========================================================================
+    # Authoritative Active-Tab Registry
+    # =========================================================================
+    #
+    # This registry is the single source of truth for mapping the active tab
+    # to its CDP target_id and session_id. All browser commands MUST resolve
+    # their target through get_active_session().
+    #
+    # The registry uses a generation token to prevent stale sessions from being
+    # used during concurrent tab switches.
+    # =========================================================================
+
+    async def _sync_active_tab_registry(self, active_tab_id: str) -> None:
+        """Synchronize the authoritative registry with the active tab from frontend.
+
+        This is called when the frontend emits a browser:tabs-updated event with
+        a new active_tab_id. It updates the registry atomically with a new generation.
+        """
+        async with self._active_tab_lock:
+            # Find the tab in our tracked tabs to get target_id
+            target_id = None
+            for tab in self._browser_tabs:
+                if tab.get("tab_id") == active_tab_id or tab.get("id") == active_tab_id:
+                    target_id = tab.get("tab_id") or tab.get("id")
+                    break
+
+            if target_id:
+                # We have the target_id, but need the session_id from Rust.
+                # The session_id will be populated when Rust sends the session
+                # attachment event, or we can request it. For now, store what we have.
+                # The session_id will be resolved via get_active_session() which
+                # queries the Rust side if needed.
+                self._active_tab_generation += 1
+                gen = self._active_tab_generation
+                # Store with placeholder session_id; will be resolved on first use
+                self._active_tab_registry[active_tab_id] = (target_id, "", gen)
+                logger.debug(
+                    "Active tab registry synced: tab_id=%s target_id=%s generation=%d",
+                    active_tab_id,
+                    target_id,
+                    gen,
+                )
+
+    async def register_tab(self, tab_id: str, target_id: str, session_id: str = "") -> None:
+        """Register a new tab in the authoritative registry."""
+        async with self._active_tab_lock:
+            self._active_tab_generation += 1
+            gen = self._active_tab_generation
+            self._active_tab_registry[tab_id] = (target_id, session_id, gen)
+            logger.debug(
+                "Tab registered: tab_id=%s target_id=%s session_id=%s generation=%d",
+                tab_id,
+                target_id,
+                session_id or "(pending)",
+                gen,
+            )
+
+    async def attach_session(self, tab_id: str, session_id: str) -> None:
+        """Attach a CDP session to a registered tab."""
+        async with self._active_tab_lock:
+            if tab_id in self._active_tab_registry:
+                target_id, _, gen = self._active_tab_registry[tab_id]
+                self._active_tab_registry[tab_id] = (target_id, session_id, gen)
+                logger.debug(
+                    "Session attached: tab_id=%s session_id=%s generation=%d",
+                    tab_id,
+                    session_id,
+                    gen,
+                )
+
+    async def set_active_tab(self, tab_id: str) -> int:
+        """Set the active tab and return the new generation token.
+
+        Returns the generation token that callers must validate before
+        dispatching commands to ensure the tab hasn't changed.
+        """
+        async with self._active_tab_lock:
+            if tab_id not in self._active_tab_registry:
+                # Tab not registered yet; it will be synced from frontend
+                logger.warning("set_active_tab called for unregistered tab: %s", tab_id)
+            self._current_browser_tab_id = tab_id
+            self._active_tab_generation += 1
+            gen = self._active_tab_generation
+            logger.debug("Active tab set: tab_id=%s generation=%d", tab_id, gen)
+            return gen
+
+    async def get_active_session(self) -> tuple[str, str, int] | None:
+        """Get the active session (target_id, session_id, generation).
+
+        This is the SINGLE CENTRAL FUNCTION that all browser commands MUST use
+        to resolve their CDP target. Never accept a stale session from a previous
+        tab as an implicit fallback.
+
+        Returns (target_id, session_id, generation) or None if no active tab.
+        """
+        async with self._active_tab_lock:
+            active_tab_id = self._current_browser_tab_id
+            if not active_tab_id:
+                return None
+            entry = self._active_tab_registry.get(active_tab_id)
+            if not entry:
+                return None
+            target_id, session_id, gen = entry
+            return (target_id, session_id, gen)
+
+    async def remove_tab(self, tab_id: str) -> None:
+        """Remove a tab from the registry."""
+        async with self._active_tab_lock:
+            if tab_id in self._active_tab_registry:
+                del self._active_tab_registry[tab_id]
+                logger.debug("Tab removed: tab_id=%s", tab_id)
+            if self._current_browser_tab_id == tab_id:
+                self._current_browser_tab_id = None
+                # Fallback to first available tab
+                if self._active_tab_registry:
+                    first_tab = next(iter(self._active_tab_registry))
+                    self._current_browser_tab_id = first_tab
+
+    async def recover_session(self, tab_id: str, session_id: str) -> bool:
+        """Recover or reattach a disconnected session for a tab.
+
+        Returns True if recovery succeeded.
+        """
+        async with self._active_tab_lock:
+            if tab_id in self._active_tab_registry:
+                target_id, _, gen = self._active_tab_registry[tab_id]
+                self._active_tab_registry[tab_id] = (target_id, session_id, gen)
+                logger.debug("Session recovered: tab_id=%s session_id=%s", tab_id, session_id)
+                return True
+            return False
+
+    async def handle_target_destruction(self, target_id: str) -> None:
+        """Handle CDP target destruction - remove any tabs pointing to this target."""
+        async with self._active_tab_lock:
+            tabs_to_remove = [
+                tab_id
+                for tab_id, (tid, _, _) in self._active_tab_registry.items()
+                if tid == target_id
+            ]
+            for tab_id in tabs_to_remove:
+                del self._active_tab_registry[tab_id]
+                logger.debug("Tab removed due to target destruction: tab_id=%s target_id=%s", tab_id, target_id)
+            if self._current_browser_tab_id in tabs_to_remove:
+                self._current_browser_tab_id = None
+                if self._active_tab_registry:
+                    self._current_browser_tab_id = next(iter(self._active_tab_registry))
+
+    async def handle_navigation_popup(self, opener_tab_id: str, new_target_id: str, new_session_id: str) -> str:
+        """Handle a new tab/popup created by navigation (target=_blank, window.open).
+
+        Creates a new tab entry, associates it with the new target, and registers it
+        without corrupting the existing registry. Preserves the current active tab
+        unless the product behavior explicitly activates the new tab.
+
+        Returns the new tab_id.
+        """
+        async with self._active_tab_lock:
+            self._active_tab_generation += 1
+            gen = self._active_tab_generation
+            new_tab_id = f"{opener_tab_id}-popup-{gen}"
+            self._active_tab_registry[new_tab_id] = (new_target_id, new_session_id, gen)
+            logger.debug(
+                "Popup tab registered: tab_id=%s target_id=%s opener=%s generation=%d",
+                new_tab_id,
+                new_target_id,
+                opener_tab_id,
+                gen,
+            )
+            return new_tab_id
+
+    def _get_current_browser_tab_id(self) -> str | None:
+        """Get the currently active browser tab ID."""
+        return self._current_browser_tab_id
 
     def _reset_plan_before_turn(self, agent: Agent) -> None:
         plan_tool = agent.session.tool_registry.get("plan") if agent.session else None

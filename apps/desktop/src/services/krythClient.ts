@@ -6,6 +6,7 @@
  */
 
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { markStartupMilestone } from "./startupTrace";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { normalizeProjectPath } from "../lib/utils";
 import type {
@@ -459,12 +460,13 @@ class KrythBridgeClientImpl {
       if (!cwd) {
         cwd = await this.resolveDefaultWorkspace();
       }
-      let status = await invoke<KrythBridgeStatus>("get_bridge_status");
+      const status = await invoke<KrythBridgeStatus>("get_bridge_status");
       if (!status.running) {
-        await invoke("start_bridge", { cwd });
-        status = await invoke<KrythBridgeStatus>("get_bridge_status");
-      }
-      if (status.discovery?.port) {
+        const started = await invoke<KrythBridgeStatus["discovery"]>("start_bridge", { cwd });
+        if (started?.port) {
+          this.port = started.port;
+        }
+      } else if (status.discovery?.port) {
         this.port = status.discovery.port;
       }
       const channel = new Channel<Record<string, unknown>>();
@@ -479,13 +481,19 @@ class KrythBridgeClientImpl {
         }
       };
       await invoke("bridge_connect", { events: channel });
+      markStartupMilestone("ws_connected");
       this.nativeConnected = true;
       await this.initialize();
+      markStartupMilestone("session_ready");
       return;
     }
 
-    const port = options?.port ?? this.port;
-    const token = options?.token ?? this.token;
+    const searchParams =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const queryPort = searchParams ? Number(searchParams.get("port") || 0) : 0;
+    const queryToken = searchParams ? (searchParams.get("token") || "").trim() : "";
+    const port = options?.port || this.port || (Number.isFinite(queryPort) ? queryPort : 0);
+    const token = options?.token || this.token || queryToken;
     if (!port || !token) {
       throw new Error("KRYTH bridge port and token are required outside Tauri.");
     }
@@ -533,7 +541,10 @@ class KrythBridgeClientImpl {
   }
 
   async restartNativeBridge(cwd?: string): Promise<void> {
-    if (!isTauriEnvironment()) return;
+    if (!isTauriEnvironment()) {
+      await this.connect({ cwd });
+      return;
+    }
     let target = (cwd ?? "").trim();
     if (!target) {
       target = await this.resolveDefaultWorkspace();
@@ -620,7 +631,12 @@ class KrythBridgeClientImpl {
 
   /** Lazily create (or reuse) the single shared browser and return its CDP endpoint. */
   async browserEnsureReady() {
-    return invoke<{ browser_id: string; cdp_ws_url: string }>("browser_ensure_ready");
+    return invoke<{
+      browser_id: string;
+      cdp_ws_url: string;
+      active_tab_id?: string | null;
+      active_generation?: number;
+    }>("browser_ensure_ready");
   }
 
   /** Real `webSocketDebuggerUrl` of the shared Edge, or null if not started. */
@@ -628,7 +644,7 @@ class KrythBridgeClientImpl {
     return invoke<string | null>("browser_get_cdp_endpoint", { browserId });
   }
 
-  async browserNavigate(params: { browserId: string; tabId?: string | null; url: string }) {
+  async browserNavigate(params: { browserId: string; tabId?: string | null; url: string; _generation?: number }) {
     return invoke<{ ok: boolean; url?: string; title?: string; tabId?: string }>(
       "browser_navigate",
       { params },
@@ -669,32 +685,32 @@ class KrythBridgeClientImpl {
     return invoke<{ ok: boolean }>("browser_switch_tab", { browserId, tabId });
   }
 
-  async browserBack(browserId: string, tabId?: string | null) {
+  async browserBack(browserId: string, tabId?: string | null, _generation?: number) {
     return invoke<{ ok: boolean; status?: string; action?: string; message?: string; tab_id?: string; error?: string }>(
       "browser_back",
-      { browserId, tabId: tabId ?? null },
+      { browserId, tabId: tabId ?? null, _generation },
     );
   }
 
-  async browserForward(browserId: string, tabId?: string | null) {
+  async browserForward(browserId: string, tabId?: string | null, _generation?: number) {
     return invoke<{ ok: boolean; status?: string; action?: string; message?: string; tab_id?: string; error?: string }>(
       "browser_forward",
-      { browserId, tabId: tabId ?? null },
+      { browserId, tabId: tabId ?? null, _generation },
     );
   }
 
-  async browserReload(browserId: string, tabId?: string | null) {
-    return invoke<{ ok: boolean }>("browser_reload", { browserId, tabId: tabId ?? null });
+  async browserReload(browserId: string, tabId?: string | null, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_reload", { browserId, tabId: tabId ?? null, _generation });
   }
 
-  async browserStop(browserId: string, tabId?: string | null) {
-    return invoke<{ ok: boolean }>("browser_stop", { browserId, tabId: tabId ?? null });
+  async browserStop(browserId: string, tabId?: string | null, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_stop", { browserId, tabId: tabId ?? null, _generation });
   }
 
-  async browserEvaluate(browserId: string, tabId: string | null, script: string) {
+  async browserEvaluate(browserId: string, tabId: string | null, script: string, _generation?: number) {
     return invoke<{ ok: boolean; result?: string; text?: string; tab_id?: string; error?: string }>(
       "browser_evaluate",
-      { browserId, tabId: tabId ?? null, script },
+      { browserId, tabId: tabId ?? null, script, _generation },
     );
   }
 
@@ -703,6 +719,7 @@ class KrythBridgeClientImpl {
     tabId?: string | null,
     expectedWidth?: number | null,
     expectedHeight?: number | null,
+    _generation?: number,
   ) {
     return invoke<{
       ok: boolean;
@@ -726,101 +743,635 @@ class KrythBridgeClientImpl {
       tabId: tabId ?? null,
       expectedWidth: expectedWidth ?? null,
       expectedHeight: expectedHeight ?? null,
+      _generation,
     });
   }
 
-  async browserClick(browserId: string, tabId: string | null, selector: string) {
-    return invoke<{ ok: boolean }>("browser_click", { browserId, tabId: tabId ?? null, selector });
+  async browserClick(browserId: string, tabId: string | null, selector: string, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_click", { browserId, tabId: tabId ?? null, selector, _generation });
   }
 
-  async browserType(browserId: string, tabId: string | null, selector: string, text: string, clear?: boolean) {
+  async browserType(
+    browserId: string,
+    tabId: string | null,
+    selector: string,
+    text: string,
+    clear?: boolean,
+    _generation?: number,
+  ) {
     return invoke<Record<string, unknown> & { ok: boolean; error?: string; code?: string; value?: string; verified?: boolean }>(
       "browser_type",
-      { browserId, tabId: tabId ?? null, selector, text, clear: clear ?? null },
+      { browserId, tabId: tabId ?? null, selector, text, clear: clear ?? null, _generation },
     );
   }
 
-  async browserScroll(browserId: string, tabId: string | null, direction: string, amount: number) {
-    return invoke<{ ok: boolean }>("browser_scroll", { browserId, tabId: tabId ?? null, direction, amount });
+  async browserScroll(browserId: string, tabId: string | null, direction: string, amount: number, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_scroll", { browserId, tabId: tabId ?? null, direction, amount, _generation });
   }
 
-  async browserGetContent(browserId: string, tabId?: string | null) {
-    return invoke<{ ok: boolean; content?: string }>("browser_get_content", { browserId, tabId: tabId ?? null });
+  async browserGetContent(browserId: string, tabId?: string | null, _generation?: number) {
+    return invoke<{ ok: boolean; content?: string }>("browser_get_content", { browserId, tabId: tabId ?? null, _generation });
   }
 
-  async browserHover(browserId: string, tabId: string | null, selector: string) {
-    return invoke<{ ok: boolean }>("browser_hover", { browserId, tabId: tabId ?? null, selector });
+  async browserHover(browserId: string, tabId: string | null, selector: string, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_hover", { browserId, tabId: tabId ?? null, selector, _generation });
   }
 
-  async browserDoubleClick(browserId: string, tabId: string | null, selector: string) {
-    return invoke<{ ok: boolean }>("browser_double_click", { browserId, tabId: tabId ?? null, selector });
+  async browserDoubleClick(browserId: string, tabId: string | null, selector: string, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_double_click", { browserId, tabId: tabId ?? null, selector, _generation });
   }
 
-  async browserPress(browserId: string, tabId: string | null, key: string, selector?: string | null) {
-    return invoke<{ ok: boolean }>("browser_press", { browserId, tabId: tabId ?? null, key, selector: selector ?? null });
+  async browserPress(browserId: string, tabId: string | null, key: string, selector?: string | null, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_press", { browserId, tabId: tabId ?? null, key, selector: selector ?? null, _generation });
   }
 
-  async browserWait(browserId: string, tabId: string | null, ms?: number) {
-    return invoke<{ ok: boolean; waited_ms?: number }>("browser_wait", { browserId, tabId: tabId ?? null, ms: ms ?? null });
+  async browserWait(browserId: string, tabId: string | null, ms?: number, _generation?: number) {
+    return invoke<{ ok: boolean; waited_ms?: number }>("browser_wait", { browserId, tabId: tabId ?? null, ms: ms ?? null, _generation });
   }
 
-  async browserWaitFor(browserId: string, tabId: string | null, text?: string | null, selector?: string | null, urlContains?: string | null, timeoutMs?: number | null) {
+  async browserWaitFor(
+    browserId: string,
+    tabId: string | null,
+    text?: string | null,
+    selector?: string | null,
+    urlContains?: string | null,
+    timeoutMs?: number | null,
+    _generation?: number,
+  ) {
     return invoke<{ ok: boolean; matched?: boolean; url?: string; status?: string; code?: string; error?: string; reason?: string; tab_id?: string; timeout_ms?: number }>(
       "browser_wait_for",
-      { browserId, tabId: tabId ?? null, text: text ?? null, selector: selector ?? null, urlContains: urlContains ?? null, timeoutMs: timeoutMs ?? null },
+      { browserId, tabId: tabId ?? null, text: text ?? null, selector: selector ?? null, urlContains: urlContains ?? null, timeoutMs: timeoutMs ?? null, _generation },
     );
   }
 
-  async browserSelectOption(browserId: string, tabId: string | null, selector: string, value: string) {
+  async browserSelectOption(browserId: string, tabId: string | null, selector: string, value: string, _generation?: number) {
     return invoke<Record<string, unknown> & { ok: boolean; error?: string; code?: string; value?: string; label?: string; verified?: boolean }>(
       "browser_select_option",
-      { browserId, tabId: tabId ?? null, selector, value },
+      { browserId, tabId: tabId ?? null, selector, value, _generation },
     );
   }
 
-  async browserFocus(browserId: string, tabId: string | null, selector: string) {
-    return invoke<{ ok: boolean }>("browser_focus", { browserId, tabId: tabId ?? null, selector });
+  async browserFocus(browserId: string, tabId: string | null, selector: string, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_focus", { browserId, tabId: tabId ?? null, selector, _generation });
   }
 
-  async browserGetElements(browserId: string, tabId?: string | null) {
-    return invoke<{ ok: boolean; elements?: unknown }>("browser_get_elements", { browserId, tabId: tabId ?? null });
+  async browserGetElements(browserId: string, tabId?: string | null, waitForSelector?: string | null, includeShadowDom?: boolean, _generation?: number) {
+    return invoke<{ ok: boolean; elements?: unknown }>("browser_get_elements", { browserId, tabId: tabId ?? null, wait_for_selector: waitForSelector, include_shadow_dom: includeShadowDom, _generation });
   }
 
-  async browserGetAccessibilityTree(browserId: string, tabId?: string | null) {
-    return invoke<{ ok: boolean; nodes?: unknown }>("browser_get_accessibility_tree", { browserId, tabId: tabId ?? null });
+  async browserGetAccessibilityTree(browserId: string, tabId?: string | null, _generation?: number) {
+    return invoke<{ ok: boolean; nodes?: unknown }>("browser_get_accessibility_tree", { browserId, tabId: tabId ?? null, _generation });
   }
 
-  async browserGetComputedStyles(browserId: string, tabId: string | null, script?: string | null, selector?: string | null) {
+  async browserGetComputedStyles(browserId: string, tabId: string | null, script?: string | null, selector?: string | null, _generation?: number) {
     return invoke<{ ok: boolean; text?: string; selector?: string | null; code?: string; error?: string; computed?: unknown }>(
       "browser_get_computed_styles",
-      { browserId, tabId: tabId ?? null, script: script ?? null, selector: selector ?? null },
+      { browserId, tabId: tabId ?? null, script: script ?? null, selector: selector ?? null, _generation },
     );
   }
 
-  async browserElementScreenshot(browserId: string, tabId: string | null, selector: string) {
-    return invoke<{ ok: boolean; screenshot?: string }>("browser_element_screenshot", { browserId, tabId: tabId ?? null, selector });
+  async browserElementScreenshot(browserId: string, tabId: string | null, selector: string, _generation?: number) {
+    return invoke<{ ok: boolean; screenshot?: string }>("browser_element_screenshot", { browserId, tabId: tabId ?? null, selector, _generation });
   }
 
-  async browserVerify(browserId: string, tabId: string | null, text?: string | null, selector?: string | null, urlContains?: string | null) {
-    return invoke<{ ok: boolean; verified?: boolean; url?: string }>("browser_verify", { browserId, tabId: tabId ?? null, text: text ?? null, selector: selector ?? null, urlContains: urlContains ?? null });
+  async browserVerify(browserId: string, tabId: string | null, text?: string | null, selector?: string | null, urlContains?: string | null, _generation?: number) {
+    return invoke<{ ok: boolean; verified?: boolean; url?: string }>("browser_verify", { browserId, tabId: tabId ?? null, text: text ?? null, selector: selector ?? null, urlContains: urlContains ?? null, _generation });
   }
 
-  async browserResizeViewport(browserId: string, tabId: string | null, width: number, height: number) {
-    return invoke<{ ok: boolean }>("browser_resize_viewport", { browserId, tabId: tabId ?? null, width, height });
+  async browserResizeViewport(browserId: string, tabId: string | null, width: number, height: number, _generation?: number) {
+    return invoke<{ ok: boolean }>("browser_resize_viewport", { browserId, tabId: tabId ?? null, width, height, _generation });
   }
 
-  async browserUploadFileNative(browserId: string, tabId: string | null, selector: string, path: string) {
-    return invoke<{ ok: boolean; error?: string }>("browser_upload_file_native", { browserId, tabId: tabId ?? null, selector, path });
+  async browserUploadFileNative(browserId: string, tabId: string | null, selector: string, path: string, _generation?: number) {
+    return invoke<{ ok: boolean; error?: string }>("browser_upload_file_native", { browserId, tabId: tabId ?? null, selector, path, _generation });
   }
 
   /** Activate the native Ask KRYTH DOM picker in the active WebView2 tab. Resolves with the selection envelope or null on cancel. */
-  async browserPickerStart(browserId: string, tabId: string | null) {
-    return invoke<unknown>("browser_picker_start", { browserId, tabId: tabId ?? null });
+  async browserPickerStart(browserId: string, tabId: string | null, _generation?: number) {
+    return invoke<unknown>("browser_picker_start", { browserId, tabId: tabId ?? null, _generation });
   }
 
   /** Deactivate the native Ask KRYTH DOM picker and clean up its overlay. */
-  async browserPickerCancel(browserId: string, tabId: string | null) {
-    return invoke<boolean>("browser_picker_cancel", { browserId, tabId: tabId ?? null });
+  async browserPickerCancel(browserId: string, tabId: string | null, _generation?: number) {
+    return invoke<boolean>("browser_picker_cancel", { browserId, tabId: tabId ?? null, _generation });
+  }
+
+  /** Switch interaction ownership between "agent" and "user" (Ask KRYTH picker). */
+  async browserSetInteractionOwner(browserId: string, tabId: string | null, owner: "agent" | "user") {
+    return invoke<{ ok: boolean; owner: string }>("browser_set_interaction_owner", {
+      browserId,
+      tabId: tabId ?? null,
+      owner,
+    });
+  }
+
+  /** Structured, compact DOM snapshot via window.__krythElements (Shadow DOM + same-origin iframes). */
+  async browserSnapshotStructured(browserId: string, tabId?: string | null, _generation?: number) {
+    return invoke<{
+      ok: boolean;
+      tab_id?: string;
+      url?: string;
+      title?: string;
+      state_id?: string;
+      generation?: number;
+      viewport?: { width: number; height: number; dpr: number; scroll_x: number; scroll_y: number };
+      elements?: Array<{
+        id: string;
+        ref: string;
+        tag: string;
+        role: string;
+        label: string;
+        x_norm: number;
+        y_norm: number;
+        frame_index: number;
+      }>;
+      frames?: Array<{
+        index: number;
+        src: string;
+        same_origin: boolean;
+        needs_vision: boolean;
+      }>;
+      error?: string;
+    }>("browser_snapshot_structured", { browserId, tabId: tabId ?? null, _generation });
+  }
+
+  /** Move the blue SVG virtual cursor and dispatch CDP mouseMoved. */
+  async browserMouseMove(
+    browserId: string,
+    tabId: string | null,
+    x: number,
+    y: number,
+    normalized = true,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; px?: number; py?: number; error?: string }>("browser_mouse_move", {
+      browserId,
+      tabId: tabId ?? null,
+      x,
+      y,
+      normalized,
+      _generation,
+    });
+  }
+
+  /** Move cursor, ripple, and dispatch CDP mousePressed/mouseReleased. */
+  async browserMouseClick(
+    browserId: string,
+    tabId: string | null,
+    x: number,
+    y: number,
+    button = "left",
+    clicks = 1,
+    normalized = true,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; px?: number; py?: number; error?: string }>("browser_mouse_click", {
+      browserId,
+      tabId: tabId ?? null,
+      x,
+      y,
+      button,
+      clicks,
+      normalized,
+      _generation,
+    });
+  }
+
+  /** Dispatch CDP mouseWheel at CSS viewport coordinates. */
+  async browserMouseScroll(
+    browserId: string,
+    tabId: string | null,
+    x: number,
+    y: number,
+    deltaY: number,
+    normalized = true,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; error?: string }>("browser_mouse_scroll", {
+      browserId,
+      tabId: tabId ?? null,
+      x,
+      y,
+      deltaY,
+      normalized,
+      _generation,
+    });
+  }
+
+  /** Drag from (x, y) to (x2, y2) with the blue virtual cursor and CDP mouse events. */
+  async browserMouseDrag(
+    browserId: string,
+    tabId: string | null,
+    x: number,
+    y: number,
+    x2: number,
+    y2: number,
+    steps = 10,
+    normalized = true,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; steps?: number; error?: string }>("browser_mouse_drag", {
+      browserId,
+      tabId: tabId ?? null,
+      x,
+      y,
+      x2,
+      y2,
+      steps,
+      normalized,
+      _generation,
+    });
+  }
+
+  /** Scroll an @eN ref or CSS selector into view and return refreshed coords. */
+  async browserScrollTo(
+    browserId: string,
+    tabId: string | null,
+    selector: string,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      px?: number;
+      py?: number;
+      x_norm?: number;
+      y_norm?: number;
+      tag?: string;
+      code?: string;
+      error?: string;
+    }>("browser_scroll_to", {
+      browserId,
+      tabId: tabId ?? null,
+      selector,
+      _generation,
+    });
+  }
+
+  /** Wait until page resources and DOM mutations have been quiet for idleMs. */
+  async browserWaitNetworkIdle(
+    browserId: string,
+    tabId: string | null,
+    idleMs = 500,
+    timeoutMs = 10_000,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      settled?: boolean;
+      elapsed_ms?: number;
+      ready_state?: string;
+      resource_count?: number;
+      url?: string;
+    }>("browser_wait_network_idle", {
+      browserId,
+      tabId: tabId ?? null,
+      idleMs,
+      timeoutMs,
+      _generation,
+    });
+  }
+
+  /** Probe DOM accessibility (extractor, cross-origin iframes, canvas, DOMSnapshot, AX tree). */
+  async browserProbeDom(
+    browserId: string,
+    tabId: string | null,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      tab_id?: string;
+      url?: string;
+      recommended_mode?: string;
+      reason?: string;
+      dom_elements?: number;
+      cross_origin_iframes?: number;
+      canvas_count?: number;
+      ax_nodes?: number;
+      dom_snapshot_supported?: boolean;
+      dom_snapshot_docs?: number;
+      dom_error?: string | null;
+    }>("browser_probe_dom", {
+      browserId,
+      tabId: tabId ?? null,
+      _generation,
+    });
+  }
+
+  /** Insert text via CDP Input.insertText into the currently focused element. */
+  async browserTypeText(
+    browserId: string,
+    tabId: string | null,
+    text: string,
+    submit = false,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; submitted?: boolean; error?: string }>("browser_type_text", {
+      browserId,
+      tabId: tabId ?? null,
+      text,
+      submit,
+      _generation,
+    });
+  }
+
+  /** Press a keyboard key via CDP Input.dispatchKeyEvent. */
+  async browserPressKey(
+    browserId: string,
+    tabId: string | null,
+    key: string,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; key?: string; error?: string }>("browser_press_key", {
+      browserId,
+      tabId: tabId ?? null,
+      key,
+      _generation,
+    });
+  }
+
+  /** Click a live @eN reference validated against window.__krythElements. */
+  async browserClickRef(
+    browserId: string,
+    tabId: string | null,
+    refId: string,
+    expectedGen?: number | null,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      ref_id?: string;
+      tag?: string;
+      label?: string;
+      code?: string;
+      error?: string;
+      px?: number;
+      py?: number;
+      generation?: number;
+    }>("browser_click_ref", {
+      browserId,
+      tabId: tabId ?? null,
+      refId,
+      expectedGen: expectedGen ?? null,
+      _generation,
+    });
+  }
+
+  /** Hover a live @eN reference with blue virtual cursor movement. */
+  async browserHoverRef(
+    browserId: string,
+    tabId: string | null,
+    refId: string,
+    expectedGen?: number | null,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; ref_id?: string; code?: string; error?: string; px?: number; py?: number; generation?: number }>(
+      "browser_hover_ref",
+      { browserId, tabId: tabId ?? null, refId, expectedGen: expectedGen ?? null, _generation },
+    );
+  }
+
+  /** Double-click a live @eN reference with blue virtual cursor ripple. */
+  async browserDoubleClickRef(
+    browserId: string,
+    tabId: string | null,
+    refId: string,
+    expectedGen?: number | null,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; ref_id?: string; code?: string; error?: string; px?: number; py?: number; generation?: number }>(
+      "browser_double_click_ref",
+      { browserId, tabId: tabId ?? null, refId, expectedGen: expectedGen ?? null, _generation },
+    );
+  }
+
+  /** Accept or dismiss a blocking JS alert/confirm/prompt dialog. */
+  async browserHandleDialog(
+    browserId: string,
+    tabId: string | null,
+    accept: boolean,
+    promptText?: string | null,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; accept?: boolean; code?: string; error?: string }>(
+      "browser_handle_dialog",
+      { browserId, tabId: tabId ?? null, accept, promptText: promptText ?? null, _generation },
+    );
+  }
+
+  /** Return compact interactive Accessibility nodes (supports closed Shadow DOM). */
+  async browserGetAxElements(
+    browserId: string,
+    tabId: string | null,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      count?: number;
+      elements?: Array<{ backend_node_id: number; role: string; name: string }>;
+    }>("browser_get_ax_elements", { browserId, tabId: tabId ?? null, _generation });
+  }
+
+  /** Click an AX / closed-Shadow-DOM node directly via backendDOMNodeId. */
+  async browserClickAxNode(
+    browserId: string,
+    tabId: string | null,
+    backendNodeId: number,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; backend_node_id?: number; px?: number; py?: number; code?: string; error?: string }>(
+      "browser_click_ax_node",
+      { browserId, tabId: tabId ?? null, backendNodeId, _generation },
+    );
+  }
+
+  /** List all frames (main, same-origin, cross-origin) via CDP Page.getFrameTree. */
+  async browserListFrames(
+    browserId: string,
+    tabId: string | null,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      count?: number;
+      cross_origin_count?: number;
+      frames?: Array<{
+        frame_id: string;
+        parent_id: string | null;
+        url: string;
+        origin: string;
+        is_main: boolean;
+        is_cross_origin: boolean;
+        depth: number;
+      }>;
+    }>("browser_list_frames", { browserId, tabId: tabId ?? null, _generation });
+  }
+
+  /** Extract interactive DOM elements inside a cross-origin iframe via an isolated world. */
+  async browserExtractFrameElements(
+    browserId: string,
+    tabId: string | null,
+    frameId: string,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      frame_id?: string;
+      needs_vision?: boolean;
+      count?: number;
+      elements?: Array<{
+        id: string;
+        tag: string;
+        role: string;
+        label: string;
+        x_norm: number;
+        y_norm: number;
+        frame_id: string;
+      }>;
+      error?: string;
+    }>("browser_extract_frame_elements", { browserId, tabId: tabId ?? null, frameId, _generation });
+  }
+
+  /** Click an @eN reference inside a cross-origin iframe at offset viewport coordinates. */
+  async browserClickFrameRef(
+    browserId: string,
+    tabId: string | null,
+    frameId: string,
+    refId: string,
+    expectedGen?: number | null,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      frame_id?: string;
+      ref_id?: string;
+      px?: number;
+      py?: number;
+      code?: string;
+      error?: string;
+    }>("browser_click_frame_ref", {
+      browserId,
+      tabId: tabId ?? null,
+      frameId,
+      refId,
+      expectedGen: expectedGen ?? null,
+      _generation,
+    });
+  }
+
+  /** Get all cookies for the current page (or all if urls empty). */
+  async browserGetCookies(
+    browserId: string,
+    tabId: string | null,
+    urls?: string[],
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; cookies?: unknown }>(
+      "browser_get_cookies",
+      { browserId, tabId: tabId ?? null, urls: urls ?? null, _generation },
+    );
+  }
+
+  /** Set cookies for the current page. */
+  async browserSetCookies(
+    browserId: string,
+    tabId: string | null,
+    cookies: unknown[],
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean }>(
+      "browser_set_cookies",
+      { browserId, tabId: tabId ?? null, cookies, _generation },
+    );
+  }
+
+  /** Delete specific cookies. */
+  async browserDeleteCookies(
+    browserId: string,
+    tabId: string | null,
+    name: string,
+    url: string,
+    domain?: string,
+    path?: string,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean }>(
+      "browser_delete_cookies",
+      { browserId, tabId: tabId ?? null, name, url, domain: domain ?? null, path: path ?? null, _generation },
+    );
+  }
+
+  /** Get all DOM storage (localStorage/sessionStorage) items for an origin. */
+  async browserGetStorage(
+    browserId: string,
+    tabId: string | null,
+    origin?: string,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean; items?: unknown }>(
+      "browser_get_storage",
+      { browserId, tabId: tabId ?? null, origin: origin ?? null, _generation },
+    );
+  }
+
+  /** Set a DOM storage item (localStorage or sessionStorage). */
+  async browserSetStorage(
+    browserId: string,
+    tabId: string | null,
+    origin: string,
+    key: string,
+    value: string,
+    isSession = false,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean }>(
+      "browser_set_storage",
+      { browserId, tabId: tabId ?? null, origin, key, value, isSession, _generation },
+    );
+  }
+
+  /** Remove a DOM storage item. */
+  async browserRemoveStorage(
+    browserId: string,
+    tabId: string | null,
+    origin: string,
+    key: string,
+    isSession = false,
+    _generation?: number,
+  ) {
+    return invoke<{ ok: boolean }>(
+      "browser_remove_storage",
+      { browserId, tabId: tabId ?? null, origin, key, isSession, _generation },
+    );
+  }
+
+  /** Capture JPEG (quality 75, max width 1280) with optional temporary Set-of-Mark badges. */
+  async browserScreenshotSom(
+    browserId: string,
+    tabId?: string | null,
+    withSom = true,
+    _generation?: number,
+  ) {
+    return invoke<{
+      ok: boolean;
+      tab_id?: string;
+      format?: string;
+      quality?: number;
+      screenshot?: string;
+      with_som?: boolean;
+      som_warning?: string | null;
+      mapping?: Record<string, string>;
+      viewport?: { width: number; height: number; scale: number };
+      generation?: number;
+      state_id?: string;
+      url?: string;
+      title?: string;
+      error?: string;
+    }>("browser_screenshot_som", {
+      browserId,
+      tabId: tabId ?? null,
+      withSom,
+      _generation,
+    });
   }
 
   /**

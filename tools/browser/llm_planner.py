@@ -109,10 +109,18 @@ def validate_plan_action(raw: dict[str, Any], observation: dict[str, Any] | None
     verification = str(raw.get("verification") or raw.get("verify") or "").strip()
 
     # Inject target_id into params when present and not already there.
+    # webview_tool expects `selector` (while some planners/executors use `ref` / `target_id`).
     if target_id is not None:
         params = dict(params)
         params.setdefault("target_id", target_id)
         params.setdefault("ref", target_id)
+        params.setdefault("selector", target_id)
+    elif params.get("ref") and not params.get("selector"):
+        params = dict(params)
+        params["selector"] = str(params["ref"]).strip()
+    elif action in {"click", "fill", "type", "select_option", "upload_file"} and target and not params.get("selector"):
+        params = dict(params)
+        params["selector"] = target
 
     return BrowserPlanAction(
         step_id=step_id,
@@ -239,6 +247,7 @@ class LLMBrowserPlanner:
             "grounded in the observation. If the goal is complete, output {\"done\": true}. "
             "If the target is ambiguous or missing, output {\"clarify\": \"...\"}. "
             "Allowed actions: " + ", ".join(sorted(ALLOWED_ACTIONS)) + ". "
+            "Responsive/collapsed UI: in narrow viewports, search bars and other inputs may be collapsed behind an icon (for example a magnifying glass). If a fill target is not visible, do NOT keep retrying fill on it - first click the toggle/search icon to expand it, or scroll it into view, then fill. After submitting a search or navigating, always verify the URL changed before assuming the action succeeded; when appropriate, prefer navigating directly to a search URL (e.g. https://www.youtube.com/results?search_query=...) instead of typing into a collapsed search box. "
             "Schema: {\"step_id\": str, \"action\": str, \"target\": str, "
             "\"target_id\": str|null, \"params\": object, \"expected_result\": str, "
             "\"risk\": \"low|medium|high|critical\", \"consequential\": bool, "

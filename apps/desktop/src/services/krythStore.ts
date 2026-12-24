@@ -12,6 +12,7 @@ import {
 } from "./krythCatalog";
 import { mergeProviderList, PROVIDER_CATALOG } from "./providers.catalog";
 import { loadStartupPreference } from "./onboarding";
+import { markStartupMilestone } from "./startupTrace";
 import {
   krythClient,
   krythNative,
@@ -73,6 +74,17 @@ export interface KrythPlanStep {
   id?: string;
   title: string;
   status: "pending" | "in_progress" | "completed" | "cancelled" | "done" | "skipped" | "failed";
+}
+
+export interface KrythRunSummary {
+  completed: boolean;
+  interrupted: boolean;
+  executionStatus: string | null;
+  interruptionReason: string | null;
+  filesInspected: number;
+  filesModified: number;
+  testsPassed: boolean | null;
+  totalTokens: number | null;
 }
 
 export interface KrythPlanReviewRequest {
@@ -138,6 +150,7 @@ export interface KrythState {
   messages: KrythTimelineMessage[];
   planSteps: KrythPlanStep[];
   changedFiles: Record<string, FileDiffAttachment>;
+  lastRunSummary: KrythRunSummary | null;
   pendingUserInput: UserInputRequestData | null;
   pendingPlanReview: KrythPlanReviewRequest | null;
 
@@ -421,6 +434,7 @@ function refreshSessionsQuietly(): void {
 }
 
 let unsubClient: (() => void) | null = null;
+let connectInFlight: Promise<void> | null = null;
 
 
 export const useKrythStore = create<KrythState>((set, get) => ({
@@ -445,6 +459,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
   messages: [],
   planSteps: [],
   changedFiles: {},
+  lastRunSummary: null,
   pendingUserInput: null,
   pendingPlanReview: null,
 
@@ -486,44 +501,91 @@ export const useKrythStore = create<KrythState>((set, get) => ({
 
 
   connect: async (options) => {
+    if (connectInFlight) return connectInFlight;
     if (!unsubClient) {
       unsubClient = krythClient.subscribe((event) => {
         get().handleBridgeEvent(event);
       });
     }
     set({ connecting: true, connectionError: null });
-    try {
-      let targetCwd = (options?.cwd ?? "").trim();
-      if (!targetCwd) {
-        targetCwd = get().cwd.trim() || (typeof window !== "undefined" ? loadStoredWorkspace() : "");
-      }
-      if (!targetCwd && isTauriEnvironment() && loadStartupPreference() !== "empty") {
-        try {
-          targetCwd = (await krythNative.getDefaultWorkspace()).trim();
-        } catch {
-          targetCwd = "";
+    connectInFlight = (async () => {
+      try {
+        let targetCwd = (options?.cwd ?? "").trim();
+        if (!targetCwd) {
+          targetCwd = get().cwd.trim() || (typeof window !== "undefined" ? loadStoredWorkspace() : "");
         }
-      }
-      if (targetCwd) {
-        set({
-          cwd: targetCwd,
-          workspaceName: workspaceBasename(targetCwd) || get().workspaceName,
-          recentWorkspaces: recordRecentWorkspace(targetCwd),
+        if (!targetCwd && isTauriEnvironment() && loadStartupPreference() !== "empty") {
+          try {
+            targetCwd = (await krythNative.getDefaultWorkspace()).trim();
+          } catch {
+            targetCwd = "";
+          }
+        }
+        if (targetCwd) {
+          set({
+            cwd: targetCwd,
+            workspaceName: workspaceBasename(targetCwd) || get().workspaceName,
+            recentWorkspaces: recordRecentWorkspace(targetCwd),
+          });
+        }
+        await krythClient.connect({ ...options, cwd: targetCwd });
+        set({ connected: true, connecting: false });
+        // Non-blocking staged post-connect hydration:
+        // Stage B (critical for sidebar/model picker): listSessions + providerList
+        // Stage C (deferred 800ms): checkpoints, memories, mcp, skills, full refresh
+        if (isTauriEnvironment()) {
+          void krythClient.registerBrowserHost(true).catch(() => undefined);
+        }
+        void Promise.allSettled([
+          krythClient.listSessions(),
+          krythClient.providerList(),
+        ]).then(([sessionsRes, providersRes]) => {
+          let nextSessions =
+            sessionsRes.status === "fulfilled" && sessionsRes.value.ok
+              ? sessionsRes.value.data?.sessions ?? []
+              : get().sessions;
+          if (sessionsRes.status === "fulfilled" && sessionsRes.value.ok && nextSessions.length === 0) {
+            void krythClient.listSessions(undefined, true).then((allRes) => {
+              if (allRes?.ok && Array.isArray(allRes.data?.sessions) && allRes.data.sessions.length > 0) {
+                set({ sessions: allRes.data.sessions });
+              }
+            }).catch(() => undefined);
+          }
+          let rpcProviders: KrythProviderInfo[] = [];
+          if (providersRes.status === "fulfilled" && providersRes.value.ok) {
+            const data = providersRes.value.data;
+            if (Array.isArray(data?.providers)) rpcProviders = data.providers;
+            else if (Array.isArray(data)) rpcProviders = data as KrythProviderInfo[];
+          }
+          const activeProvider = get().provider.trim().toLowerCase();
+          const providers =
+            rpcProviders.length > 0
+              ? mergeProviderList(
+                  rpcProviders.map((p) => {
+                    const key = String(p.id ?? p.name ?? "").trim().toLowerCase();
+                    return { ...p, active: p.active ?? (Boolean(activeProvider) && key === activeProvider) };
+                  }),
+                )
+              : get().providers;
+          set({ sessions: nextSessions, providers });
+          markStartupMilestone("workspace_data_ready");
         });
+        if (typeof window !== "undefined") {
+          window.setTimeout(() => {
+            void get().refreshCollections().catch(() => undefined);
+          }, 800);
+        }
+      } catch (err) {
+        set({
+          connected: false,
+          connecting: false,
+          connectionError: err instanceof Error ? err.message : String(err),
+        });
+      } finally {
+        connectInFlight = null;
       }
-      await krythClient.connect({ ...options, cwd: targetCwd });
-      set({ connected: true, connecting: false });
-      if (isTauriEnvironment()) {
-        await krythClient.registerBrowserHost(true).catch(() => undefined);
-      }
-      await get().refreshCollections();
-    } catch (err) {
-      set({
-        connected: false,
-        connecting: false,
-        connectionError: err instanceof Error ? err.message : String(err),
-      });
-    }
+    })();
+    return connectInFlight;
   },
 
   restartBridge: async () => {
@@ -609,6 +671,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
           pendingUserInput: snap.pending_user_inputs?.[0] ?? null,
           messages: sessionChanged ? [] : get().messages,
           changedFiles: sessionChanged ? {} : get().changedFiles,
+          lastRunSummary: sessionChanged ? null : get().lastRunSummary,
           pendingPlanReview: sessionChanged ? null : get().pendingPlanReview,
           planSteps: steps.length ? steps : sessionChanged ? [] : get().planSteps,
           // Browser-agent state is session-scoped: stale action history, URL
@@ -662,6 +725,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
       }
 
       case "agent_start": {
+        markStartupMilestone("agent_start");
         set((state) => {
           const msgs = [...state.messages];
           const idx = activeAssistantIndex(msgs);
@@ -673,10 +737,11 @@ export const useKrythStore = create<KrythState>((set, get) => ({
             !active.reasoning &&
             active.toolCalls.length === 0
           ) {
-            return { agentRunning: true };
+            return { agentRunning: true, lastRunSummary: null };
           }
           return {
             agentRunning: true,
+            lastRunSummary: null,
             messages: [
               ...msgs,
               {
@@ -712,18 +777,39 @@ export const useKrythStore = create<KrythState>((set, get) => ({
       case "text_delta": {
         const delta = String(d.content ?? d.delta ?? d.text ?? "");
         if (!delta) break;
+        markStartupMilestone("first_token");
         set((state) => ({
           agentRunning: true,
           messages: updateActiveAssistant(
             state.messages,
-            (msg) => ({ ...msg, text: msg.text + delta, streaming: true }),
+            (msg) => {
+              const needsSeparator =
+                !msg.streaming &&
+                msg.text.length > 0 &&
+                !/\s$/.test(msg.text) &&
+                !/^\s/.test(delta);
+              return {
+                ...msg,
+                text: msg.text + (needsSeparator ? "\n\n" : "") + delta,
+                streaming: true,
+              };
+            },
             true,
           ),
         }));
         break;
       }
 
-      case "text_complete":
+      case "text_complete": {
+        set((state) => ({
+          messages: updateActiveAssistant(state.messages, (msg) => ({
+            ...msg,
+            streaming: false,
+          })),
+        }));
+        break;
+      }
+
       case "turn_complete": {
         set((state) => ({
           agentRunning: false,
@@ -788,6 +874,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
       }
 
       case "tool_call_start": {
+        markStartupMilestone("first_tool", String(d.name ?? ""));
         const tc = d as unknown as ToolCallStartData;
         const item: KrythToolCallItem = {
           callId: tc.call_id,
@@ -806,11 +893,19 @@ export const useKrythStore = create<KrythState>((set, get) => ({
           agentRunning: true,
           messages: updateActiveAssistant(
             state.messages,
-            (msg) => ({
-              ...msg,
-              streaming: true,
-              toolCalls: [...msg.toolCalls, item],
-            }),
+            (msg) => {
+              const existingIdx = msg.toolCalls.findIndex((t) => t.callId === tc.call_id);
+              if (existingIdx >= 0) {
+                const nextCalls = [...msg.toolCalls];
+                nextCalls[existingIdx] = { ...nextCalls[existingIdx], ...item };
+                return { ...msg, streaming: true, toolCalls: nextCalls };
+              }
+              return {
+                ...msg,
+                streaming: true,
+                toolCalls: [...msg.toolCalls, item],
+              };
+            },
             true,
           ),
         }));
@@ -843,7 +938,12 @@ export const useKrythStore = create<KrythState>((set, get) => ({
               error: tc.error || (isBlockedOrFailed && !tc.error ? outputText || "Tool execution failed" : tc.error),
               diff: tc.diff,
               exitCode: tc.exit_code,
-              durationMs: tc.duration_ms ?? null,
+              durationMs:
+                typeof tc.duration_ms === "number"
+                  ? tc.duration_ms
+                  : typeof nextMeta.duration_ms === "number"
+                    ? nextMeta.duration_ms
+                    : null,
               metadata: nextMeta,
             };
             return { ...m, toolCalls: updated };
@@ -882,6 +982,14 @@ export const useKrythStore = create<KrythState>((set, get) => ({
       }
 
       case "agent_end": {
+        markStartupMilestone("agent_done");
+        const rawSummary = (d.summary && typeof d.summary === "object" ? d.summary : {}) as Record<string, unknown>;
+        const rawUsage = (d.usage && typeof d.usage === "object" ? d.usage : {}) as Record<string, unknown>;
+        const execStatus = typeof d.execution_status === "string" ? d.execution_status : null;
+        const interruptionReason =
+          typeof d.interruption_reason === "string" && d.interruption_reason.trim()
+            ? d.interruption_reason.trim()
+            : null;
         set((state) => {
           const msgs = state.messages
             .map((m) => (m.role === "assistant" ? { ...m, streaming: false } : m))
@@ -894,7 +1002,22 @@ export const useKrythStore = create<KrythState>((set, get) => ({
                   m.toolCalls.length === 0
                 ),
             );
-          return { agentRunning: false, messages: msgs };
+          return {
+            agentRunning: false,
+            messages: msgs,
+            lastRunSummary: {
+              completed: rawSummary.completed !== false && !interruptionReason,
+              interrupted: Boolean(rawSummary.interrupted || interruptionReason),
+              executionStatus: execStatus,
+              interruptionReason,
+              filesInspected: Number(rawSummary.files_inspected ?? 0),
+              filesModified: Number(rawSummary.files_modified ?? Object.keys(state.changedFiles).length),
+              testsPassed:
+                typeof rawSummary.tests_passed === "boolean" ? rawSummary.tests_passed : null,
+              totalTokens:
+                typeof rawUsage.total_tokens === "number" ? rawUsage.total_tokens : null,
+            },
+          };
         });
         refreshSessionsQuietly();
         break;
@@ -1060,10 +1183,22 @@ export const useKrythStore = create<KrythState>((set, get) => ({
         // commands instead of forwarding through the Python bridge/Patchright.
         try {
           let browserId = "";
+          let liveActiveTabId: string | null = null;
+          let liveGeneration: number | undefined;
           if (isTauriEnvironment()) {
             try {
               const ready = await krythClient.browserEnsureReady();
               browserId = ready?.browser_id ?? "";
+              liveActiveTabId =
+                typeof ready?.active_tab_id === "string" && ready.active_tab_id
+                  ? ready.active_tab_id
+                  : null;
+              if (typeof ready?.active_generation === "number") {
+                liveGeneration = ready.active_generation;
+              }
+              if (liveActiveTabId) {
+                set({ activeBrowserTabId: liveActiveTabId });
+              }
             } catch {
               browserId = "";
             }
@@ -1072,75 +1207,266 @@ export const useKrythStore = create<KrythState>((set, get) => ({
             throw new Error("Browser not available: could not ensure native browser session.");
           }
 
-          const tabId = typeof params.tab_id === "string" ? params.tab_id : null;
+          const explicitTabId = typeof params.tab_id === "string" && params.tab_id ? params.tab_id : null;
+          const tabId = explicitTabId ?? liveActiveTabId;
+          const generation =
+            typeof params._generation === "number"
+              ? params._generation
+              : explicitTabId
+                ? undefined
+                : liveGeneration;
           let resultObj: Record<string, unknown> = { ok: true };
 
           // Route action to the appropriate native Tauri command.
           switch (action) {
             case "navigate": {
               const navUrl = typeof params.url === "string" ? params.url : url ?? "";
-              const r = await krythClient.browserNavigate({ browserId, tabId, url: navUrl });
+              const r = await krythClient.browserNavigate({ browserId, tabId, url: navUrl, _generation: generation });
               resultObj = { ok: r.ok, url: r.url, title: r.title, tab_id: r.tabId };
               break;
             }
             case "back": {
-              const r = await krythClient.browserBack(browserId, tabId);
+              const r = await krythClient.browserBack(browserId, tabId, generation);
               resultObj = { ...r, ok: r.ok !== false };
               break;
             }
             case "forward": {
-              const r = await krythClient.browserForward(browserId, tabId);
+              const r = await krythClient.browserForward(browserId, tabId, generation);
               resultObj = { ...r, ok: r.ok !== false };
               break;
             }
             case "reload":
             case "refresh": {
-              const r = await krythClient.browserReload(browserId, tabId);
+              const r = await krythClient.browserReload(browserId, tabId, generation);
               resultObj = { ok: r.ok };
               break;
             }
             case "stop": {
-              const r = await krythClient.browserStop(browserId, tabId);
+              const r = await krythClient.browserStop(browserId, tabId, generation);
               resultObj = { ok: r.ok };
               break;
             }
             case "click": {
               const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
-              const r = await krythClient.browserClick(browserId, tabId, sel);
-              resultObj = { ok: r.ok };
+              if (/^@e\d+$/i.test(sel.trim())) {
+                const expectedGen = typeof params.expected_gen === "number" ? params.expected_gen : null;
+                const r = await krythClient.browserClickRef(browserId, tabId, sel.trim(), expectedGen, generation);
+                resultObj = { ...r, ok: r.ok !== false };
+              } else {
+                const r = await krythClient.browserClick(browserId, tabId, sel, generation);
+                resultObj = { ok: r.ok };
+              }
+              break;
+            }
+            case "click_ref": {
+              const refId = typeof params.ref === "string" ? params.ref : (typeof params.selector === "string" ? params.selector : selector ?? "");
+              const expectedGen = typeof params.expected_gen === "number" ? params.expected_gen : null;
+              const r = await krythClient.browserClickRef(browserId, tabId, refId.trim(), expectedGen, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "mouse_move": {
+              const x = typeof params.x === "number" ? params.x : 0;
+              const y = typeof params.y === "number" ? params.y : 0;
+              const normalized = typeof params.normalized === "boolean" ? params.normalized : true;
+              const r = await krythClient.browserMouseMove(browserId, tabId, x, y, normalized, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "mouse_click": {
+              const x = typeof params.x === "number" ? params.x : 0;
+              const y = typeof params.y === "number" ? params.y : 0;
+              const button = typeof params.button === "string" ? params.button : "left";
+              const clicks = typeof params.clicks === "number" ? params.clicks : 1;
+              const normalized = typeof params.normalized === "boolean" ? params.normalized : true;
+              const r = await krythClient.browserMouseClick(browserId, tabId, x, y, button, clicks, normalized, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "mouse_scroll": {
+              const x = typeof params.x === "number" ? params.x : 500;
+              const y = typeof params.y === "number" ? params.y : 500;
+              const deltaY = typeof params.delta_y === "number" ? params.delta_y : (typeof params.amount === "number" ? params.amount : 480);
+              const normalized = typeof params.normalized === "boolean" ? params.normalized : true;
+              const r = await krythClient.browserMouseScroll(browserId, tabId, x, y, deltaY, normalized, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "drag":
+            case "mouse_drag": {
+              const x = typeof params.x === "number" ? params.x : 0;
+              const y = typeof params.y === "number" ? params.y : 0;
+              const x2 = typeof params.x2 === "number" ? params.x2 : x;
+              const y2 = typeof params.y2 === "number" ? params.y2 : y;
+              const steps = typeof params.steps === "number" ? params.steps : 10;
+              const normalized = typeof params.normalized === "boolean" ? params.normalized : true;
+              const r = await krythClient.browserMouseDrag(browserId, tabId, x, y, x2, y2, steps, normalized, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "scroll_to": {
+              const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
+              const r = await krythClient.browserScrollTo(browserId, tabId, sel, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "wait_network_idle": {
+              const idleMs = typeof params.idle_ms === "number" ? params.idle_ms : 500;
+              const timeoutMs = typeof params.timeout_ms === "number" ? params.timeout_ms : 10_000;
+              const r = await krythClient.browserWaitNetworkIdle(browserId, tabId, idleMs, timeoutMs, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "probe_dom": {
+              const r = await krythClient.browserProbeDom(browserId, tabId, generation);
+              resultObj = {
+                ...r,
+                ok: r.ok !== false,
+                text: JSON.stringify(r),
+              };
               break;
             }
             case "hover": {
               const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
-              const r = await krythClient.browserHover(browserId, tabId, sel);
-              resultObj = { ok: r.ok };
+              if (/^@e\d+$/i.test(sel.trim())) {
+                const expectedGen = typeof params.expected_gen === "number" ? params.expected_gen : null;
+                const r = await krythClient.browserHoverRef(browserId, tabId, sel.trim(), expectedGen, generation);
+                resultObj = { ...r, ok: r.ok !== false };
+              } else {
+                const r = await krythClient.browserHover(browserId, tabId, sel, generation);
+                resultObj = { ok: r.ok };
+              }
               break;
             }
             case "double_click":
             case "double-click":
             case "dblclick": {
-              const sel = typeof params.selector === "string" ? params.selector : selector ?? "";
-              const r = await krythClient.browserDoubleClick(browserId, tabId, sel);
-              resultObj = { ok: r.ok };
+              const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
+              if (/^@e\d+$/i.test(sel.trim())) {
+                const expectedGen = typeof params.expected_gen === "number" ? params.expected_gen : null;
+                const r = await krythClient.browserDoubleClickRef(browserId, tabId, sel.trim(), expectedGen, generation);
+                resultObj = { ...r, ok: r.ok !== false };
+              } else {
+                const r = await krythClient.browserDoubleClick(browserId, tabId, sel, generation);
+                resultObj = { ok: r.ok };
+              }
+              break;
+            }
+            case "handle_dialog": {
+              const accept = typeof params.accept === "boolean" ? params.accept : true;
+              const promptText = typeof params.prompt_text === "string" ? params.prompt_text : null;
+              const r = await krythClient.browserHandleDialog(browserId, tabId, accept, promptText, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "get_ax_elements": {
+              const r = await krythClient.browserGetAxElements(browserId, tabId, generation);
+              resultObj = {
+                ...r,
+                ok: r.ok !== false,
+                text: JSON.stringify(r.elements ?? []),
+              };
+              break;
+            }
+            case "click_ax_node": {
+              const backendNodeId = typeof params.backend_node_id === "number" ? params.backend_node_id : 0;
+              const r = await krythClient.browserClickAxNode(browserId, tabId, backendNodeId, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "list_frames": {
+              const r = await krythClient.browserListFrames(browserId, tabId, generation);
+              resultObj = {
+                ...r,
+                ok: r.ok !== false,
+                text: JSON.stringify(r.frames ?? []),
+              };
+              break;
+            }
+            case "extract_frame_elements": {
+              const frameId = typeof params.frame_id === "string" ? params.frame_id : "";
+              const r = await krythClient.browserExtractFrameElements(browserId, tabId, frameId, generation);
+              resultObj = {
+                ...r,
+                ok: r.ok !== false,
+                text: JSON.stringify(r.elements ?? []),
+              };
+              break;
+            }
+            case "click_frame_ref": {
+              const frameId = typeof params.frame_id === "string" ? params.frame_id : "";
+              const refId = typeof params.ref === "string" ? params.ref : (typeof params.selector === "string" ? params.selector : selector ?? "");
+              const expectedGen = typeof params.expected_gen === "number" ? params.expected_gen : null;
+              const r = await krythClient.browserClickFrameRef(browserId, tabId, frameId, refId.trim(), expectedGen, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "get_cookies": {
+              const urls = Array.isArray(params.urls) ? params.urls : undefined;
+              const r = await krythClient.browserGetCookies(browserId, tabId, urls, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "set_cookies": {
+              const cookies = Array.isArray(params.cookies) ? params.cookies : [];
+              const r = await krythClient.browserSetCookies(browserId, tabId, cookies, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "delete_cookies": {
+              const name = typeof params.name === "string" ? params.name : "";
+              const url = typeof params.url === "string" ? params.url : "";
+              const domain = typeof params.domain === "string" ? params.domain : undefined;
+              const path = typeof params.path === "string" ? params.path : undefined;
+              const r = await krythClient.browserDeleteCookies(browserId, tabId, name, url, domain, path, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "get_storage": {
+              const origin = typeof params.origin === "string" ? params.origin : undefined;
+              const r = await krythClient.browserGetStorage(browserId, tabId, origin, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "set_storage": {
+              const origin = typeof params.origin === "string" ? params.origin : "";
+              const key = typeof params.key === "string" ? params.key : "";
+              const value = typeof params.value === "string" ? params.value : "";
+              const isSession = typeof params.is_session === "boolean" ? params.is_session : false;
+              const r = await krythClient.browserSetStorage(browserId, tabId, origin, key, value, isSession, generation);
+              resultObj = { ...r, ok: r.ok !== false };
+              break;
+            }
+            case "remove_storage": {
+              const origin = typeof params.origin === "string" ? params.origin : "";
+              const key = typeof params.key === "string" ? params.key : "";
+              const isSession = typeof params.is_session === "boolean" ? params.is_session : false;
+              const r = await krythClient.browserRemoveStorage(browserId, tabId, origin, key, isSession, generation);
+              resultObj = { ...r, ok: r.ok !== false };
               break;
             }
             case "press_key": {
               const keyVal = typeof params.key === "string" ? params.key : "";
               const sel = typeof params.selector === "string" ? params.selector : selector ?? null;
-              const r = await krythClient.browserPress(browserId, tabId, keyVal, sel);
-              resultObj = { ok: r.ok };
+              if (sel && sel.trim().length > 0) {
+                const r = await krythClient.browserPress(browserId, tabId, keyVal, sel, generation);
+                resultObj = { ok: r.ok };
+              } else {
+                const r = await krythClient.browserPressKey(browserId, tabId, keyVal, generation);
+                resultObj = { ...r, ok: r.ok !== false };
+              }
               break;
             }
             case "focus": {
               const sel = typeof params.selector === "string" ? params.selector : selector ?? "";
-              const r = await krythClient.browserFocus(browserId, tabId, sel);
+              const r = await krythClient.browserFocus(browserId, tabId, sel, generation);
               resultObj = { ok: r.ok };
               break;
             }
             case "select_option": {
               const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
               const val = typeof params.value === "string" ? params.value : "";
-              const r = await krythClient.browserSelectOption(browserId, tabId, sel, val);
+              const r = await krythClient.browserSelectOption(browserId, tabId, sel, val, generation);
               resultObj = { ...r, ok: r.ok !== false };
               break;
             }
@@ -1149,33 +1475,52 @@ export const useKrythStore = create<KrythState>((set, get) => ({
               const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
               const textVal = typeof params.text === "string" ? params.text : "";
               const clear = action === "fill";
-              const r = await krythClient.browserType(browserId, tabId, sel, textVal, clear);
-              resultObj = { ...r, ok: r.ok !== false };
+              const shouldSubmit = params.submit === true;
+              const r = await krythClient.browserType(browserId, tabId, sel, textVal, clear, generation);
+              if (r.ok !== false && shouldSubmit) {
+                await krythClient.browserPressKey(browserId, tabId, "Enter", generation);
+              }
+              resultObj = { ...r, ok: r.ok !== false, submitted: r.ok !== false && shouldSubmit };
               break;
             }
             case "scroll": {
               const dir = typeof params.direction === "string" ? params.direction : "down";
               const amt = typeof params.amount === "number" ? params.amount : 480;
-              const r = await krythClient.browserScroll(browserId, tabId, dir, amt);
+              const r = await krythClient.browserScroll(browserId, tabId, dir, amt, generation);
               resultObj = { ok: r.ok };
               break;
             }
             case "evaluate": {
               const script = typeof params.script === "string" ? params.script : "";
-              const r = await krythClient.browserEvaluate(browserId, tabId, script);
+              const r = await krythClient.browserEvaluate(browserId, tabId, script, generation);
               const text = r.result != null ? String(r.result) : r.text != null ? String(r.text) : "";
               resultObj = { ok: r.ok !== false, text, result: text, tab_id: r.tab_id };
               break;
             }
             case "screenshot": {
-              const r = await krythClient.browserScreenshot(browserId, tabId);
-              resultObj = { ok: r.ok, screenshot: r.screenshot };
+              const withSom =
+                typeof params.with_som === "boolean"
+                  ? params.with_som
+                  : typeof params.mark_elements === "boolean"
+                    ? params.mark_elements
+                    : false;
+              if (withSom) {
+                const r = await krythClient.browserScreenshotSom(browserId, tabId, true, generation);
+                resultObj = {
+                  ...r,
+                  ok: r.ok !== false,
+                  screenshot: r.screenshot,
+                };
+              } else {
+                const r = await krythClient.browserScreenshot(browserId, tabId, null, null, generation);
+                resultObj = { ok: r.ok, screenshot: r.screenshot };
+              }
               break;
             }
             case "capture_screenshot": {
               const ew = typeof params.expected_width === "number" ? params.expected_width : null;
               const eh = typeof params.expected_height === "number" ? params.expected_height : null;
-              const r = await krythClient.browserScreenshot(browserId, tabId, ew, eh);
+              const r = await krythClient.browserScreenshot(browserId, tabId, ew, eh, generation);
               resultObj = {
                 ok: r.ok,
                 screenshot: r.screenshot,
@@ -1199,30 +1544,50 @@ export const useKrythStore = create<KrythState>((set, get) => ({
             case "read_page":
             case "read_state":
             case "get_page_state": {
-              const r = await krythClient.browserGetContent(browserId, tabId);
-              resultObj = { ok: r.ok, text: r.content ?? "" };
+              const r = await krythClient.browserSnapshotStructured(browserId, tabId, generation);
+              resultObj = {
+                ...r,
+                ok: r.ok !== false,
+                text: JSON.stringify({
+                  url: r.url ?? "",
+                  title: r.title ?? "",
+                  state_id: r.state_id ?? "",
+                  generation: r.generation ?? 0,
+                  viewport: r.viewport ?? null,
+                  elements: r.elements ?? [],
+                  frames: r.frames ?? [],
+                }),
+              };
               break;
             }
             case "get_elements": {
-              const r = await krythClient.browserGetElements(browserId, tabId);
-              resultObj = { ok: r.ok, text: JSON.stringify(r.elements ?? []) };
+              const r = await krythClient.browserSnapshotStructured(browserId, tabId, generation);
+              resultObj = {
+                ok: r.ok !== false,
+                state_id: r.state_id ?? "",
+                generation: r.generation ?? 0,
+                url: r.url ?? "",
+                title: r.title ?? "",
+                frames: r.frames ?? [],
+                text: JSON.stringify(r.elements ?? []),
+              };
               break;
             }
             case "get_accessibility_tree": {
-              const r = await krythClient.browserGetAccessibilityTree(browserId, tabId);
+              const r = await krythClient.browserGetAccessibilityTree(browserId, tabId, generation);
               resultObj = { ok: r.ok, text: JSON.stringify(r.nodes ?? []) };
               break;
             }
             case "get_computed_styles": {
               const script = typeof params.script === "string" ? params.script : null;
               const sel = typeof params.selector === "string" ? params.selector : null;
-              const r = await krythClient.browserGetComputedStyles(browserId, tabId, script, sel);
+              const r = await krythClient.browserGetComputedStyles(browserId, tabId, script, sel, generation);
               resultObj = { ...r, ok: r.ok !== false, text: r.text ?? "", error: r.error };
               break;
             }
             case "element_screenshot": {
               const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
-              const r = await krythClient.browserElementScreenshot(browserId, tabId, sel);
+              const r = await krythClient.browserElementScreenshot(browserId, tabId, sel, generation);
               resultObj = { ok: r.ok, screenshot: r.screenshot };
               break;
             }
@@ -1251,7 +1616,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
             }
             case "wait": {
               const ms = typeof params.ms === "number" ? params.ms : (typeof params.timeout === "number" ? params.timeout : 1000);
-              const r = await krythClient.browserWait(browserId, tabId, ms);
+              const r = await krythClient.browserWait(browserId, tabId, ms, generation);
               resultObj = { ok: r.ok, waited_ms: r.waited_ms };
               break;
             }
@@ -1260,7 +1625,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
               const sel = typeof params.selector === "string" ? params.selector : null;
               const uc = typeof params.url_contains === "string" ? params.url_contains : (typeof params.urlContains === "string" ? params.urlContains : null);
               const to = typeof params.timeout_ms === "number" ? params.timeout_ms : (typeof params.timeout === "number" ? params.timeout : null);
-              const r = await krythClient.browserWaitFor(browserId, tabId, textVal, sel, uc, to);
+              const r = await krythClient.browserWaitFor(browserId, tabId, textVal, sel, uc, to, generation);
               resultObj = { ...r, ok: r.ok !== false };
               break;
             }
@@ -1268,7 +1633,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
               const textVal = typeof params.text === "string" ? params.text : null;
               const sel = typeof params.selector === "string" ? params.selector : null;
               const uc = typeof params.url_contains === "string" ? params.url_contains : (typeof params.urlContains === "string" ? params.urlContains : null);
-              const r = await krythClient.browserVerify(browserId, tabId, textVal, sel, uc);
+              const r = await krythClient.browserVerify(browserId, tabId, textVal, sel, uc, generation);
               resultObj = { ok: r.ok, verified: r.verified, url: r.url };
               break;
             }
@@ -1279,14 +1644,14 @@ export const useKrythStore = create<KrythState>((set, get) => ({
               const h = typeof params.viewport_height === "number"
                 ? params.viewport_height
                 : typeof params.height === "number" ? params.height : 800;
-              const r = await krythClient.browserResizeViewport(browserId, tabId, w, h);
+              const r = await krythClient.browserResizeViewport(browserId, tabId, w, h, generation);
               resultObj = { ok: r.ok };
               break;
             }
             case "upload_file": {
               const sel = typeof params.selector === "string" ? params.selector : (typeof params.ref === "string" ? params.ref : selector ?? "");
               const pathVal = typeof params.path === "string" ? params.path : "";
-              const r = await krythClient.browserUploadFileNative(browserId, tabId, sel, pathVal);
+              const r = await krythClient.browserUploadFileNative(browserId, tabId, sel, pathVal, generation);
               resultObj = { ok: r.ok, error: r.error };
               break;
             }
@@ -1307,7 +1672,16 @@ export const useKrythStore = create<KrythState>((set, get) => ({
               ? resultObj.screenshot_path
               : resultScreenshot;
 
+          const resultTabId =
+            typeof resultObj.tab_id === "string" && resultObj.tab_id
+              ? resultObj.tab_id
+              : undefined;
+          const resultErrorText = typeof resultObj.error === "string" ? resultObj.error : "";
+
           set((state) => ({
+            activeBrowserTabId: resultErrorText.includes("BROWSER_TAB_NOT_FOUND")
+              ? null
+              : (resultTabId ?? state.activeBrowserTabId),
             browserUrl: resultUrl ?? state.browserUrl,
             browserTitle: resultTitle ?? state.browserTitle,
             browserSnapshot: resultSnapshot ?? state.browserSnapshot,
@@ -1458,6 +1832,7 @@ export const useKrythStore = create<KrythState>((set, get) => ({
   },
 
   sendPrompt: async (message, attachments) => {
+    markStartupMilestone("first_submit");
     const state = get();
     const composer = state.composerAttachments;
     const pendingElements = state.elementAttachments;

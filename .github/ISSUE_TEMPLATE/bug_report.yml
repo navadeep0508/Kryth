@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a reproducible bug in KRYTH Desktop
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: KRYTH Version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating System
+      placeholder: "Windows 11 x64 (23H2 / 24H2)"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redact API keys and tokens)
+      description: Attach redacted lines from `%LOCALAPPDATA%\com.kryth.desktop\logs\startup.log` if applicable.

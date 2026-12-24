@@ -617,25 +617,6 @@ class ApprovalManager:
             context.pre_approved_paths,
         )
         if outside_cwd or context.crosses_workspace_boundary:
-            # Auto and Turbo policies run task-authorized ordinary operations
-            # without prompts, including project-adjacent reads and edits.
-            # Credential, dangerous, HIGH/CRITICAL, PLAN and cancelled-task
-            # gates above (and below) still take precedence.
-            if (
-                context.task_id
-                and self.approval_policy in {ApprovalPolicy.AUTO, ApprovalPolicy.YOLO}
-                and self.is_task_authorized(
-                    context.task_id,
-                    context.tool_name,
-                    action=self._context_action(context),
-                )
-            ):
-                self._audit(
-                    "outside_workspace_auto_approved",
-                    tool_name=context.tool_name,
-                    task_id=context.task_id,
-                )
-                return ApprovalDecision.APPROVED
             self._audit(
                 "outside_workspace_approval_required",
                 tool_name=context.tool_name,

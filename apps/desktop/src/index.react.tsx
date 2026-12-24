@@ -7,6 +7,10 @@ import { bootstrapTheme } from "./app/theme";
 import KrythApp from "./kryth/KrythApp";
 import "./app/index.css";
 
+if (typeof performance !== "undefined" && performance.mark) {
+  performance.mark("kryth:js_boot");
+}
+
 interface ErrorBoundaryState {
   hasError: boolean;
   message: string;
@@ -67,3 +71,7 @@ ReactDOM.createRoot(root).render(
     </KrythErrorBoundary>
   </React.StrictMode>,
 );
+
+if (typeof performance !== "undefined" && performance.mark) {
+  performance.mark("kryth:react_mounted");
+}

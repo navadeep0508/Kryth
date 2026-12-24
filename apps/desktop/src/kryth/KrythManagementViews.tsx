@@ -73,7 +73,7 @@ export function KrythManagementViews({
                 Scheduled and background runs for KRYTH tasks.
               </p>
             </div>
-            <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-panel)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-panel)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]">
               Not implemented
             </span>
           </div>
@@ -258,22 +258,22 @@ export function KrythSkillsView() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search skills..."
               aria-label="Search skills"
-              className="h-9 w-48 rounded-full border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--kryth-brand-link)]"
+              className="h-8 w-52 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--kryth-brand)]"
             />
             <button
               type="button"
               onClick={() => void refreshSkills()}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               title="Reload skills"
               aria-label="Reload skills"
             >
-              <RefreshCw className="size-4" />
+              <RefreshCw className="size-3.5" />
             </button>
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setAddMenuOpen((v) => !v)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--text-primary)] px-3 text-[12px] font-medium text-[var(--bg-panel)] hover:opacity-90"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[var(--text-primary)] px-3 text-[12px] font-medium text-white hover:bg-[#1F2937]"
               >
                 <Plus className="size-3.5" /> Add
               </button>
@@ -303,9 +303,9 @@ export function KrythSkillsView() {
               onClick={() => setSourceFilter(filter)}
               aria-pressed={sourceFilter === filter}
               className={cn(
-                "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
+                "rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium transition-colors",
                 sourceFilter === filter
-                  ? "bg-[var(--bg-selected)] text-[var(--kryth-brand-link)]"
+                  ? "bg-[var(--bg-hover)] text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
               )}
             >
@@ -361,8 +361,8 @@ export function KrythSkillsView() {
                         status === "ready" ? "Enabled" : status === "error" ? "Error" : "Disabled";
                       return (
                         <div key={key} data-skill-id={key} className="flex items-start gap-3.5 py-2.5">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-subtle)]">
-                            <Sparkles className="size-4 text-[var(--kryth-brand-link)]" />
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--bg-subtle)]">
+                            <Sparkles className="size-4 text-[var(--text-secondary)]" />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -706,7 +706,7 @@ export function KrythMcpView() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search MCP servers..."
               aria-label="Search MCP servers"
-              className="h-9 w-52 rounded-full border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--kryth-brand-link)]"
+              className="h-8 w-52 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-panel)] px-3 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--kryth-brand)]"
             />
             <Button variant="outline" size="sm" onClick={() => void refreshCollections()}>
               <RefreshCw className="size-3.5 mr-1.5" /> Refresh
@@ -725,7 +725,7 @@ export function KrythMcpView() {
           </div>
         ) : null}
 
-        <section className="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-4">
+        <section className="space-y-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">Discover MCP Servers</h2>
             <input
@@ -734,7 +734,7 @@ export function KrythMcpView() {
               onChange={(e) => setCatalogQuery(e.target.value)}
               placeholder="Search registry..."
               aria-label="Search MCP registry"
-              className="h-8 w-56 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 text-[12px]"
+              className="h-8 w-56 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 text-[12px] outline-none focus:border-[var(--kryth-brand)]"
             />
           </div>
           {catalogError ? (
@@ -753,7 +753,7 @@ export function KrythMcpView() {
                     {server.logo ? (
                       <img src={server.logo} alt="" className="size-8 rounded-md object-contain" />
                     ) : (
-                      <Server className="size-8 text-[var(--kryth-brand-link)]" />
+                      <Server className="size-7 text-[var(--text-secondary)]" />
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[12px] font-semibold text-[var(--text-primary)]">{server.title || server.name}</div>
@@ -801,7 +801,7 @@ export function KrythMcpView() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Server className="size-4 text-[var(--kryth-brand-link)]" />
+                        <Server className="size-4 text-[var(--text-secondary)]" />
                         <span className="font-mono text-[13px] font-semibold text-[var(--text-primary)]">
                           {srv.name}
                         </span>
@@ -1110,8 +1110,8 @@ export function KrythMemoryView() {
   return (
     <div className="h-full overflow-y-auto bg-[var(--bg-main)]" data-testid="kryth-memory-view">
       <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 sm:px-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <h1 className="text-[18px] font-semibold text-[var(--text-primary)]">
               Memory &amp; Shadow-Git Checkpoints
             </h1>
@@ -1119,7 +1119,7 @@ export function KrythMemoryView() {
               SQLite FTS5 long-term memory store and non-destructive Shadow-Git workspace snapshots.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => void refreshCollections()}>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => void refreshCollections()}>
             <RefreshCw className="size-3.5 mr-1.5" /> Refresh
           </Button>
         </div>
@@ -1137,11 +1137,14 @@ export function KrythMemoryView() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* SQLite FTS5 Memory */}
-          <section className="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-4">
+          <section className="space-y-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-4">
             <div className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text-primary)]">
-              <Database className="size-4 text-[var(--kryth-brand-link)]" />
+              <Database className="size-4 text-[var(--text-secondary)]" />
               Persistent Memory ({filteredMemories.length})
             </div>
+            <p className="text-[11px] text-[var(--text-secondary)]">
+              Facts and workspace notes indexed in SQLite FTS5 for recall across sessions.
+            </p>
             <form onSubmit={runMemorySearch} className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-secondary)]" />
@@ -1207,9 +1210,9 @@ export function KrythMemoryView() {
           </section>
 
           {/* Shadow-Git Checkpoints */}
-          <section className="space-y-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-panel)] p-4">
+          <section className="space-y-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-panel)] p-4">
             <div className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text-primary)]">
-              <History className="size-4 text-[var(--kryth-brand-link)]" />
+              <History className="size-4 text-[var(--text-secondary)]" />
               Shadow-Git Checkpoints ({checkpoints.length})
             </div>
             <p className="text-[11px] text-[var(--text-secondary)]">

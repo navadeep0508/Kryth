@@ -36,6 +36,7 @@ zip = "0.6"
 flate2 = "1"
 tar = "0.4"
 base64 = "0.22"
+url = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-core = "0.62.2"

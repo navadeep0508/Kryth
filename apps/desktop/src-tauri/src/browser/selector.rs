@@ -40,8 +40,42 @@ pub fn lookup_error(original: &str, invalid_css: bool) -> String {
 
 /// JS snippet that resolves a normalized CSS selector safely and reports
 /// whether the query itself was invalid.
-pub const JS_RESOLVE_HELPER: &str = r#"function __krythFind(sel) {
-  try { return { el: document.querySelector(sel), invalid: false }; }
+pub const JS_RESOLVE_HELPER: &str = r#"function __krythQueryDeep(root, sel, out) {
+  var list = root.querySelectorAll(sel);
+  for (var i = 0; i < list.length; i++) out.push(list[i]);
+  var all = root.querySelectorAll('*');
+  for (var j = 0; j < all.length; j++) {
+    if (all[j].shadowRoot) __krythQueryDeep(all[j].shadowRoot, sel, out);
+  }
+}
+function __krythIsEditable(el) {
+  if (!el) return false;
+  var tag = (el.tagName || '').toLowerCase();
+  return tag === 'input' || tag === 'textarea' || !!el.isContentEditable;
+}
+function __krythFind(sel, preferEditable) {
+  try {
+    var m = /^\[data-kryth-ref="(@e\d+)"\]$/.exec(sel);
+    if (m && window.__krythElements && typeof window.__krythElements.getEl === 'function') {
+      var live = window.__krythElements.getEl(m[1]);
+      if (live) return { el: live, invalid: false };
+    }
+    var matches = [];
+    __krythQueryDeep(document, sel, matches);
+    if (preferEditable && matches.length > 0) {
+      for (var i = 0; i < matches.length; i++) {
+        if (__krythIsEditable(matches[i]) && __krythVisible(matches[i])) {
+          return { el: matches[i], invalid: false };
+        }
+      }
+      for (var j = 0; j < matches.length; j++) {
+        if (__krythIsEditable(matches[j])) {
+          return { el: matches[j], invalid: false };
+        }
+      }
+    }
+    return { el: matches[0] || null, invalid: false };
+  }
   catch (e) { return { el: null, invalid: true }; }
 }
 function __krythVisible(el) {

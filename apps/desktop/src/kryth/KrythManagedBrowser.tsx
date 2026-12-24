@@ -97,7 +97,10 @@ function normalizeTarget(raw: string): string {
 }
 
 function tabTitle(tab: BrowserTab): string {
-  return tab.title || tab.url || tab.tab_id;
+  const title = (tab.title || "").trim();
+  if (title && !/^[0-9a-f]{32}$/i.test(title)) return title;
+  if (tab.url && tab.url !== "about:blank") return tab.url;
+  return "New tab";
 }
 
 function TabFavicon({ tab }: { tab: BrowserTab }) {
@@ -472,6 +475,17 @@ export function KrythManagedBrowser({
       setStarted(true);
       void call("switch_tab", { tab_id: tabId }).catch(() => {});
       await syncTabs(bid);
+      // Verify tab sync: ensure React's activeTabId matches Rust's active_target
+      const tabsAfterSync = await krythClient.browserListTabs(bid);
+      const rustActiveTab = tabsAfterSync.find((t) => t.active);
+      if (rustActiveTab && rustActiveTab.tabId !== tabId) {
+        console.warn("[KrythManagedBrowser] Tab sync mismatch after switchTab:", {
+          reactActive: tabId,
+          rustActive: rustActiveTab.tabId,
+        });
+        activeTabIdRef.current = rustActiveTab.tabId;
+        setActiveTabId(rustActiveTab.tabId);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -485,6 +499,9 @@ export function KrythManagedBrowser({
     if (!bid) return;
     setBusy("close");
     setError(null);
+    if (activeTabIdRef.current === tabId) {
+      setLoading(false);
+    }
     try {
       // Rust owns neighbor selection and last-tab recovery; refresh from the
       // authoritative snapshot after the close completes.
@@ -514,6 +531,17 @@ export function KrythManagedBrowser({
       }
       setStarted(true);
       await syncTabs(bid);
+      // Verify tab sync after new tab creation
+      const tabsAfterSync = await krythClient.browserListTabs(bid);
+      const rustActiveTab = tabsAfterSync.find((t) => t.active);
+      if (rustActiveTab && normalized && rustActiveTab.tabId !== normalized.tab_id) {
+        console.warn("[KrythManagedBrowser] Tab sync mismatch after newTab:", {
+          reactActive: normalized.tab_id,
+          rustActive: rustActiveTab.tabId,
+        });
+        activeTabIdRef.current = rustActiveTab.tabId;
+        setActiveTabId(rustActiveTab.tabId);
+      }
       if (!tab || (tab.url ?? "") === "about:blank" || !tab.url) {
         setUrlInput("");
         window.requestAnimationFrame(() => {
@@ -708,6 +736,7 @@ export function KrythManagedBrowser({
         version?: number;
         browserSessionId?: string;
         activeTabId?: string | null;
+        activeGeneration?: number;
         tabs?: Array<{
           id: string;
           url?: string;
@@ -754,6 +783,22 @@ export function KrythManagedBrowser({
           })),
           activeBrowserTabId: nextActiveId,
         });
+        void krythClient
+          .send("browser:tabs-updated", {
+            tabs: nextTabs.map((tab) => ({
+              tab_id: tab.tab_id,
+              id: tab.tab_id,
+              url: tab.url ?? "",
+              title: tab.title ?? "",
+              active: !!tab.active,
+            })),
+            active_tab_id: nextActiveId,
+            active_generation:
+              typeof payload.activeGeneration === "number"
+                ? payload.activeGeneration
+                : undefined,
+          })
+          .catch(() => undefined);
         const activeTab = nextTabs.find((tab) => tab.tab_id === nextActiveId) ?? null;
         if (!urlFocusedRef.current) setUrlInput(activeTab?.url ?? "");
         setPageTitle(activeTab?.title ?? "");
@@ -804,9 +849,10 @@ export function KrythManagedBrowser({
       setInspectMode(false);
       return;
     }
-    // Don't re-launch while a picker promise is already pending; the effect
-    // re-runs via pickerRestartTick after each selection commits.
+    // Pause autonomous virtual-cursor & CDP input actions while the user owns
+    // interaction via the Ask KRYTH element picker; always restore on cleanup.
     let cancelled = false;
+    void krythClient.browserSetInteractionOwner(browserId, activeTabId, "user").catch(() => undefined);
     const run = async () => {
       try {
         const raw = await krythClient.browserPickerStart(browserId, activeTabId);
@@ -856,6 +902,7 @@ export function KrythManagedBrowser({
     return () => {
       cancelled = true;
       void krythClient.browserPickerCancel(browserId, activeTabId).catch(() => false);
+      void krythClient.browserSetInteractionOwner(browserId, activeTabId, "agent").catch(() => undefined);
     };
   }, [inspectMode, started, browserId, activeTabId, pickerRestartTick, addElementAttachment]);
 
@@ -923,7 +970,7 @@ export function KrythManagedBrowser({
                     key={tab.tab_id}
                     data-tab-id={tab.tab_id}
                     className={cn(
-                      "group flex h-7 max-w-[180px] min-w-[64px] shrink-0 items-center gap-0.5 rounded-lg border px-1 transition-colors",
+                      "group flex h-7 max-w-[180px] min-w-[64px] shrink-0 items-center gap-0.5 rounded-[6px] border px-1 transition-colors",
                       isActiveTab
                         ? "border-[var(--border-default)] bg-[var(--bg-selected)] text-[var(--text-primary)]"
                         : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
@@ -1095,7 +1142,7 @@ export function KrythManagedBrowser({
                       (event.currentTarget as HTMLInputElement).blur();
                     }
                   }}
-                  className="h-7 w-full min-w-0 rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] pl-3 pr-7 text-[12px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] transition-colors focus:border-[#165DFF]/60"
+                  className="h-7 w-full min-w-0 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] pl-2.5 pr-7 text-[12px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--kryth-brand)] focus:bg-[var(--bg-main)]"
                   placeholder="Search or enter address"
                   aria-label="Browser URL"
                   disabled={!canInteract}
@@ -1254,7 +1301,7 @@ export function KrythManagedBrowser({
         ) : null}
         {started && agentRunning ? (
           <div
-            className="pointer-events-none absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-panel)]/95 px-2.5 py-1 text-[11px] font-medium text-[var(--kryth-brand-link)] shadow-[var(--shadow-sm)]"
+            className="pointer-events-none absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--kryth-brand)]/30 bg-[var(--bg-panel)]/95 px-2.5 py-1 text-[11px] font-medium text-[var(--kryth-brand)] shadow-[var(--shadow-sm)]"
             data-testid="browser-agent-control-indicator"
           >
             <span className="kryth-agent-dot size-1.5 rounded-full bg-[var(--kryth-brand)]" />
