@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "test_id": "W01",
+      "status": "PASS",
+      "ack_ms": 6.0,
+      "end_ms": 8.0
+    },
+    {
+      "test_id": "W02",
+      "status": "PASS",
+      "ack_ms": 13.8,
+      "end_ms": 130.0
+    },
+    {
+      "test_id": "W10",
+      "status": "PASS",
+      "duration_ms": 2259.3
+    },
+    {
+      "test_id": "W03",
+      "status": "PASS",
+      "get_state_while_active_ms": 0.6
+    },
+    {
+      "test_id": "W05",
+      "status": "PASS",
+      "response": {
+        "command": "submit_user_input",
+        "ok": false,
+        "message": "No pending user input matches 'unknown-req-999'."
+      }
+    },
+    {
+      "test_id": "W06",
+      "status": "PASS"
+    },
+    {
+      "test_id": "W07",
+      "status": "PASS"
+    },
+    {
+      "test_id": "W08",
+      "status": "PASS"
+    },
+    {
+      "test_id": "W09",
+      "status": "PASS"
+    }
+  ],
+  "passed": 9,
+  "total": 9,
+  "cancel_ack_median_ms": 9.9,
+  "cancel_to_end_median_ms": 69.0
+}

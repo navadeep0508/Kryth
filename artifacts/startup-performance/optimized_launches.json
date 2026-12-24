@@ -1,0 +1,82 @@
+{
+  "runs": [
+    {
+      "t0": "2026-12-23T17:17:59.646561+00:00",
+      "tauri_setup_ms": 445,
+      "spawn_delay_ms": 579,
+      "py_extract_to_config_ms": 3017,
+      "config_loaded_ms": 71.9,
+      "bridge_bound_ms": 1267.6,
+      "agent_open_ms": 708.6,
+      "service_ready_ms": 1815.6,
+      "start_bridge_ms": 6031,
+      "total_to_ws_ms": 6615
+    },
+    {
+      "t0": "2026-12-23T17:18:07.520557+00:00",
+      "tauri_setup_ms": 396,
+      "spawn_delay_ms": 551,
+      "py_extract_to_config_ms": 3051,
+      "config_loaded_ms": 76.0,
+      "bridge_bound_ms": 1186.5,
+      "agent_open_ms": 626.3,
+      "service_ready_ms": 1697.8,
+      "start_bridge_ms": 5861,
+      "total_to_ws_ms": 6419
+    },
+    {
+      "t0": "2026-12-23T17:18:15.246412+00:00",
+      "tauri_setup_ms": 397,
+      "spawn_delay_ms": 518,
+      "py_extract_to_config_ms": 2963,
+      "config_loaded_ms": 71.1,
+      "bridge_bound_ms": 1036.6,
+      "agent_open_ms": 486.7,
+      "service_ready_ms": 1580.1,
+      "start_bridge_ms": 5511,
+      "total_to_ws_ms": 6035
+    },
+    {
+      "t0": "2026-12-23T17:18:22.626618+00:00",
+      "tauri_setup_ms": 401,
+      "spawn_delay_ms": 551,
+      "py_extract_to_config_ms": 2945,
+      "config_loaded_ms": 78.3,
+      "bridge_bound_ms": 1024.1,
+      "agent_open_ms": 482.5,
+      "service_ready_ms": 1565.1,
+      "start_bridge_ms": 5459,
+      "total_to_ws_ms": 6014
+    },
+    {
+      "t0": "2026-12-23T17:18:29.972752+00:00",
+      "tauri_setup_ms": 383,
+      "spawn_delay_ms": 508,
+      "py_extract_to_config_ms": 2887,
+      "config_loaded_ms": 78.1,
+      "bridge_bound_ms": 1120.6,
+      "agent_open_ms": 464.1,
+      "service_ready_ms": 1580.5,
+      "start_bridge_ms": 5512,
+      "total_to_ws_ms": 6029
+    },
+    {
+      "t0": "2026-12-23T17:18:37.354945+00:00",
+      "tauri_setup_ms": 412,
+      "spawn_delay_ms": 526,
+      "py_extract_to_config_ms": 2939,
+      "config_loaded_ms": 72.7,
+      "bridge_bound_ms": 1254.0,
+      "agent_open_ms": 459.8,
+      "service_ready_ms": 1534.6,
+      "start_bridge_ms": 5657,
+      "total_to_ws_ms": 6190
+    }
+  ],
+  "median_total_to_ws_ms": 6112.5,
+  "min_total_to_ws_ms": 6014,
+  "max_total_to_ws_ms": 6615,
+  "median_bridge_bound_ms": 1153.55,
+  "median_py_extract_ms": 2954.0,
+  "median_service_ready_ms": 1580.3
+}

@@ -1,0 +1,30 @@
+{
+  "1turn": {
+    "status": "TASK_PARTIAL",
+    "agent_start_ms": 6345.4,
+    "first_token_ms": 9075.6,
+    "done_ms": 9553.4
+  },
+  "c03": {
+    "status": "TASK_COMPLETED",
+    "tools": 7,
+    "done_ms": 16514.1,
+    "first_token_ms": 15704.1
+  },
+  "a05": {
+    "status": "timeout",
+    "tools": 9,
+    "done_ms": null,
+    "tool_names": [
+      "list_directories",
+      "glob",
+      "list_directories",
+      "glob",
+      "read",
+      "read",
+      "bash",
+      "bash",
+      "ask_user"
+    ]
+  }
+}

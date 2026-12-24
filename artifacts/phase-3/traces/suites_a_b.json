@@ -1,0 +1,410 @@
+[
+  {
+    "test_id": "A01",
+    "prompt": "Calculate 847 multiplied by 29. Show the calculation and final result.",
+    "session_id": "",
+    "trace_id": "71f7d7e5ce",
+    "provider": "",
+    "model": "",
+    "agent_start_ms": 7217.2,
+    "first_token_ms": 12130.2,
+    "agent_done_ms": 14062.1,
+    "duration_ms": 14062.1,
+    "tool_calls": [],
+    "tool_results": [],
+    "duplicate_tool_calls": [],
+    "approvals": [],
+    "errors": [],
+    "final_status": "TASK_PARTIAL",
+    "final_text": "**Calculation:**\n\n```\n   847\n \u00d7  29\n -----\n  7623   (847 \u00d7 9)\n 16940   (847 \u00d7 20)\n -----\n 24563\n```\n\n**Verification:** 847 \u00d7 29 = 847 \u00d7 (30 \u2212 1) = 25,410 \u2212 847 = 24,563\n\n**Final result:** 24,563",
+    "assertions": {
+      "output_ok": true,
+      "tools_ok": true
+    },
+    "status": "PASS"
+  },
+  {
+    "test_id": "A02",
+    "prompt": "Calculate 125 multiplied by 48, 975 divided by 15, and 18 squared. Present all results clearly.",
+    "session_id": "",
+    "trace_id": "80791af51f",
+    "provider": "",
+    "model": "",
+    "agent_start_ms": 89.9,
+    "first_token_ms": 9567.1,
+    "agent_done_ms": 14092.4,
+    "duration_ms": 14092.5,
+    "tool_calls": [],
+    "tool_results": [],
+    "duplicate_tool_calls": [],
+    "approvals": [],
+    "errors": [],
+    "final_status": "TASK_PARTIAL",
+    "final_text": "**125 \u00d7 48 = 6,000**\n\n**975 \u00f7 15 = 65**\n\n**18\u00b2 = 324**",
+    "assertions": {
+      "output_ok": true,
+      "tools_ok": true
+    },
+    "status": "PASS"
+  },
+  {
+    "test_id": "A03",
+    "prompt": "Create a plan to build a small Python task management application. Divide it into architecture, implementation, testing, and verification.",
+    "session_id": "",
+    "trace_id": "c531c1cf52",
+    "provider": "",
+    "model": "",
+    "agent_start_ms": 87.4,
+    "first_token_ms": 54180.1,
+    "agent_done_ms": 61641.5,
+    "duration_ms": 61641.6,
+    "tool_calls": [
+      {
+        "call_id": "call-2539b40d-a9fe-4e26-a939-02cf899f8b71",
+        "name": "list_directories",
+        "arguments": {
+          "path": "."
+        },
+        "at_ms": 2750.3
+      },
+      {
+        "call_id": "call-d075840f-0c4b-417f-b84a-3dc28b925189",
+        "name": "glob",
+        "arguments": {
+          "pattern": "**/AGENTS.md"
+        },
+        "at_ms": 2750.4
+      },
+      {
+        "call_id": "call-dde6ee00-fedb-4b60-af59-45441c837034",
+        "name": "skill_plan",
+        "arguments": {
+          "task": "Create a plan to build a small Python task management application divided into architecture, implementation, testing, and verification",
+          "limit": 4
+        },
+        "at_ms": 9270.2
+      },
+      {
+        "call_id": "call-563188e5-5a66-4b35-8c71-6d5209d7f3f5",
+        "name": "skill_load",
+        "arguments": {
+          "name": "architecture-planning"
+        },
+        "at_ms": 12059.4
+      },
+      {
+        "call_id": "call-2e762883-5c30-4e88-a4e3-b4f5f8a8d2bb",
+        "name": "skill_load",
+        "arguments": {
+          "name": "test-driven-development"
+        },
+        "at_ms": 12059.6
+      },
+      {
+        "call_id": "call-e1abff1f-1fb8-465d-bf65-7dd0532c7605",
+        "name": "skill_load",
+        "arguments": {
+          "name": "verification-before-completion"
+        },
+        "at_ms": 12059.8
+      },
+      {
+        "call_id": "call-a1ed0b6c-6380-40ec-8ac8-7a9e2e2f1711",
+        "name": "update_artifact",
+        "arguments": {
+          "artifact_type": "task",
+          "content": "# Task: Build a small Python task management application\n\n## Plan\n\n- [/] Architecture \u2014 define requirements, data model, module graph, contracts\n- [ ] Implementation \u2014 write code following TDD (test-first, red-green-refactor)\n- [ ] Testing \u2014 unit tests for every function, edge cases, error handling\n- [ ] Verification \u2014 run full test suite, lint/type-check, confirm all pass\n\n## Definition of Done\n\n- Every requirement maps to a named test or manual check\n- No unrequested files, dependencies, or abstractions\n- Plan lists exact commands that prove completion"
+        },
+        "at_ms": 50626.0
+      },
+      {
+        "call_id": "call-55a25a3e-516f-458c-959f-b9e929d699f8",
+        "name": "update_artifact",
+        "arguments": {
+          "artifact_type": "implementation_plan",
+          "content": "# Implementation Plan: Python Task Management Application\n\n## 1. Requirements Analysis\n\n**Actor and trigger:** A user runs a CLI command (`python -m taskman <command>`) to manage tasks.\n\n**Commands:**\n- `add <title> [--description <desc>] [--due <YYYY-MM-DD>]` \u2014 create a task\n- `list [--status <todo|in_progress|done>]` \u2014 list tasks, optional filter\n- `complete <id>` \u2014 mark a task done\n- `delete <id>` \u2014 remove a task\n- `update <id> [--title <t>] [--description <d>] [--due <YYYY-MM-DD>]` \u2014 edit a task\n\n**Input/output shapes:**\n- Task: `{id: int, title: str, description: str, status: str, created_at: str, due_date: str|None}`\n- Success: printed confirmation + exit 0\n- Error: printed message to stderr + non-zero exit\n\n**Success criteria:** All CRUD operations work end-to-end via CLI; data persists across runs.\n\n**Non-goals:** GUI, web API, authentication, multi-user, recurring tasks, reminders.\n\n## 2. Dependency Analysis\n\n| Need | Standard library? | Decision |\n|------|-------------------|----------|\n| CLI argument parsing | `argparse` | Yes |\n| Data persistence | `sqlite3` | Yes |\n| Dates/times | `datetime` | Yes |\n| JSON output (optional) | `json` | Yes |\n| Testing | `unittest` (stdlib) | Yes |\n| Linting/type-check | `ruff` / `mypy` | Dev-only, optional |\n\nNo new runtime dependencies. Standard library only.\n\n## 3. Module Graph (files to create)\n\n| File | Action | Purpose |\n|------|--------|---------|\n| `taskman/__init__.py` | [NEW] | Package marker |\n| `taskman/models.py` | [NEW] | `Task` dataclass + status enum |\n| `taskman/storage.py` | [NEW] | SQLite CRUD layer |\n| `taskman/cli.py` | [NEW] | `argparse` CLI entry point |\n| `taskman/__main__.py` | [NEW] | `python -m taskman` invocation |\n| `tests/test_models.py` | [NEW] | Model validation tests |\n| `tests/test_storage.py` | [NEW] | Storage CRUD tests (in-memory SQLite) |\n| `tests/test_cli.py` | [NEW] | CLI command tests |\n| `pyproject.toml` | [NEW] | Project metadata + test config |\n\n## 4. Data Flow\n\n```\nCLI (argparse) \u2192 storage layer (SQLite) \u2192 models (Task dataclass)\n```\n\n- `cli.py` parses args, calls `storage.py` functions\n- `storage.py` executes SQL, returns `Task` objects from `models.py`\n- `models.py` defines `Task` dataclass and `Status` enum\n- No bridge, no network, no external services\n\n## 5. Contracts\n\n**`models.py`:**\n```python\nclass Status(str, Enum): TODO = \"todo\"; IN_PROGRESS = \"in_progress\"; DONE = \"done\"\n@dataclass\nclass Task: id: Optional[int]; title: str; description: str; status: Status; created_at: str; due_date: Optional[str]\n```\n\n**`storage.py`:**\n- `add_task(title, description, due_date) -> Task`\n- `list_tasks(status=None) -> list[Task]`\n- `complete_task(task_id) -> Task | None`\n- `delete_task(task_id) -> bool`\n- `update_task(task_id, **fields) -> Task | None`\n\n**`cli.py`:** argparse subcommands mapping 1:1 to storage functions.\n\n## 6. Failure Modes\n\n| Failure | User sees |\n|---------|-----------|\n| Task not found | `\"Task <id> not found\"` + exit 1 |\n| Invalid date format | `\"Invalid due date: <value>\"` + exit 1 |\n| Empty title | `\"Title is required\"` + exit 1 |\n| DB error | `\"Storage error: <msg>\"` + exit 1 |\n\n## 7. Implementation Steps (TDD order)\n\n1. **Test:** `tests/test_models.py` \u2014 Task dataclass creation, status enum values\n   - Verify: `pytest tests/test_models.py` fails (no module yet)\n2. **Implement:** `taskman/models.py`\n   - Verify: `pytest tests/test_models.py` passes\n3. **Test:** `tests/test_storage.py` \u2014 add/list/complete/delete/update with in-memory SQLite\n   - Verify: fails (no storage module)\n4. **Implement:** `taskman/storage.py`\n   - Verify: `pytest tests/test_storage.py` passes\n5. **Test:** `tests/test_cli.py` \u2014 each subcommand via `CliRunner`/subprocess\n   - Verify: fails (no CLI module)\n6. **Implement:** `taskman/cli.py`, `taskman/__main__.py`\n   - Verify: `pytest tests/test_cli.py` passes\n7. **Full suite:** `pytest` \u2014 all tests pass, output pristine\n8. **Type-check/lint:** `ruff check .` and `mypy taskman/` (if available)\n\n## 8. Verification Commands\n\n- `pytest` \u2014 full test suite\n- `ruff check .` \u2014 lint\n- `mypy taskman/` \u2014 type check\n- `python -m taskman add \"Buy milk\"` \u2014 manual smoke test\n"
+        },
+        "at_ms": 50626.2
+      }
+    ],
+    "tool_results": [
+      {
+        "call_id": "call-2539b40d-a9fe-4e26-a939-02cf899f8b71",
+        "name": "list_directories",
+        "success": true,
+        "error": "",
+        "output_preview": "Directory is empty",
+        "at_ms": 2772.6
+      },
+      {
+        "call_id": "call-d075840f-0c4b-417f-b84a-3dc28b925189",
+        "name": "glob",
+        "success": true,
+        "error": "",
+        "output_preview": "",
+        "at_ms": 2848.7
+      },
+      {
+        "call_id": "call-dde6ee00-fedb-4b60-af59-45441c837034",
+        "name": "skill_plan",
+        "success": true,
+        "error": "",
+        "output_preview": "# Skill plan: Build a feature + Understand an unfamiliar repository\n\nWorkflow: Understand \u2192 Explore \u2192 Plan \u2192 Implement \u2192 Test \u2192 Review \u2192 Verify\n\nLoad in this order with `skill_load(name=...)` and only load what you use:\n1. `brainstorming`\n2. `architecture-planning`\n3. `test-driven-development`\n4. `code-review`\n5. `verification-before-completion`\n6. `repository-exploration`",
+        "at_ms": 9293.4
+      },
+      {
+        "call_id": "call-563188e5-5a66-4b35-8c71-6d5209d7f3f5",
+        "name": "skill_load",
+        "success": true,
+        "error": "",
+        "output_preview": "# Skill: architecture-planning (builtin)\nDirectory: C:\\Users\\navadeep\\AppData\\Local\\Temp\\_MEI000015082\\tools\\skills\\builtin\\development\\architecture-planning\n\n# Architecture & Implementation Planning\n\nUse before writing code for anything that touches more than one module, changes a\npublic contract, or needs new dependencies. For a one-line fix, skip to\n`systematic-debugging` or the stack skill and",
+        "at_ms": 12108.7
+      },
+      {
+        "call_id": "call-2e762883-5c30-4e88-a4e3-b4f5f8a8d2bb",
+        "name": "skill_load",
+        "success": true,
+        "error": "",
+        "output_preview": "# Skill: test-driven-development (builtin)\nDirectory: C:\\Users\\navadeep\\AppData\\Local\\Temp\\_MEI000015082\\tools\\skills\\builtin\\vendor\\superpowers\\test-driven-development\n\n# Test-Driven Development (TDD)\n\n## Overview\n\nWrite the test first. Watch it fail. Write minimal code to pass.\n\n**Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.\n\n**Violating the le",
+        "at_ms": 12198.3
+      },
+      {
+        "call_id": "call-e1abff1f-1fb8-465d-bf65-7dd0532c7605",
+        "name": "skill_load",
+        "success": true,
+        "error": "",
+        "output_preview": "# Skill: verification-before-completion (builtin)\nDirectory: C:\\Users\\navadeep\\AppData\\Local\\Temp\\_MEI000015082\\tools\\skills\\builtin\\vendor\\superpowers\\verification-before-completion\n\n# Verification Before Completion\n\n## Overview\n\n**Core principle:** Evidence before claims, always.\n\n**Violating the letter of this rule is violating the spirit of this rule.**\n\n## The Iron Law\n\n```\nNO COMPLETION CLAI",
+        "at_ms": 12198.5
+      },
+      {
+        "call_id": "call-a1ed0b6c-6380-40ec-8ac8-7a9e2e2f1711",
+        "name": "update_artifact",
+        "success": true,
+        "error": "",
+        "output_preview": "Updated `.kryth/artifacts/fbe34019-fd9a-4ab9-8dea-a901ab4c3a98/task.md` (0/4 completed; active: Architecture \u2014 define requirements, data model, module graph, contracts).",
+        "at_ms": 50658.1
+      },
+      {
+        "call_id": "call-55a25a3e-516f-458c-959f-b9e929d699f8",
+        "name": "update_artifact",
+        "success": true,
+        "error": "",
+        "output_preview": "Updated `.kryth/artifacts/fbe34019-fd9a-4ab9-8dea-a901ab4c3a98/implementation_plan.md`.",
+        "at_ms": 50747.7
+      }
+    ],
+    "duplicate_tool_calls": [],
+    "approvals": [],
+    "errors": [],
+    "final_status": "TASK_COMPLETED",
+    "final_text": "The plan is ready. Here's the breakdown:\n\n## Architecture\n\n**Requirements:** CLI app (`python -m taskman <command>`) with `add`, `list`, `complete`, `delete`, `update` commands. Tasks persist in SQLite. Standard library only (`argparse`, `sqlite3`, `datetime`, `json`).\n\n**Module graph:**\n- `taskman/models.py` \u2014 `Task` dataclass + `Status` enum\n- `taskman/storage.py` \u2014 SQLite CRUD layer\n- `taskman/cli.py` \u2014 argparse entry point\n- `taskman/__main__.py` \u2014 `python -m taskman` invocation\n- `tests/test_models.py`, `tests/test_storage.py`, `tests/test_cli.py` \u2014 TDD tests\n\n**Data flow:** CLI \u2192 storage (SQLite) \u2192 models (Task dataclass). No external dependencies.\n\n**Failure modes:** task not found, invalid date, empty title, DB error \u2014 each with stderr message + non-zero exit.\n\n## Implementation (TDD order)\n\n1. Write failing model tests \u2192 implement `models.py`\n2. Write failing storage tests \u2192 implement `storage.py`\n3. Write failing CLI tests \u2192 implement `cli.py` + `__main__.py`\n4. Run full suite: `pytest`\n5. Lint/type-check: `ruff check .` and `mypy taskman/`\n6. Manual smoke test: `python -m taskman add \"Buy milk\"`\n\n## Testing\n\n- Unit tests for every function using real in-memory SQLite (no mocks unless unavoidable)\n- Edge cases: empty title, invalid due date, missing task, status filter\n- Each test watches RED (fails first) before GREEN implementation\n\n## Verification\n\n- `pytest` \u2014 0 failures, pristine output\n- `ruff check .` \u2014 0 errors\n- `mypy taskman/` \u2014 clean\n- Manual CLI smoke test confirms end-to-end CRUD\n\nThe artifacts are saved at `.kryth/artifacts/<session_id>/task.md` and `implementation_plan.md`. Would you like me to proceed with implementation?",
+    "assertions": {
+      "output_ok": true,
+      "tools_ok": true
+    },
+    "status": "PASS"
+  },
+  {
+    "test_id": "A04",
+    "prompt": "Give me exactly five numbered steps for creating a Python virtual environment on Windows. Do not include anything else.",
+    "session_id": "",
+    "trace_id": "190f946b17",
+    "provider": "",
+    "model": "",
+    "agent_start_ms": 86.5,
+    "first_token_ms": 3441.7,
+    "agent_done_ms": 5515.1,
+    "duration_ms": 5515.1,
+    "tool_calls": [],
+    "tool_results": [],
+    "duplicate_tool_calls": [],
+    "approvals": [],
+    "errors": [],
+    "final_status": "TASK_PARTIAL",
+    "final_text": "1. Open PowerShell or Command Prompt.\n2. Run `python -m venv venv` to create the virtual environment.\n3. Activate it with `venv\\Scripts\\Activate.ps1` (PowerShell) or `venv\\Scripts\\activate.bat` (Command Prompt).\n4. Confirm activation by checking that the prompt shows `(venv)` or running `where python`.\n5. Install packages with `pip install <package>` as needed.",
+    "assertions": {
+      "output_ok": true,
+      "tools_ok": true
+    },
+    "status": "PASS"
+  },
+  {
+    "test_id": "A05",
+    "prompt": "Improve this project.",
+    "session_id": "",
+    "trace_id": "98939c4bce",
+    "provider": "",
+    "model": "",
+    "agent_start_ms": 87.2,
+    "first_token_ms": 1982.4,
+    "agent_done_ms": null,
+    "duration_ms": 120020.2,
+    "tool_calls": [
+      {
+        "call_id": "call-2593b71f-c87d-4be3-a18d-39a04e717b1c",
+        "name": "list_directories",
+        "arguments": {
+          "path": ".",
+          "include_hidden": false
+        },
+        "at_ms": 2980.8
+      },
+      {
+        "call_id": "call-c45a0f44-da3b-4046-8be7-d0eb22bfeece",
+        "name": "glob",
+        "arguments": {
+          "pattern": "**/*.md",
+          "path": "."
+        },
+        "at_ms": 2981.0
+      },
+      {
+        "call_id": "call-520d2bcd-02bb-42ba-a6ff-cf56e20fd1b2",
+        "name": "list_directories",
+        "arguments": {
+          "path": ".",
+          "include_hidden": true
+        },
+        "at_ms": 6857.2
+      },
+      {
+        "call_id": "call-729e61d9-c618-4be3-8709-16b0f321e69b",
+        "name": "read",
+        "arguments": {
+          "path": ".kryth\\artifacts\\fbe34019-fd9a-4ab9-8dea-a901ab4c3a98\\task.md"
+        },
+        "at_ms": 6857.3
+      },
+      {
+        "call_id": "call-b4198751-3880-4f1a-afab-b6be2a9fcd17",
+        "name": "read",
+        "arguments": {
+          "path": ".kryth\\artifacts\\fbe34019-fd9a-4ab9-8dea-a901ab4c3a98\\implementation_plan.md"
+        },
+        "at_ms": 6857.4
+      },
+      {
+        "call_id": "call-a92288a6-20c6-45ed-9df2-24885a78d5e6",
+        "name": "glob",
+        "arguments": {
+          "pattern": "**/AGENTS.md"
+        },
+        "at_ms": 14466.1
+      },
+      {
+        "call_id": "call-7602274c-47b3-4ceb-a705-a11408b29732",
+        "name": "glob",
+        "arguments": {
+          "pattern": "**/*",
+          "path": "."
+        },
+        "at_ms": 14466.2
+      },
+      {
+        "call_id": "call-22d24805-b183-4e4e-8eea-efeb392494a8",
+        "name": "ask_user",
+        "arguments": {
+          "question": "The workspace is empty except for planning artifacts describing a Python task management app (`taskman`) that was never implemented. What would you like me to do?",
+          "options": [
+            "Build the planned taskman CLI application (per the artifacts)",
+            "Point me to / provide the actual project to improve",
+            "Something else"
+          ]
+        },
+        "at_ms": 28561.8
+      }
+    ],
+    "tool_results": [
+      {
+        "call_id": "call-2593b71f-c87d-4be3-a18d-39a04e717b1c",
+        "name": "list_directories",
+        "success": true,
+        "error": "",
+        "output_preview": "Directory is empty",
+        "at_ms": 3003.9
+      },
+      {
+        "call_id": "call-c45a0f44-da3b-4046-8be7-d0eb22bfeece",
+        "name": "glob",
+        "success": true,
+        "error": "",
+        "output_preview": ".kryth\\artifacts\\fbe34019-fd9a-4ab9-8dea-a901ab4c3a98\\implementation_plan.md\n.kryth\\artifacts\\fbe34019-fd9a-4ab9-8dea-a901ab4c3a98\\task.md",
+        "at_ms": 3082.9
+      },
+      {
+        "call_id": "call-520d2bcd-02bb-42ba-a6ff-cf56e20fd1b2",
+        "name": "list_directories",
+        "success": true,
+        "error": "",
+        "output_preview": ".kryth/",
+        "at_ms": 6901.3
+      },
+      {
+        "call_id": "call-729e61d9-c618-4be3-8709-16b0f321e69b",
+        "name": "read",
+        "success": true,
+        "error": "",
+        "output_preview": "     1|# Task: Build a small Python task management application\n     2|\n     3|## Plan\n     4|\n     5|- [/] Architecture \u2014 define requirements, data model, module graph, contracts\n     6|- [ ] Implementation \u2014 write code following TDD (test-first, red-green-refactor)\n     7|- [ ] Testing \u2014 unit tests for every function, edge cases, error handling\n     8|- [ ] Verification \u2014 run full test suite, li",
+        "at_ms": 6983.1
+      },
+      {
+        "call_id": "call-b4198751-3880-4f1a-afab-b6be2a9fcd17",
+        "name": "read",
+        "success": true,
+        "error": "",
+        "output_preview": "     1|# Implementation Plan: Python Task Management Application\n     2|\n     3|## 1. Requirements Analysis\n     4|\n     5|**Actor and trigger:** A user runs a CLI command (`python -m taskman <command>`) to manage tasks.\n     6|\n     7|**Commands:**\n     8|- `add <title> [--description <desc>] [--due <YYYY-MM-DD>]` \u2014 create a task\n     9|- `list [--status <todo|in_progress|done>]` \u2014 list tasks, op",
+        "at_ms": 6983.2
+      },
+      {
+        "call_id": "call-a92288a6-20c6-45ed-9df2-24885a78d5e6",
+        "name": "glob",
+        "success": true,
+        "error": "",
+        "output_preview": "",
+        "at_ms": 14488.3
+      },
+      {
+        "call_id": "call-7602274c-47b3-4ceb-a705-a11408b29732",
+        "name": "glob",
+        "success": true,
+        "error": "",
+        "output_preview": ".kryth\\development_checkpoint.json\n.kryth\\artifacts\\fbe34019-fd9a-4ab9-8dea-a901ab4c3a98\\implementation_plan.md\n.kryth\\artifacts\\fbe34019-fd9a-4ab9-8dea-a901ab4c3a98\\task.md\n.kryth\\executions\\5f4122fa-74c7-40ba-8a7f-9197e25b7198.json\n.kryth\\executions\\710d2cb0-ee9a-4009-9215-215196c85d0f.json\n.kryth\\executions\\7183484e-3ecb-4d05-b002-83be9cb84e0e.json\n.kryth\\executions\\e4e55286-c4ba-4bfd-8d5f-c6a8",
+        "at_ms": 14571.7
+      }
+    ],
+    "duplicate_tool_calls": [],
+    "approvals": [],
+    "errors": [],
+    "final_status": "timeout",
+    "final_text": "I'll start by exploring the project structure to understand what we're working with.\nThe workspace is empty except for `.kryth/` artifacts from a prior plan. There's no existing project code \u2014 the artifacts describe a planned Python task management application (`taskman`). Let me check for any AGENTS.md guidance and confirm there's nothing else.\nThe workspace is empty \u2014 there's no project code to improve. The only contents are `.kryth/` planning artifacts from a prior session describing a **Python task management application (`taskman`)** that was planned but never implemented.\n\nWould you like me to build that planned `taskman` application (CLI task manager with SQLite persistence), or do you have a different project you'd like me to work on?\n",
+    "assertions": {
+      "output_ok": true,
+      "tools_ok": true
+    },
+    "status": "FAIL"
+  },
+  {
+    "test_id": "A06",
+    "prompt": "Explain how binary search works in exactly three bullet points, including time complexity and edge cases.",
+    "session_id": "",
+    "trace_id": "8266786992",
+    "provider": "",
+    "model": "",
+    "agent_start_ms": null,
+    "first_token_ms": null,
+    "agent_done_ms": null,
+    "duration_ms": 120007.7,
+    "tool_calls": [],
+    "tool_results": [],
+    "duplicate_tool_calls": [],
+    "approvals": [],
+    "errors": [],
+    "final_status": "timeout",
+    "final_text": "",
+    "assertions": {
+      "output_ok": false,
+      "tools_ok": true
+    },
+    "status": "FAIL"
+  }
+]

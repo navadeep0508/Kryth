@@ -1,1 +1,0 @@
-Introducing KRYTH: a Windows AI desktop workspace built with Tauri 2, React, and a local Python WebSocket sidecar. Compact tool rows, honest `RETRY_BLOCKED` error handling, Shadow-Git checkpoints, and an embedded WebView2 browser that opens only when a task needs it. Think. Build. Execute. Verify.

@@ -52,6 +52,7 @@ import { KrythConnectionScreen } from "@/kryth/KrythConnectionScreen";
 import { KrythGuidedTour } from "@/kryth/KrythGuidedTour";
 import type { ConnectionState } from "@/kryth/ConnectionStatus";
 import { useKrythLifecycle } from "@/services/useKrythLifecycle";
+import { useAutoUpdater } from "@/services/useAutoUpdater";
 import { lifecycleStatusLabel } from "@/services/lifecycle";
 import { markStartupMilestone, measureStartupSpan } from "@/services/startupTrace";
 import { getInitialThemeMode, setThemeMode, type ThemeMode } from "@/app/theme";
@@ -104,6 +105,7 @@ export function KrythApp() {
     stepIndexOf(onboarding.currentStep),
   );
   const lifecycle = useKrythLifecycle(onboarding.completed);
+  useAutoUpdater(lifecycle.ready && tauriEnv);
   const initializedProviderRef = React.useRef<string | null>(null);
   const [obWorkspace, setObWorkspace] = React.useState<string>(() => cwd || "");
   const [obProvider, setObProvider] = React.useState<string>(() => provider || "nvidia");

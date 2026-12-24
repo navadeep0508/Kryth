@@ -1,0 +1,92 @@
+[
+    {
+        "run":  1,
+        "ready":  true,
+        "total_wall_ms":  8244,
+        "tauri_setup_ms":  {
+
+                           },
+        "bridge_bound_ms":  {
+
+                            },
+        "service_ready_ms":  {
+
+                             },
+        "start_bridge_ms":  {
+
+                            },
+        "desktop_ws_mb":  41.3
+    },
+    {
+        "run":  2,
+        "ready":  true,
+        "total_wall_ms":  8983,
+        "tauri_setup_ms":  {
+
+                           },
+        "bridge_bound_ms":  {
+
+                            },
+        "service_ready_ms":  {
+
+                             },
+        "start_bridge_ms":  {
+
+                            },
+        "desktop_ws_mb":  28.7
+    },
+    {
+        "run":  3,
+        "ready":  true,
+        "total_wall_ms":  8333,
+        "tauri_setup_ms":  {
+
+                           },
+        "bridge_bound_ms":  {
+
+                            },
+        "service_ready_ms":  {
+
+                             },
+        "start_bridge_ms":  {
+
+                            },
+        "desktop_ws_mb":  28.7
+    },
+    {
+        "run":  4,
+        "ready":  true,
+        "total_wall_ms":  8100,
+        "tauri_setup_ms":  {
+
+                           },
+        "bridge_bound_ms":  {
+
+                            },
+        "service_ready_ms":  {
+
+                             },
+        "start_bridge_ms":  {
+
+                            },
+        "desktop_ws_mb":  28.4
+    },
+    {
+        "run":  5,
+        "ready":  true,
+        "total_wall_ms":  8048,
+        "tauri_setup_ms":  {
+
+                           },
+        "bridge_bound_ms":  {
+
+                            },
+        "service_ready_ms":  {
+
+                             },
+        "start_bridge_ms":  {
+
+                            },
+        "desktop_ws_mb":  28.5
+    }
+]
