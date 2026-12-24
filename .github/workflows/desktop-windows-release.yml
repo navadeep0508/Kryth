@@ -1,9 +1,12 @@
 name: Desktop Windows Release
 
 permissions:
-  contents: read
+  contents: write
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
 
 jobs:
@@ -61,8 +64,27 @@ jobs:
           npm test
           npm run build
 
-      - name: Build Tauri Windows NSIS installer
+      - name: Build, sign, and publish Tauri Windows release (tag pushes)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: "KRYTH ${{ github.ref_name }}"
+          releaseBody: "Windows x64 installer and automatic updater manifest (`latest.json`)."
+          releaseDraft: false
+          prerelease: false
+
+      - name: Build Tauri Windows NSIS installer (manual workflow dispatch)
+        if: github.event_name == 'workflow_dispatch'
         working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri:build
 
       - name: Optional Authenticode signing (protected CI secrets)
