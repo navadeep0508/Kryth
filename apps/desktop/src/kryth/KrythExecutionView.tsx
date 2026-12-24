@@ -42,6 +42,7 @@ import { KrythComposer } from "@/kryth/KrythComposer";
 import { KrythMarkdown } from "@/kryth/KrythMarkdown";
 import type { RightTab } from "@/kryth/KrythRightPanel";
 import { KrythPlanChecklist } from "@/kryth/KrythPlanChecklist";
+import { resolveRightPanelSelection } from "@/services/rightPanelSelection";
 
 const KrythRightPanel = React.lazy(() =>
   import("@/kryth/KrythRightPanel").then((m) => ({ default: m.KrythRightPanel })),
@@ -481,6 +482,7 @@ export function KrythExecutionView({
   const [browserExpanded, setBrowserExpanded] = React.useState(false);
   const [tabs, setTabs] = React.useState<RightTab[]>([]);
   const [activeTabId, setActiveTabId] = React.useState<string | null>(null);
+  const userSelectedTabRef = React.useRef(false);
   const [editingTitle, setEditingTitle] = React.useState("");
   const [showReasoning, setShowReasoning] = React.useState(true);
   const [showSummaryBar, setShowSummaryBar] = React.useState(true);
@@ -571,8 +573,19 @@ export function KrythExecutionView({
 
   const ensureTab = React.useCallback((tab: RightTab) => {
     setTabs((current) => {
-      if (current.some((item) => item.id === tab.id)) return current;
-      return [...current, tab];
+      const idx = current.findIndex((item) => item.id === tab.id);
+      if (idx === -1) return [...current, tab];
+      const existing = current[idx];
+      if (
+        existing.title === tab.title &&
+        existing.path === tab.path &&
+        existing.content === tab.content
+      ) {
+        return current;
+      }
+      const next = [...current];
+      next[idx] = { ...existing, ...tab };
+      return next;
     });
   }, []);
 
@@ -735,6 +748,7 @@ export function KrythExecutionView({
     if (lastSessionIdRef.current === sessionId) return;
     lastSessionIdRef.current = sessionId;
     userDismissedRef.current = false;
+    userSelectedTabRef.current = false;
     seenBrowserCallIdsRef.current.clear();
     seenArtifactCallIdsRef.current.clear();
     seenChangedFilePathsRef.current.clear();
@@ -747,24 +761,45 @@ export function KrythExecutionView({
 
   React.useEffect(() => {
     const fileTabs = Object.keys(store.changedFiles);
-    let latestNewPath: string | null = null;
+    let hasNewFile = false;
     for (const path of fileTabs) {
       ensureTab({ id: `file:${path}`, kind: "file", title: basename(path), path });
       if (!seenChangedFilePathsRef.current.has(path)) {
         seenChangedFilePathsRef.current.add(path);
-        latestNewPath = path;
+        hasNewFile = true;
       }
     }
-    if (latestNewPath) {
-      openRightPanel(`file:${latestNewPath}`);
+    if (hasNewFile) {
+      const nextTabId = resolveRightPanelSelection({
+        tabs: [
+          ...tabs,
+          ...fileTabs.map((path) => ({
+            id: `file:${path}`,
+            kind: "file" as const,
+            title: basename(path),
+            path,
+          })),
+        ],
+        activeTabId,
+        changedFilePaths: fileTabs,
+        userSelectedTab: userSelectedTabRef.current,
+        latestNewArtifactTabId: null,
+        latestNewArtifactHasContent: false,
+      });
+      if (nextTabId && nextTabId !== activeTabId) {
+        openRightPanel(nextTabId);
+      } else if (!userSelectedTabRef.current && nextTabId) {
+        openRightPanel(nextTabId);
+      }
     }
-  }, [store.changedFiles, ensureTab, openRightPanel]);
+  }, [store.changedFiles, tabs, activeTabId, ensureTab, openRightPanel]);
 
   React.useEffect(() => {
     const artifactCalls = allToolCalls.filter(
       (call) => call.name === "update_artifact" || call.metadata?.artifact_type,
     );
     let latestNewArtifactId: string | null = null;
+    let latestNewArtifactHasContent = false;
     for (const call of artifactCalls) {
       const artifactType =
         typeof call.metadata?.artifact_type === "string"
@@ -794,12 +829,23 @@ export function KrythExecutionView({
       if (!seenArtifactCallIdsRef.current.has(call.callId)) {
         seenArtifactCallIdsRef.current.add(call.callId);
         latestNewArtifactId = tabId;
+        latestNewArtifactHasContent = content.trim().length > 0;
       }
     }
     if (latestNewArtifactId) {
-      openRightPanel(latestNewArtifactId);
+      const nextTabId = resolveRightPanelSelection({
+        tabs,
+        activeTabId,
+        changedFilePaths: Object.keys(store.changedFiles),
+        userSelectedTab: userSelectedTabRef.current,
+        latestNewArtifactTabId: latestNewArtifactId,
+        latestNewArtifactHasContent,
+      });
+      if (nextTabId && nextTabId === latestNewArtifactId) {
+        openRightPanel(nextTabId);
+      }
     }
-  }, [allToolCalls, ensureTab, openRightPanel]);
+  }, [allToolCalls, store.changedFiles, tabs, activeTabId, ensureTab, openRightPanel]);
 
   React.useEffect(() => {
     const browserCalls = allToolCalls.filter((call) => isBrowserTool(call.name, call.toolKind));
@@ -1210,7 +1256,10 @@ export function KrythExecutionView({
                 <KrythRightPanel
                   tabs={tabs}
                   activeTabId={activeTabId}
-                  onSelectTab={setActiveTabId}
+                  onSelectTab={(id) => {
+                    userSelectedTabRef.current = true;
+                    setActiveTabId(id);
+                  }}
                   onCloseTab={handleCloseTab}
                 />
               </React.Suspense>

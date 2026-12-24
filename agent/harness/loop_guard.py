@@ -41,8 +41,23 @@ class LoopVerdict:
     attempts: int
 
 
+_MUTATING_TOOLS = frozenset(
+    {
+        "write",
+        "edit",
+        "apply_patch",
+        "multi_write",
+        "bash",
+        "terminal_start",
+        "terminal_input",
+        "terminal_restart",
+    }
+)
+_FS_READ_TOOLS = frozenset({"read", "list_directories", "glob", "grep"})
+
+
 class ActionLoopGuard:
-    """Detects repeated identical calls and oscillating error signatures."""
+    """Detects repeated failing calls and oscillating error signatures."""
 
     def __init__(self, window: int = 8, max_repeats: int = 2) -> None:
         self.window = window
@@ -51,11 +66,13 @@ class ActionLoopGuard:
         self._calls: deque[tuple[str, str]] = deque(maxlen=window)
         self._errors: deque[str] = deque(maxlen=window)
         self._pending: dict[str, str] = {}
+        self._last_call: tuple[str, str] | None = None
 
     def reset(self) -> None:
         self._calls.clear()
         self._errors.clear()
         self._pending.clear()
+        self._last_call = None
 
     def note_break(self) -> None:
         """Record that the loop was interrupted and the guard reset."""
@@ -64,13 +81,29 @@ class ActionLoopGuard:
 
     def record_call(self, name: str, arguments: dict[str, Any] | None) -> str:
         key = call_fingerprint(name, arguments)
-        self._pending[key] = str(name or "")
-        self._calls.append((str(name or ""), key))
+        tool_name = str(name or "")
+        self._pending[key] = tool_name
+        self._last_call = (tool_name, key)
         return key
 
     def record_result(self, *, success: bool, error: str | None) -> None:
+        last = self._last_call
         if success:
+            if last is not None:
+                last_name, last_key = last
+                self._calls = deque(
+                    ((n, k) for n, k in self._calls if k != last_key),
+                    maxlen=self.window,
+                )
+                if last_name in _MUTATING_TOOLS:
+                    self._errors.clear()
+                    self._calls = deque(
+                        ((n, k) for n, k in self._calls if n not in _FS_READ_TOOLS),
+                        maxlen=self.window,
+                    )
             return
+        if last is not None:
+            self._calls.append(last)
         if error:
             self._errors.append(error_signature(error))
 

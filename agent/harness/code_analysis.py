@@ -33,6 +33,7 @@ SKIP_DIRS = {
 }
 
 SOURCE_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".py", ".rs", ".mjs", ".cjs", ".vue", ".svelte"}
+REFERENCE_CORPUS_SUFFIXES = SOURCE_SUFFIXES | {".html", ".htm", ".css"}
 
 ENTRY_FILE_NAMES = {
     "page.tsx",
@@ -325,7 +326,11 @@ def _is_entry_file(path: Path) -> bool:
     return name in ENTRY_FILE_NAMES or bool(_TEST_NAME_RE.match(name))
 
 
-def _workspace_sources(root: Path, limit: int = 600) -> list[Path]:
+def _workspace_sources(
+    root: Path,
+    limit: int = 600,
+    suffixes: set[str] | frozenset[str] = SOURCE_SUFFIXES,
+) -> list[Path]:
     found: list[Path] = []
     for candidate in root.rglob("*"):
         if len(found) >= limit:
@@ -334,7 +339,7 @@ def _workspace_sources(root: Path, limit: int = 600) -> list[Path]:
             continue
         if any(part in SKIP_DIRS for part in candidate.parts):
             continue
-        if candidate.suffix.lower() not in SOURCE_SUFFIXES:
+        if candidate.suffix.lower() not in suffixes:
             continue
         try:
             if candidate.stat().st_size > 400_000:
@@ -368,7 +373,7 @@ def find_orphaned_files(cwd: Path | str, created: Iterable[Path | str]) -> list[
         return []
 
     corpus: dict[Path, str] = {}
-    for source in _workspace_sources(root):
+    for source in _workspace_sources(root, suffixes=REFERENCE_CORPUS_SUFFIXES):
         corpus[source] = _read(source)
 
     findings: list[OrphanFinding] = []

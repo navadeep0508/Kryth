@@ -2937,8 +2937,6 @@ class KrythService:
         if not target.is_absolute():
             target = self.config.cwd / target
         target = target.resolve()
-        if target.exists() and target.is_dir():
-            target = _resolve_workspace_root(target)
 
         if not target.exists() or not target.is_dir():
             await self.emit(

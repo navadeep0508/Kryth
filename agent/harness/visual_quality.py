@@ -692,7 +692,10 @@ def evaluate_visual_quality(payload: dict[str, Any], tokens: dict[str, Any] | No
     inner_width = payload.get("inner_width")
     if (
         isinstance(scroll_width, (int, float))
+        and not isinstance(scroll_width, bool)
         and isinstance(inner_width, (int, float))
+        and not isinstance(inner_width, bool)
+        and inner_width >= 200
         and scroll_width > inner_width + 1
     ):
         findings.append(

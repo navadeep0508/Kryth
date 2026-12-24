@@ -405,16 +405,24 @@ def audit_dom_payload(payload: Any) -> list[DomAuditFinding]:
 
     scroll_width = data.get("scroll_width")
     inner_width = data.get("inner_width")
-    if isinstance(scroll_width, (int, float)) and isinstance(inner_width, (int, float)):
-        if scroll_width > inner_width + 1:
-            findings.append(
-                DomAuditFinding(
-                    "horizontal-overflow",
-                    f"Page scrolls horizontally (scrollWidth={int(scroll_width)} > "
-                    f"innerWidth={int(inner_width)}). Constrain wide grids/tables "
-                    "with `w-full max-w-full` and `overflow-x-auto`.",
-                )
+    # Skip overflow checks when the preview pane is collapsed/hidden (e.g.
+    # WebView2 reporting innerWidth=2 while the browser drawer is closed).
+    if (
+        isinstance(scroll_width, (int, float))
+        and not isinstance(scroll_width, bool)
+        and isinstance(inner_width, (int, float))
+        and not isinstance(inner_width, bool)
+        and inner_width >= 200
+        and scroll_width > inner_width + 1
+    ):
+        findings.append(
+            DomAuditFinding(
+                "horizontal-overflow",
+                f"Page scrolls horizontally (scrollWidth={int(scroll_width)} > "
+                f"innerWidth={int(inner_width)}). Constrain wide grids/tables "
+                "with `w-full max-w-full` and `overflow-x-auto`.",
             )
+        )
 
     console_errors = data.get("console_errors")
     runtime_errors = data.get("runtime_errors")

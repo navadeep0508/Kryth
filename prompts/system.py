@@ -59,7 +59,7 @@ def get_system_prompt(
     parts = []
 
     # Identity and role
-    parts.append(get_identity_section())
+    parts.append(get_identity_section(config))
 
     if capabilities is not None and capabilities.lean_context:
         # Small-context models get only what they can follow: environment,

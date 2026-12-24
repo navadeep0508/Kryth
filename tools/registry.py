@@ -624,6 +624,9 @@ class ToolRegistry:
                 pass
         if result.success:
             self._failed_invocations.pop(inv_key, None)
+            if tool.is_mutating(params):
+                for fs_read_tool in ("read", "list_directories", "glob", "grep"):
+                    self.clear_failure_history(fs_read_tool)
             attempt_count = 1
         else:
             existing = self._failed_invocations.get(inv_key)

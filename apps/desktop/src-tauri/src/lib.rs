@@ -258,17 +258,7 @@ async fn start_bridge_inner(
     } else {
         let requested_path = Path::new(requested);
         match requested_path.canonicalize() {
-            Ok(canon) if canon.is_dir() => match find_workspace_ancestor(&canon) {
-                Some(ancestor) if ancestor != canon => {
-                    tracing::warn!(
-                        "cwd '{}' is inside a repository, using workspace root '{}'",
-                        canon.display(),
-                        ancestor.display()
-                    );
-                    ancestor
-                }
-                _ => canon,
-            },
+            Ok(canon) if canon.is_dir() => canon,
             _ => find_workspace_ancestor(requested_path).unwrap_or(default_root),
         }
     };
